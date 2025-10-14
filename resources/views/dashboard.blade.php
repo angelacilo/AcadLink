@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
     <link rel="stylesheet" href="{{ mix('css/login.css') }}">
     <script defer src="{{ mix('js/app.js') }}"></script>
+    <script defer src="/js/faculty-fixes.js"></script>
     <script>window.LOGIN_ROUTE = "{{ route('login.attempt') }}";</script>
 </head>
 <body>
