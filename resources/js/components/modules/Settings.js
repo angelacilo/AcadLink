@@ -42,11 +42,14 @@ function Toast({ show, message, onClose }) {
 }
 
 export default function Settings({ onNavigateToArchive }) {
+    const CODE_NAME_MAP = {
+        'BSIT': 'Bachelor Of Science In Information Technology',
+    };
     const [activeTab, setActiveTab] = useState('course');
     const [search, setSearch] = useState('');
 
     const [courses, setCourses] = useState([
-        { id: 1, code: 'CS 101', name: 'Introduction to Computer Science', department: 'Computer Studies Program', credits: 3, archived: false },
+        { id: 1, code: 'BSIT', name: 'Bachelor Of Science In Information Technology', department: 'Computer Studies Program', credits: 3, archived: false },
     ]);
     const [departments, setDepartments] = useState([
         { id: 1, code: 'CSP', name: 'Computer Studies Program', head: 'Mr. Lamberto S. Boligor', archived: false },
@@ -90,7 +93,22 @@ export default function Settings({ onNavigateToArchive }) {
             const savedCourses = JSON.parse(localStorage.getItem('settings_courses') || 'null');
             const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
             const savedAcademicYears = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
-            if (Array.isArray(savedCourses)) setCourses(savedCourses);
+            if (Array.isArray(savedCourses)) {
+                // One-time migration: replace legacy 'CS 101' seed with BSIT + full name
+                const migrated = savedCourses.map(c => {
+                    if (c.code === 'CS 101') {
+                        return { ...c, code: 'BSIT', name: CODE_NAME_MAP['BSIT'] };
+                    }
+                    // normalize by mapping if name empty and code known
+                    if ((!c.name || String(c.name).trim() === '') && CODE_NAME_MAP[c.code]) {
+                        return { ...c, name: CODE_NAME_MAP[c.code] };
+                    }
+                    return c;
+                });
+                setCourses(migrated);
+                // persist migration
+                try { localStorage.setItem('settings_courses', JSON.stringify(migrated)); } catch (_) {}
+            }
             if (Array.isArray(savedDepartments)) setDepartments(savedDepartments);
             if (Array.isArray(savedAcademicYears)) setAcademicYears(savedAcademicYears);
         } catch (_) {}
@@ -117,7 +135,11 @@ export default function Settings({ onNavigateToArchive }) {
                         if (!byName.has(d.name)) byName.set(d.name, d);
                     }
                     const merged = Array.from(byName.values());
-                    syncAndNotify(courses, merged, academicYears);
+                    // Persist ONLY departments to avoid clobbering courses loaded from localStorage
+                    try {
+                        localStorage.setItem('settings_departments', JSON.stringify(merged));
+                        window.dispatchEvent(new CustomEvent('settings-updated', { detail: { departments: merged } }));
+                    } catch (_) {}
                     return merged;
                 });
             } catch (_) {}

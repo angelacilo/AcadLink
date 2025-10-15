@@ -284,49 +284,27 @@ export default function Archive({ onBack, courses, departments, academicYears, o
                                             <tr key={item.id} style={{ borderTop: '1px solid #e6e6ef' }}>
                                                 {archiveType === 'academic-year' && (
                                                     <>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '140px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '100px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '120px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '120px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.label || item.academic_year || ''}</td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.semester || item.term || '-'}</td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.start || item.start_date || ''}</td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.end || item.end_date || ''}</td>
                                                     </>
                                                 )}
 
                                                 {archiveType === 'course' && (
                                                     <>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '90px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '180px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '160px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '60px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.code || item.course_code || ''}</td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.name || item.course_name || ''}</td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.department || item.department_name || ''}</td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.credits != null ? item.credits : '-'}</td>
                                                     </>
                                                 )}
 
                                                 {archiveType === 'department' && (
                                                     <>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '120px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '220px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
-                                                        <td style={{ padding: '18px 20px' }}>
-                                                            <div style={{ height: '16px', width: '160px', background: '#E5E7EB', borderRadius: '4px' }}></div>
-                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.code || item.department_code || ''}</td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.name || item.department_name || ''}</td>
+                                                        <td style={{ padding: '18px 20px' }}>{item.head || item.department_head || ''}</td>
                                                     </>
                                                 )}
 

@@ -38,6 +38,13 @@ export default function Faculty() {
         return () => window.removeEventListener('settings-updated', handler);
     }, []);
 
+    // Back to active list from Archive
+    const goBackToActive = () => {
+        setShowArchived(false);
+        setDepartment('All Department');
+        setCurrentPage(1);
+    };
+
     const fetchFaculty = async () => {
         try {
             setLoading(true);
@@ -129,13 +136,43 @@ export default function Faculty() {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 }
             });
-            
             if (!response.ok) throw new Error('Failed to fetch departments');
-            
             const data = await response.json();
-            setDepartments(['All Department', ...data.map(d => d.department_name)]);
+            const list = Array.isArray(data) ? data : [];
+            const names = list
+                .map(d => d.department_name || d.name || d.code || '')
+                .filter(Boolean);
+            const unique = Array.from(new Set(names));
+            if (unique.length) {
+                setDepartments(['All Department', ...unique]);
+            } else {
+                // fallback to settings in localStorage
+                try {
+                    const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                    if (Array.isArray(saved)) {
+                        const fromSaved = saved
+                            .filter(d => !d.archived)
+                            .map(d => d.name || d.department_name || d.code || '')
+                            .filter(Boolean);
+                        const uniqSaved = Array.from(new Set(fromSaved));
+                        if (uniqSaved.length) setDepartments(['All Department', ...uniqSaved]);
+                    }
+                } catch(_) {}
+            }
         } catch (err) {
             console.error('Error fetching departments:', err);
+            // Try localStorage fallback on network or parse error
+            try {
+                const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                if (Array.isArray(saved)) {
+                    const fromSaved = saved
+                        .filter(d => !d.archived)
+                        .map(d => d.name || d.department_name || d.code || '')
+                        .filter(Boolean);
+                    const uniqSaved = Array.from(new Set(fromSaved));
+                    if (uniqSaved.length) setDepartments(['All Department', ...uniqSaved]);
+                }
+            } catch(_) {}
         }
     };
 
@@ -176,13 +213,6 @@ export default function Faculty() {
             if (!response.ok) throw new Error('Failed to restore faculty');
             // Optimistically update local state
             setFaculty(prev => prev.map(r => r.faculty_id === id ? { ...r, status: 'active', archived_at: null } : r));
-            // Navigate back to Active list and reset filters
-            setShowArchived(false);
-            setDepartment('All Department');
-            setCurrentPage(1);
-            setSuccessTitle('Restored');
-            setSuccessMessage('The faculty has been moved back to the Faculty list.');
-            setShowSuccess(true);
             // Fallback refresh
             fetchFaculty();
         } catch (err) {
@@ -330,19 +360,47 @@ export default function Faculty() {
             />
 
             {/* Page Header */}
-            <div style={{ marginBottom: '32px' }}>
-                <h1 style={{ 
-                    fontSize: '32px', 
-                    fontWeight: '700', 
-                    color: '#4C1D95', 
-                    margin: '0 0 8px 0' 
-                }}>
-                    {showArchived ? 'Archive' : 'Faculty'}
-                </h1>
+            <div style={{ 
+                marginBottom: '24px', 
+                background: showArchived ? '#E9D5FF' : 'transparent',
+                border: showArchived ? '1px solid #D8B4FE' : 'none',
+                borderRadius: showArchived ? '8px' : 0,
+                padding: showArchived ? '12px 16px' : 0
+            }}>
+                <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+                    {showArchived && (
+                        <button
+                            onClick={goBackToActive}
+                            aria-label="Back"
+                            style={{
+                                width: 32,
+                                height: 32,
+                                display:'inline-flex',
+                                alignItems:'center',
+                                justifyContent:'center',
+                                border:'1px solid #C4B5FD',
+                                background:'white',
+                                color:'#4C1D95',
+                                borderRadius: '9999px',
+                                cursor:'pointer'
+                            }}
+                        >
+                            ←
+                        </button>
+                    )}
+                    <h1 style={{ 
+                        fontSize: '32px', 
+                        fontWeight: '700', 
+                        color: '#4C1D95', 
+                        margin: 0 
+                    }}>
+                        {showArchived ? 'Archive' : 'Faculty'}
+                    </h1>
+                </div>
                 <p style={{ 
                     fontSize: '16px', 
-                    color: '#6B7280', 
-                    margin: 0 
+                    color: showArchived ? '#4C1D95' : '#6B7280', 
+                    margin: showArchived ? '8px 0 0 0' : '8px 0 0 0' 
                 }}>
                     {showArchived ? 'View and manage archived faculty' : 'Manage faculty record and informations'}
                 </p>
@@ -393,21 +451,23 @@ export default function Faculty() {
                     </div>
                 </div>
 
-                {/* Archived List Toggle (always visible) */}
+                {/* Archived List Toggle (disabled when already in archive) */}
                 <button
-                    onClick={() => setShowArchived(prev => !prev)}
+                    disabled={showArchived}
+                    onClick={() => { if (!showArchived) setShowArchived(true); }}
                     style={{
                         padding: '10px 20px',
                         border: '1px solid #D1D5DB',
                         borderRadius: '8px',
                         fontSize: '14px',
                         fontWeight: '500',
-                        background: showArchived ? '#EEF2FF' : 'white',
-                        color: '#374151',
-                        cursor: 'pointer',
+                        background: showArchived ? '#F3F4F6' : 'white',
+                        color: showArchived ? '#9CA3AF' : '#374151',
+                        cursor: showArchived ? 'not-allowed' : 'pointer',
                         whiteSpace: 'nowrap',
                         boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)'
                     }}
+                    title={showArchived ? 'Already viewing Archived List' : 'Go to Archived List'}
                 >
                     Archived List
                 </button>
@@ -567,81 +627,57 @@ export default function Faculty() {
                                 </td>
                                 <td style={{ padding: '16px 20px' }}>
                                     <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                                        <button 
-                                            style={{
-                                                padding: '6px 12px',
-                                                border: '1px solid #D1D5DB',
-                                                borderRadius: '6px',
-                                                fontSize: '12px',
-                                                fontWeight: '500',
-                                                background: 'white',
-                                                color: '#374151',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.2s'
-                                            }}
-                                            onClick={() => { setSelectedFaculty(row); setShowEditForm(true); }}
-                                            onMouseEnter={(e) => {
-                                                e.target.style.background = '#F3F4F6';
-                                                e.target.style.borderColor = '#9CA3AF';
-                                            }}
-                                            onMouseLeave={(e) => {
-                                                e.target.style.background = 'white';
-                                                e.target.style.borderColor = '#D1D5DB';
-                                            }}
-                                        >
-                                            Edit
-                                        </button>
+                                        {!showArchived && (
+                                            <button 
+                                                style={{
+                                                    padding: '6px 12px',
+                                                    border: '1px solid #D1D5DB',
+                                                    borderRadius: '6px',
+                                                    fontSize: '12px',
+                                                    fontWeight: '500',
+                                                    background: 'white',
+                                                    color: '#374151',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.2s'
+                                                }}
+                                                onClick={() => { setSelectedFaculty(row); setShowEditForm(true); }}
+                                                onMouseEnter={(e) => {
+                                                    e.target.style.background = '#F3F4F6';
+                                                    e.target.style.borderColor = '#9CA3AF';
+                                                }}
+                                                onMouseLeave={(e) => {
+                                                    e.target.style.background = 'white';
+                                                    e.target.style.borderColor = '#D1D5DB';
+                                                }}
+                                            >
+                                                Edit
+                                            </button>
+                                        )}
                                         {showArchived ? (
-                                            <>
-                                                <button 
-                                                    onClick={() => handleRestore(row.faculty_id)}
-                                                    style={{
-                                                        padding: '6px 12px',
-                                                        border: '1px solid #D1D5DB',
-                                                        borderRadius: '6px',
-                                                        fontSize: '12px',
-                                                        fontWeight: '500',
-                                                        background: 'white',
-                                                        color: '#374151',
-                                                        cursor: 'pointer',
-                                                        transition: 'all 0.2s'
-                                                    }}
-                                                    onMouseEnter={(e) => {
-                                                        e.target.style.background = '#F3F4F6';
-                                                        e.target.style.borderColor = '#9CA3AF';
-                                                    }}
-                                                    onMouseLeave={(e) => {
-                                                        e.target.style.background = 'white';
-                                                        e.target.style.borderColor = '#D1D5DB';
-                                                    }}
-                                                >
-                                                    Restore
-                                                </button>
-                                                <button 
-                                                    onClick={() => handleDelete(row.faculty_id)}
-                                                    style={{
-                                                        padding: '6px 12px',
-                                                        border: '1px solid #EF4444',
-                                                        borderRadius: '6px',
-                                                        fontSize: '12px',
-                                                        fontWeight: '500',
-                                                        background: 'white',
-                                                        color: '#EF4444',
-                                                        cursor: 'pointer',
-                                                        transition: 'all 0.2s'
-                                                    }}
-                                                    onMouseEnter={(e) => {
-                                                        e.target.style.background = '#FEF2F2';
-                                                        e.target.style.borderColor = '#DC2626';
-                                                    }}
-                                                    onMouseLeave={(e) => {
-                                                        e.target.style.background = 'white';
-                                                        e.target.style.borderColor = '#EF4444';
-                                                    }}
-                                                >
-                                                    Delete
-                                                </button>
-                                            </>
+                                            <button 
+                                                onClick={() => handleRestore(row.faculty_id)}
+                                                style={{
+                                                    padding: '6px 12px',
+                                                    border: '1px solid #D1D5DB',
+                                                    borderRadius: '6px',
+                                                    fontSize: '12px',
+                                                    fontWeight: '500',
+                                                    background: 'white',
+                                                    color: '#374151',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.2s'
+                                                }}
+                                                onMouseEnter={(e) => {
+                                                    e.target.style.background = '#F3F4F6';
+                                                    e.target.style.borderColor = '#9CA3AF';
+                                                }}
+                                                onMouseLeave={(e) => {
+                                                    e.target.style.background = 'white';
+                                                    e.target.style.borderColor = '#D1D5DB';
+                                                }}
+                                            >
+                                                Restore
+                                            </button>
                                         ) : (
                                             <button 
                                                 onClick={() => handleArchive(row.faculty_id)}

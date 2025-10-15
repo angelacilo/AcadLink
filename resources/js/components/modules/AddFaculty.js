@@ -202,8 +202,10 @@ export default function AddFaculty({ onBack, onSuccess }) {
     return e('div', { style: { padding: '32px', background: 'white', minHeight: '100vh' } },
         // Header
         e('div', { style: { margin: '0 auto', maxWidth: '1000px' } },
-            e('h2', { style: { color: '#3b3561', fontSize: '24px', marginBottom: '8px' } }, 'Add New Faculty'),
-            e('div', { className: 'subtitle', style: { color: '#6e6b80', marginBottom: '30px' } }, 'Enter faculty details to add them to the system')
+            e('div', { style: { background:'#E9D5FF', border:'1px solid #D8B4FE', borderRadius: 8, padding: '12px 16px', marginBottom: '30px' } },
+                e('div', { style: { color: '#4C1D95', fontSize: '24px', fontWeight: 700 } }, 'Add New Faculty'),
+                e('div', { className: 'subtitle', style: { color: '#4C1D95' } }, 'Enter faculty details to add them to the system')
+            )
         ),
         // Form
         e('form', { onSubmit: handleSubmit, style: { maxWidth: '1000px', margin: '0 auto' }, autoComplete: 'off' },
