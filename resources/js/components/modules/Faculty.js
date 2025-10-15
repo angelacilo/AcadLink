@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import AddFaculty from './AddFaculty';
+import EditFaculty from './EditFaculty';
 import SuccessNotification from '../SuccessNotification';
 
 export default function Faculty() {
@@ -10,9 +11,14 @@ export default function Faculty() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [showAddForm, setShowAddForm] = useState(false);
+    const [showEditForm, setShowEditForm] = useState(false);
+    const [selectedFaculty, setSelectedFaculty] = useState(null);
     const [showSuccess, setShowSuccess] = useState(false);
+    const [successTitle, setSuccessTitle] = useState('');
+    const [successMessage, setSuccessMessage] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+    const [showArchived, setShowArchived] = useState(false);
 
     // Fetch faculty data
     useEffect(() => {
@@ -105,7 +111,8 @@ export default function Faculty() {
                     }
                 ]);
             } else {
-                setFaculty(data);
+                const rows = Array.isArray(data) ? data : [];
+                setFaculty(rows);
             }
         } catch (err) {
             setError(err.message);
@@ -134,26 +141,80 @@ export default function Faculty() {
 
     const handleArchive = async (id) => {
         try {
-            const response = await fetch(`/api/faculty/${id}/archive`, {
-                method: 'POST',
+            const response = await fetch(`/api/faculty/${id}`, {
+                method: 'DELETE',
                 headers: {
-                    'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 }
             });
             
             if (!response.ok) throw new Error('Failed to archive faculty');
-            
-            // Refresh faculty list
-            fetchFaculty();
+            // Optimistically update local state
+            setFaculty(prev => prev.map(r => r.faculty_id === id ? { ...r, status: 'archived', archived_at: new Date().toISOString() } : r));
+            // Show success, but stay on current (Active) view
+            setSuccessTitle('Archived Added');
+            setSuccessMessage('The faculty has been moved to the Archived List.');
+            setShowSuccess(true);
+            // Fallback refresh
+            await fetchFaculty();
         } catch (err) {
             console.error('Error archiving faculty:', err);
             alert('Failed to archive faculty member');
         }
     };
 
+    const handleRestore = async (id) => {
+        try {
+            const response = await fetch(`/api/faculty/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ status: 'active', archived_at: null })
+            });
+            if (!response.ok) throw new Error('Failed to restore faculty');
+            // Optimistically update local state
+            setFaculty(prev => prev.map(r => r.faculty_id === id ? { ...r, status: 'active', archived_at: null } : r));
+            // Navigate back to Active list and reset filters
+            setShowArchived(false);
+            setDepartment('All Department');
+            setCurrentPage(1);
+            setSuccessTitle('Restored');
+            setSuccessMessage('The faculty has been moved back to the Faculty list.');
+            setShowSuccess(true);
+            // Fallback refresh
+            fetchFaculty();
+        } catch (err) {
+            console.error('Error restoring faculty:', err);
+            alert('Failed to restore faculty member');
+        }
+    };
+
+    const handleDelete = async (id) => {
+        if (!confirm('Delete this archived faculty permanently?')) return;
+        try {
+            const response = await fetch(`/api/faculty/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            });
+            if (!response.ok) throw new Error('Failed to delete faculty');
+            // Remove from UI immediately
+            setFaculty(prev => prev.filter(r => r.faculty_id !== id));
+            // Fallback refresh (handles true deletes if backend supports it)
+            fetchFaculty();
+        } catch (err) {
+            console.error('Error deleting faculty:', err);
+            alert('Failed to delete faculty member');
+        }
+    };
+
     const handleAddSuccess = () => {
         setShowAddForm(false);
+        setSuccessTitle('New Faculty Added');
+        setSuccessMessage('You will be directed to the list of faculty.');
         setShowSuccess(true);
         fetchFaculty(); // Refresh the list
     };
@@ -162,14 +223,26 @@ export default function Faculty() {
         setShowAddForm(false);
     };
 
+    const handleBackFromEdit = () => {
+        setShowEditForm(false);
+        setSelectedFaculty(null);
+    };
+
+    const handleEditSuccess = () => {
+        setShowEditForm(false);
+        setSelectedFaculty(null);
+        fetchFaculty();
+    };
+
     const filtered = useMemo(() => {
         return faculty.filter(r =>
             (department === 'All Department' || r.department_name === department) &&
+            (showArchived ? (r.status === 'archived') : (r.status !== 'archived')) &&
             (query.trim() === '' || 
              `${r.first_name} ${r.middle_name || ''} ${r.last_name}`.toLowerCase().includes(query.toLowerCase()) ||
              r.email_address.toLowerCase().includes(query.toLowerCase()))
         );
-    }, [query, department, faculty]);
+    }, [query, department, faculty, showArchived]);
 
     // Pagination
     const totalPages = Math.ceil(filtered.length / itemsPerPage);
@@ -178,13 +251,14 @@ export default function Faculty() {
 
     const StatusPill = ({ value }) => {
         const isActive = value === 'active';
+        const isArchived = value === 'archived';
         return (
             <span style={{
-                color: isActive ? '#10B981' : '#F59E0B',
+                color: isArchived ? '#9CA3AF' : isActive ? '#10B981' : '#F59E0B',
                 fontWeight: 600,
                 fontSize: '14px'
             }}>
-                {isActive ? 'Active' : 'On Leave'}
+                {isArchived ? 'Archived' : isActive ? 'Active' : 'On Leave'}
             </span>
         );
     };
@@ -201,6 +275,16 @@ export default function Faculty() {
             <AddFaculty 
                 onBack={handleBackFromAdd} 
                 onSuccess={handleAddSuccess}
+            />
+        );
+    }
+
+    if (showEditForm && selectedFaculty) {
+        return (
+            <EditFaculty
+                record={selectedFaculty}
+                onBack={handleBackFromEdit}
+                onSuccess={handleEditSuccess}
             />
         );
     }
@@ -241,8 +325,8 @@ export default function Faculty() {
             <SuccessNotification
                 show={showSuccess}
                 onClose={() => setShowSuccess(false)}
-                title="New Faculty Added"
-                message="You will be directed to the list of faculty."
+                title={successTitle}
+                message={successMessage}
             />
 
             {/* Page Header */}
@@ -253,14 +337,14 @@ export default function Faculty() {
                     color: '#4C1D95', 
                     margin: '0 0 8px 0' 
                 }}>
-                    Faculty
+                    {showArchived ? 'Archive' : 'Faculty'}
                 </h1>
                 <p style={{ 
                     fontSize: '16px', 
                     color: '#6B7280', 
                     margin: 0 
                 }}>
-                    Manage faculty record and informations
+                    {showArchived ? 'View and manage archived faculty' : 'Manage faculty record and informations'}
                 </p>
             </div>
 
@@ -269,7 +353,8 @@ export default function Faculty() {
                 display: 'flex', 
                 gap: '16px', 
                 marginBottom: '24px',
-                alignItems: 'center'
+                alignItems: 'center',
+                flexWrap: 'wrap'
             }}>
                 {/* Search Bar */}
                 <div style={{ 
@@ -308,6 +393,25 @@ export default function Faculty() {
                     </div>
                 </div>
 
+                {/* Archived List Toggle (always visible) */}
+                <button
+                    onClick={() => setShowArchived(prev => !prev)}
+                    style={{
+                        padding: '10px 20px',
+                        border: '1px solid #D1D5DB',
+                        borderRadius: '8px',
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        background: showArchived ? '#EEF2FF' : 'white',
+                        color: '#374151',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)'
+                    }}
+                >
+                    Archived List
+                </button>
+
                 {/* Department Filter */}
                 <div style={{ flex: '0 0 auto' }}>
                     <select
@@ -331,7 +435,7 @@ export default function Faculty() {
                     </select>
                 </div>
 
-                {/* Add Faculty Button */}
+                {/* Add Faculty */}
                 <button
                     onClick={() => setShowAddForm(true)}
                     style={{
@@ -393,6 +497,15 @@ export default function Faculty() {
                                 fontWeight: '600',
                                 fontSize: '14px'
                             }}>
+                                Position
+                            </th>
+                            <th style={{ 
+                                padding: '16px 20px', 
+                                textAlign: 'left', 
+                                color: '#374151', 
+                                fontWeight: '600',
+                                fontSize: '14px'
+                            }}>
                                 Department Name
                             </th>
                             <th style={{ 
@@ -440,6 +553,13 @@ export default function Faculty() {
                                     fontSize: '14px',
                                     color: '#374151'
                                 }}>
+                                    {row.position || '-'}
+                                </td>
+                                <td style={{ 
+                                    padding: '16px 20px',
+                                    fontSize: '14px',
+                                    color: '#374151'
+                                }}>
                                     {row.department_name}
                                 </td>
                                 <td style={{ padding: '16px 20px' }}>
@@ -459,6 +579,7 @@ export default function Faculty() {
                                                 cursor: 'pointer',
                                                 transition: 'all 0.2s'
                                             }}
+                                            onClick={() => { setSelectedFaculty(row); setShowEditForm(true); }}
                                             onMouseEnter={(e) => {
                                                 e.target.style.background = '#F3F4F6';
                                                 e.target.style.borderColor = '#9CA3AF';
@@ -470,20 +591,85 @@ export default function Faculty() {
                                         >
                                             Edit
                                         </button>
-                                        <span 
-                                            onClick={() => handleArchive(row.faculty_id)}
-                                            style={{
-                                                fontSize: '12px',
-                                                fontWeight: '500',
-                                                color: '#6B7280',
-                                                cursor: 'pointer',
-                                                transition: 'color 0.2s'
-                                            }}
-                                            onMouseEnter={(e) => e.target.style.color = '#374151'}
-                                            onMouseLeave={(e) => e.target.style.color = '#6B7280'}
-                                        >
-                                            Archived
-                                        </span>
+                                        {showArchived ? (
+                                            <>
+                                                <button 
+                                                    onClick={() => handleRestore(row.faculty_id)}
+                                                    style={{
+                                                        padding: '6px 12px',
+                                                        border: '1px solid #D1D5DB',
+                                                        borderRadius: '6px',
+                                                        fontSize: '12px',
+                                                        fontWeight: '500',
+                                                        background: 'white',
+                                                        color: '#374151',
+                                                        cursor: 'pointer',
+                                                        transition: 'all 0.2s'
+                                                    }}
+                                                    onMouseEnter={(e) => {
+                                                        e.target.style.background = '#F3F4F6';
+                                                        e.target.style.borderColor = '#9CA3AF';
+                                                    }}
+                                                    onMouseLeave={(e) => {
+                                                        e.target.style.background = 'white';
+                                                        e.target.style.borderColor = '#D1D5DB';
+                                                    }}
+                                                >
+                                                    Restore
+                                                </button>
+                                                <button 
+                                                    onClick={() => handleDelete(row.faculty_id)}
+                                                    style={{
+                                                        padding: '6px 12px',
+                                                        border: '1px solid #EF4444',
+                                                        borderRadius: '6px',
+                                                        fontSize: '12px',
+                                                        fontWeight: '500',
+                                                        background: 'white',
+                                                        color: '#EF4444',
+                                                        cursor: 'pointer',
+                                                        transition: 'all 0.2s'
+                                                    }}
+                                                    onMouseEnter={(e) => {
+                                                        e.target.style.background = '#FEF2F2';
+                                                        e.target.style.borderColor = '#DC2626';
+                                                    }}
+                                                    onMouseLeave={(e) => {
+                                                        e.target.style.background = 'white';
+                                                        e.target.style.borderColor = '#EF4444';
+                                                    }}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <button 
+                                                onClick={() => handleArchive(row.faculty_id)}
+                                                style={{
+                                                    padding: '6px 12px',
+                                                    border: '1px solid #D1D5DB',
+                                                    borderRadius: '6px',
+                                                    fontSize: '12px',
+                                                    fontWeight: '500',
+                                                    background: 'white',
+                                                    color: '#6B7280',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.2s'
+                                                }}
+                                                onMouseEnter={(e) => {
+                                                    e.target.style.background = '#F3F4F6';
+                                                    e.target.style.borderColor = '#9CA3AF';
+                                                    e.target.style.color = '#374151';
+                                                }}
+                                                onMouseLeave={(e) => {
+                                                    e.target.style.background = 'white';
+                                                    e.target.style.borderColor = '#D1D5DB';
+                                                    e.target.style.color = '#6B7280';
+                                                }}
+                                            >
+                                                Archive
+                                            </button>
+                                        )}
                                     </div>
                                 </td>
                             </tr>
@@ -491,7 +677,7 @@ export default function Faculty() {
                         {paginatedFaculty.length === 0 && (
                             <tr>
                                 <td 
-                                    colSpan="4" 
+                                    colSpan="5" 
                                     style={{ 
                                         padding: '48px 20px', 
                                         textAlign: 'center', 

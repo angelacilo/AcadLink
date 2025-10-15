@@ -284,33 +284,57 @@ export default function Archive({ onBack, courses, departments, academicYears, o
                                             <tr key={item.id} style={{ borderTop: '1px solid #e6e6ef' }}>
                                                 {archiveType === 'academic-year' && (
                                                     <>
-                                                        <td style={{ padding: '18px 20px' }}>{item.label}</td>
-                                                        <td style={{ padding: '18px 20px' }}>{item.semester || 'N/A'}</td>
-                                                        <td style={{ padding: '18px 20px' }}>{item.start}</td>
-                                                        <td style={{ padding: '18px 20px' }}>{item.end}</td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '140px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '100px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '120px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '120px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
                                                     </>
                                                 )}
+
                                                 {archiveType === 'course' && (
                                                     <>
-                                                        <td style={{ padding: '18px 20px' }}>{item.code}</td>
-                                                        <td style={{ padding: '18px 20px' }}>{item.name}</td>
-                                                        <td style={{ padding: '18px 20px' }}>{item.department}</td>
-                                                        <td style={{ padding: '18px 20px' }}>{item.credits}</td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '90px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '180px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '160px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '60px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
                                                     </>
                                                 )}
+
                                                 {archiveType === 'department' && (
                                                     <>
-                                                        <td style={{ padding: '18px 20px' }}>{item.code}</td>
-                                                        <td style={{ padding: '18px 20px' }}>{item.name}</td>
-                                                        <td style={{ padding: '18px 20px' }}>{item.head}</td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '120px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '220px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
+                                                        <td style={{ padding: '18px 20px' }}>
+                                                            <div style={{ height: '16px', width: '160px', background: '#E5E7EB', borderRadius: '4px' }}></div>
+                                                        </td>
                                                     </>
                                                 )}
+
                                                 <td style={{ padding: '18px 20px' }}>
                                                     <button
                                                         onClick={() => onRestore(archiveType, item.id)}
                                                         style={{
                                                             padding: '8px 16px',
-                                                            marginRight: '8px',
                                                             background: '#22c55e',
                                                             color: 'white',
                                                             border: 'none',

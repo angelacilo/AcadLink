@@ -26,6 +26,7 @@ class FacultyController extends Controller
         $faculty = $query->get()->map(function ($item) {
             return [
                 'faculty_id' => $item->faculty_id,
+                'student_id' => $item->student_id,
                 'first_name' => $item->first_name,
                 'middle_name' => $item->middle_name,
                 'last_name' => $item->last_name,
@@ -51,6 +52,7 @@ class FacultyController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
+            'faculty_id' => 'nullable|integer|unique:faculty,faculty_id',
             'student_id' => 'nullable|string|max:50',
             'first_name' => 'required|string|max:100',
             'middle_name' => 'nullable|string|max:100',
@@ -66,6 +68,11 @@ class FacultyController extends Controller
             'department_id' => 'required|integer|exists:department,department_id',
         ]);
 
+        if (isset($data['status'])) {
+            $data['status'] = strtolower($data['status']);
+        }
+
+        // Allow explicit faculty_id if provided
         $faculty = Faculty::create($data);
         return response()->json($faculty, 201);
     }
@@ -78,6 +85,8 @@ class FacultyController extends Controller
     public function update(Request $request, Faculty $faculty)
     {
         $data = $request->validate([
+            'faculty_id' => 'nullable|integer|unique:faculty,faculty_id,' . $faculty->faculty_id . ',faculty_id',
+            'student_id' => 'nullable|string|max:50',
             'first_name' => 'sometimes|required|string|max:100',
             'middle_name' => 'nullable|string|max:100',
             'last_name' => 'sometimes|required|string|max:100',
@@ -92,7 +101,26 @@ class FacultyController extends Controller
             'department_id' => 'sometimes|required|integer|exists:department,department_id',
         ]);
 
-        $faculty->update($data);
+        if (isset($data['status'])) {
+            $data['status'] = strtolower($data['status']);
+        }
+
+        // If faculty_id is being changed, handle it first in a transaction
+        if (isset($data['faculty_id']) && (int)$data['faculty_id'] !== (int)$faculty->faculty_id) {
+            \DB::transaction(function () use ($faculty, &$data) {
+                $newId = (int)$data['faculty_id'];
+                unset($data['faculty_id']);
+                // set new PK and save
+                $faculty->faculty_id = $newId;
+                $faculty->save();
+                // then update remaining fields
+                if (!empty($data)) {
+                    $faculty->update($data);
+                }
+            });
+        } else {
+            $faculty->update($data);
+        }
         return response()->json($faculty);
     }
 

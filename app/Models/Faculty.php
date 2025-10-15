@@ -11,7 +11,7 @@ class Faculty extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'first_name','middle_name','last_name','suffix','date_of_birth','sex',
+        'faculty_id','student_id','first_name','middle_name','last_name','suffix','date_of_birth','sex',
         'email_address','phone_number','address','position','department_id',
         'status','archived_at',
     ];

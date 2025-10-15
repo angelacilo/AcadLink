@@ -38,22 +38,22 @@ Route::middleware('auth:admin')->group(function () {
     Route::prefix('faculty')->group(function () {
         Route::get('/', [FacultyController::class, 'index']);           // GET /api/faculty
         Route::post('/', [FacultyController::class, 'store']);          // POST /api/faculty
-        Route::get('/{id}', [FacultyController::class, 'show']);        // GET /api/faculty/{id}
-        Route::put('/{id}', [FacultyController::class, 'update']);      // PUT /api/faculty/{id}
-        Route::delete('/{id}', [FacultyController::class, 'destroy']);  // DELETE /api/faculty/{id}
-        Route::post('/{id}/archive', [FacultyController::class, 'archive']); // POST /api/faculty/{id}/archive
-        Route::post('/{id}/restore', [FacultyController::class, 'restore']); // POST /api/faculty/{id}/restore
+        Route::get('/{faculty}', [FacultyController::class, 'show']);        // GET /api/faculty/{faculty}
+        Route::put('/{faculty}', [FacultyController::class, 'update']);      // PUT /api/faculty/{faculty}
+        Route::delete('/{faculty}', [FacultyController::class, 'destroy']);  // DELETE /api/faculty/{faculty}
+        Route::post('/{faculty}/archive', [FacultyController::class, 'archive']); // POST /api/faculty/{faculty}/archive
+        Route::post('/{faculty}/restore', [FacultyController::class, 'restore']); // POST /api/faculty/{faculty}/restore
     });
 
     // Departments API
     Route::prefix('departments')->group(function () {
         Route::get('/', [DepartmentController::class, 'index']);         // GET /api/departments
         Route::post('/', [DepartmentController::class, 'store']);        // POST /api/departments
-        Route::get('/{id}', [DepartmentController::class, 'show']);      // GET /api/departments/{id}
-        Route::put('/{id}', [DepartmentController::class, 'update']);    // PUT /api/departments/{id}
-        Route::delete('/{id}', [DepartmentController::class, 'destroy']); // DELETE /api/departments/{id}
-        Route::post('/{id}/archive', [DepartmentController::class, 'archive']); // POST /api/departments/{id}/archive
-        Route::post('/{id}/restore', [DepartmentController::class, 'restore']); // POST /api/departments/{id}/restore
+        Route::get('/{department}', [DepartmentController::class, 'show']);      // GET /api/departments/{department}
+        Route::put('/{department}', [DepartmentController::class, 'update']);    // PUT /api/departments/{department}
+        Route::delete('/{department}', [DepartmentController::class, 'destroy']); // DELETE /api/departments/{department}
+        Route::post('/{department}/archive', [DepartmentController::class, 'archive']); // POST /api/departments/{department}/archive
+        Route::post('/{department}/restore', [DepartmentController::class, 'restore']); // POST /api/departments/{department}/restore
     });
 
     // Courses API
