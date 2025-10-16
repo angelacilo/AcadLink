@@ -34,6 +34,11 @@ class AdminAuthController extends Controller
             return redirect()->intended('/dashboard');
         }
 
+        // If the request expects JSON (AJAX/fetch), return a JSON error so frontend can display it
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Invalid credentials'], 422);
+        }
+
         return back()->withErrors(['login' => 'Invalid credentials'])->onlyInput($field);
     }
 

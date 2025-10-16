@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="{{ mix('css/login.css') }}">
     <script defer src="{{ mix('js/app.js') }}"></script>
     <script>window.LOGIN_ROUTE = "{{ route('login.attempt') }}";</script>
+    <!-- Pure JS login handler for the guest login page -->
+    <script defer src="/js/login.js"></script>
 </head>
 <body>
 @guest('admin')

@@ -34562,18 +34562,15 @@ function Faculty() {
       },
       title: successTitle,
       message: successMessage
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
       style: {
-        marginBottom: '24px',
-        background: showArchived ? '#E9D5FF' : 'transparent',
-        border: showArchived ? '1px solid #D8B4FE' : 'none',
-        borderRadius: showArchived ? '8px' : 0,
-        padding: showArchived ? '12px 16px' : 0
+        marginBottom: '16px'
       },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
         style: {
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
           gap: 12
         },
         children: [showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
@@ -34592,34 +34589,51 @@ function Faculty() {
             cursor: 'pointer'
           },
           children: "\u2190"
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("h1", {
-          style: {
-            fontSize: '32px',
-            fontWeight: '700',
-            color: '#4C1D95',
-            margin: 0
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("h1", {
+            style: {
+              fontSize: 28,
+              fontWeight: 700,
+              color: '#4C1D95',
+              margin: 0
+            },
+            children: showArchived ? 'Archive' : 'Faculty'
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+            className: "muted",
+            style: {
+              marginTop: 4
+            },
+            children: "Manage faculty record and informations"
+          })]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+          onClick: function onClick() {
+            return setShowAddForm(true);
           },
-          children: showArchived ? 'Archive' : 'Faculty'
+          style: {
+            padding: '10px 16px',
+            border: '1px solid #D1D5DB',
+            borderRadius: '8px',
+            fontSize: '14px',
+            fontWeight: 500,
+            background: 'white',
+            color: '#374151',
+            cursor: 'pointer',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+          },
+          children: "+ Add Faculty"
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
-        style: {
-          fontSize: '16px',
-          color: showArchived ? '#4C1D95' : '#6B7280',
-          margin: showArchived ? '8px 0 0 0' : '8px 0 0 0'
-        },
-        children: showArchived ? 'View and manage archived faculty' : 'Manage faculty record and informations'
-      })]
+      })
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
       style: {
         display: 'flex',
-        gap: '16px',
-        marginBottom: '24px',
+        gap: 12,
+        marginBottom: 16,
         alignItems: 'center',
         flexWrap: 'wrap'
       },
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
         style: {
-          flex: '0 0 60%',
+          flex: '1 1 420px',
           position: 'relative'
         },
         children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
@@ -34638,7 +34652,7 @@ function Faculty() {
             children: "\uD83D\uDD0D"
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
             type: "text",
-            placeholder: "Search by name or email",
+            placeholder: "Search",
             value: query,
             onChange: function onChange(e) {
               return setQuery(e.target.value);
@@ -34661,18 +34675,17 @@ function Faculty() {
           if (!showArchived) setShowArchived(true);
         },
         style: {
-          padding: '10px 20px',
+          padding: '10px 16px',
           border: '1px solid #D1D5DB',
           borderRadius: '8px',
           fontSize: '14px',
-          fontWeight: '500',
+          fontWeight: 500,
           background: showArchived ? '#F3F4F6' : 'white',
           color: showArchived ? '#9CA3AF' : '#374151',
           cursor: showArchived ? 'not-allowed' : 'pointer',
           whiteSpace: 'nowrap',
-          boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)'
+          boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
         },
-        title: showArchived ? 'Already viewing Archived List' : 'Go to Archived List',
         children: "Archived List"
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
         style: {
@@ -34689,9 +34702,9 @@ function Faculty() {
             borderRadius: '8px',
             fontSize: '14px',
             background: 'white',
-            minWidth: '180px',
+            minWidth: 180,
             outline: 'none',
-            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
             cursor: 'pointer'
           },
           children: departments.map(function (d) {
@@ -34701,103 +34714,56 @@ function Faculty() {
             }, d);
           })
         })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("button", {
-        onClick: function onClick() {
-          return setShowAddForm(true);
-        },
-        style: {
-          padding: '10px 20px',
-          border: '1px solid #D1D5DB',
-          borderRadius: '8px',
-          fontSize: '14px',
-          fontWeight: '500',
-          background: 'white',
-          color: '#374151',
-          cursor: 'pointer',
-          transition: 'all 0.2s',
-          whiteSpace: 'nowrap',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)'
-        },
-        onMouseEnter: function onMouseEnter(e) {
-          e.target.style.background = '#F3F4F6';
-          e.target.style.borderColor = '#9CA3AF';
-        },
-        onMouseLeave: function onMouseLeave(e) {
-          e.target.style.background = 'white';
-          e.target.style.borderColor = '#D1D5DB';
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
-          style: {
-            fontSize: '16px'
-          },
-          children: "+"
-        }), " Add Faculty"]
       })]
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
       style: {
         background: 'white',
-        borderRadius: '8px',
+        borderRadius: 8,
         border: '1px solid #E5E7EB',
-        overflow: 'hidden',
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
+        overflow: 'hidden'
       },
       children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("table", {
         style: {
           width: '100%',
-          borderCollapse: 'collapse'
+          borderCollapse: 'separate',
+          borderSpacing: 0
         },
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("thead", {
           children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("tr", {
-            style: {
-              background: '#F9FAFB',
-              borderBottom: '1px solid #E5E7EB'
-            },
             children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
               style: {
-                padding: '16px 20px',
+                padding: '14px 20px',
                 textAlign: 'left',
                 color: '#374151',
-                fontWeight: '600',
-                fontSize: '14px'
+                fontWeight: 600,
+                fontSize: 14
               },
               children: "Faculty"
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
               style: {
-                padding: '16px 20px',
+                padding: '14px 20px',
                 textAlign: 'left',
                 color: '#374151',
-                fontWeight: '600',
-                fontSize: '14px'
-              },
-              children: "Position"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                textAlign: 'left',
-                color: '#374151',
-                fontWeight: '600',
-                fontSize: '14px'
+                fontWeight: 600,
+                fontSize: 14
               },
               children: "Department Name"
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
               style: {
-                padding: '16px 20px',
+                padding: '14px 20px',
                 textAlign: 'left',
                 color: '#374151',
-                fontWeight: '600',
-                fontSize: '14px'
+                fontWeight: 600,
+                fontSize: 14
               },
               children: "Status"
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
               style: {
-                padding: '16px 20px',
+                padding: '14px 20px',
                 textAlign: 'left',
                 color: '#374151',
-                fontWeight: '600',
-                fontSize: '14px'
+                fontWeight: 600,
+                fontSize: 14
               },
               children: "Action"
             })]
@@ -34806,14 +34772,7 @@ function Faculty() {
           children: [paginatedFaculty.map(function (row) {
             return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("tr", {
               style: {
-                borderBottom: '1px solid #F3F4F6',
-                transition: 'background-color 0.2s'
-              },
-              onMouseEnter: function onMouseEnter(e) {
-                return e.target.style.background = '#F9FAFB';
-              },
-              onMouseLeave: function onMouseLeave(e) {
-                return e.target.style.background = 'white';
+                borderTop: '2px solid #E5E7EB'
               },
               children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
                 style: {
@@ -34827,13 +34786,6 @@ function Faculty() {
                   },
                   children: formatName(row)
                 })
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
-                style: {
-                  padding: '16px 20px',
-                  fontSize: '14px',
-                  color: '#374151'
-                },
-                children: row.position || '-'
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
                 style: {
                   padding: '16px 20px',
@@ -34860,11 +34812,11 @@ function Faculty() {
                   },
                   children: [!showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
                     style: {
-                      padding: '6px 12px',
+                      padding: '6px 14px',
                       border: '1px solid #D1D5DB',
-                      borderRadius: '6px',
+                      borderRadius: '9999px',
                       fontSize: '12px',
-                      fontWeight: '500',
+                      fontWeight: 500,
                       background: 'white',
                       color: '#374151',
                       cursor: 'pointer',
@@ -34888,23 +34840,12 @@ function Faculty() {
                       return handleRestore(row.faculty_id);
                     },
                     style: {
-                      padding: '6px 12px',
+                      padding: '6px 14px',
                       border: '1px solid #D1D5DB',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                      fontWeight: '500',
+                      borderRadius: '9999px',
+                      fontSize: 12,
                       background: 'white',
-                      color: '#374151',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    },
-                    onMouseEnter: function onMouseEnter(e) {
-                      e.target.style.background = '#F3F4F6';
-                      e.target.style.borderColor = '#9CA3AF';
-                    },
-                    onMouseLeave: function onMouseLeave(e) {
-                      e.target.style.background = 'white';
-                      e.target.style.borderColor = '#D1D5DB';
+                      color: '#374151'
                     },
                     children: "Restore"
                   }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
@@ -34912,27 +34853,14 @@ function Faculty() {
                       return handleArchive(row.faculty_id);
                     },
                     style: {
-                      padding: '6px 12px',
-                      border: '1px solid #D1D5DB',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                      fontWeight: '500',
-                      background: 'white',
+                      padding: '0',
+                      border: 'none',
+                      background: 'transparent',
                       color: '#6B7280',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
+                      fontSize: 12,
+                      cursor: 'pointer'
                     },
-                    onMouseEnter: function onMouseEnter(e) {
-                      e.target.style.background = '#F3F4F6';
-                      e.target.style.borderColor = '#9CA3AF';
-                      e.target.style.color = '#374151';
-                    },
-                    onMouseLeave: function onMouseLeave(e) {
-                      e.target.style.background = 'white';
-                      e.target.style.borderColor = '#D1D5DB';
-                      e.target.style.color = '#6B7280';
-                    },
-                    children: "Archive"
+                    children: "Archived"
                   })]
                 })
               })]
@@ -34951,97 +34879,50 @@ function Faculty() {
           })]
         })]
       })
-    }), filtered.length > 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+    }), filtered.length > 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
       style: {
         display: 'flex',
         justifyContent: 'flex-end',
         alignItems: 'center',
-        marginTop: '20px'
+        marginTop: 12,
+        gap: 10
       },
-      children: totalPages > 1 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
-        style: {
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+        onClick: function onClick() {
+          return setCurrentPage(function (prev) {
+            return Math.max(prev - 1, 1);
+          });
         },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
-          onClick: function onClick() {
-            return setCurrentPage(function (prev) {
-              return Math.max(prev - 1, 1);
-            });
-          },
-          disabled: currentPage === 1,
-          style: {
-            padding: '8px 12px',
-            border: '1px solid #D1D5DB',
-            borderRadius: '6px',
-            background: 'white',
-            color: currentPage === 1 ? '#9CA3AF' : '#374151',
-            cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-            fontSize: '14px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontWeight: '500',
-            transition: 'all 0.2s'
-          },
-          onMouseEnter: function onMouseEnter(e) {
-            if (currentPage !== 1) {
-              e.target.style.background = '#F9FAFB';
-              e.target.style.borderColor = '#9CA3AF';
-            }
-          },
-          onMouseLeave: function onMouseLeave(e) {
-            if (currentPage !== 1) {
-              e.target.style.background = 'white';
-              e.target.style.borderColor = '#D1D5DB';
-            }
-          },
-          children: "<"
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("span", {
-          style: {
-            padding: '8px 12px',
-            fontSize: '14px',
-            color: '#374151',
-            fontWeight: '500'
-          },
-          children: [currentPage, "/", totalPages]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
-          onClick: function onClick() {
-            return setCurrentPage(function (prev) {
-              return Math.min(prev + 1, totalPages);
-            });
-          },
-          disabled: currentPage === totalPages,
-          style: {
-            padding: '8px 12px',
-            border: '1px solid #D1D5DB',
-            borderRadius: '6px',
-            background: 'white',
-            color: currentPage === totalPages ? '#9CA3AF' : '#374151',
-            cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-            fontSize: '14px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontWeight: '500',
-            transition: 'all 0.2s'
-          },
-          onMouseEnter: function onMouseEnter(e) {
-            if (currentPage !== totalPages) {
-              e.target.style.background = '#F9FAFB';
-              e.target.style.borderColor = '#9CA3AF';
-            }
-          },
-          onMouseLeave: function onMouseLeave(e) {
-            if (currentPage !== totalPages) {
-              e.target.style.background = 'white';
-              e.target.style.borderColor = '#D1D5DB';
-            }
-          },
-          children: ">"
-        })]
-      })
+        disabled: currentPage === 1,
+        style: {
+          background: 'transparent',
+          border: 'none',
+          color: currentPage === 1 ? '#D1D5DB' : '#374151',
+          cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
+        },
+        children: "\u2039"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("span", {
+        className: "muted",
+        style: {
+          minWidth: 48,
+          textAlign: 'center'
+        },
+        children: [currentPage, "/", Math.max(totalPages, 1)]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+        onClick: function onClick() {
+          return setCurrentPage(function (prev) {
+            return Math.min(prev + 1, totalPages);
+          });
+        },
+        disabled: currentPage === totalPages,
+        style: {
+          background: 'transparent',
+          border: 'none',
+          color: currentPage === totalPages ? '#D1D5DB' : '#374151',
+          cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
+        },
+        children: "\u203A"
+      })]
     })]
   });
 }
@@ -35060,22 +34941,67 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
+function _toConsumableArray(r) { return _arrayWithoutHoles(r) || _iterableToArray(r) || _unsupportedIterableToArray(r) || _nonIterableSpread(); }
+function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _iterableToArray(r) { if ("undefined" != typeof Symbol && null != r[Symbol.iterator] || null != r["@@iterator"]) return Array.from(r); }
+function _arrayWithoutHoles(r) { if (Array.isArray(r)) return _arrayLikeToArray(r); }
+function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
+function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
+function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t["return"] || t["return"](); } finally { if (u) throw o; } } }; }
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
+function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
 function _slicedToArray(r, e) { return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
 function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
 function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
 function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
 function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (null != t) { var e, n, i, u, a = [], f = !0, o = !1; try { if (i = (t = t.call(r)).next, 0 === l) { if (Object(t) !== t) return; f = !1; } else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = !0); } catch (r) { o = !0, n = r; } finally { try { if (!f && null != t["return"] && (u = t["return"](), Object(u) !== u)) return; } finally { if (o) throw n; } } return a; } }
 function _arrayWithHoles(r) { if (Array.isArray(r)) return r; }
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
 
 
-var studentRows = [];
-var facultyRows = [];
+// Normalize helpers copied in-line to avoid cross-module dependency
+
+var normalizeStudent = function normalizeStudent(s) {
+  var _ref, _ref2, _ref3, _s$student_id, _ref4, _ref5, _ref6, _s$first_name, _ref7, _ref8, _ref9, _s$middle_name, _ref0, _ref1, _ref10, _s$last_name, _ref11, _ref12, _s$email_address, _ref13, _ref14, _ref15, _s$department_name, _ref16, _ref17, _ref18, _s$course_name, _s$status, _ref19, _ref20, _s$year_level;
+  if (!s || _typeof(s) !== 'object') return null;
+  var id = (_ref = (_ref2 = (_ref3 = (_s$student_id = s.student_id) !== null && _s$student_id !== void 0 ? _s$student_id : s.id) !== null && _ref3 !== void 0 ? _ref3 : s.studentId) !== null && _ref2 !== void 0 ? _ref2 : s.StudentID) !== null && _ref !== void 0 ? _ref : Date.now();
+  var first = (_ref4 = (_ref5 = (_ref6 = (_s$first_name = s.first_name) !== null && _s$first_name !== void 0 ? _s$first_name : s.firstName) !== null && _ref6 !== void 0 ? _ref6 : s.firstname) !== null && _ref5 !== void 0 ? _ref5 : s.fname) !== null && _ref4 !== void 0 ? _ref4 : '';
+  var middle = (_ref7 = (_ref8 = (_ref9 = (_s$middle_name = s.middle_name) !== null && _s$middle_name !== void 0 ? _s$middle_name : s.middleName) !== null && _ref9 !== void 0 ? _ref9 : s.middlename) !== null && _ref8 !== void 0 ? _ref8 : s.mname) !== null && _ref7 !== void 0 ? _ref7 : '';
+  var last = (_ref0 = (_ref1 = (_ref10 = (_s$last_name = s.last_name) !== null && _s$last_name !== void 0 ? _s$last_name : s.lastName) !== null && _ref10 !== void 0 ? _ref10 : s.lastname) !== null && _ref1 !== void 0 ? _ref1 : s.lname) !== null && _ref0 !== void 0 ? _ref0 : '';
+  var email = (_ref11 = (_ref12 = (_s$email_address = s.email_address) !== null && _s$email_address !== void 0 ? _s$email_address : s.email) !== null && _ref12 !== void 0 ? _ref12 : s.emailAddress) !== null && _ref11 !== void 0 ? _ref11 : '';
+  var dept = (_ref13 = (_ref14 = (_ref15 = (_s$department_name = s.department_name) !== null && _s$department_name !== void 0 ? _s$department_name : s.departmentName) !== null && _ref15 !== void 0 ? _ref15 : s.department) !== null && _ref14 !== void 0 ? _ref14 : s.department && s.department.name) !== null && _ref13 !== void 0 ? _ref13 : '';
+  var course = (_ref16 = (_ref17 = (_ref18 = (_s$course_name = s.course_name) !== null && _s$course_name !== void 0 ? _s$course_name : s.courseName) !== null && _ref18 !== void 0 ? _ref18 : s.course) !== null && _ref17 !== void 0 ? _ref17 : s.course && s.course.name) !== null && _ref16 !== void 0 ? _ref16 : '';
+  var status = String((_s$status = s.status) !== null && _s$status !== void 0 ? _s$status : 'active').toLowerCase();
+  var year = (_ref19 = (_ref20 = (_s$year_level = s.year_level) !== null && _s$year_level !== void 0 ? _s$year_level : s.yearLevel) !== null && _ref20 !== void 0 ? _ref20 : s.year) !== null && _ref19 !== void 0 ? _ref19 : '';
+  return {
+    student_id: id,
+    name: "".concat(first, " ").concat(middle || '', " ").concat(last).trim(),
+    course_name: course,
+    year_level: year,
+    status: status
+  };
+};
+var coerceArray = function coerceArray(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (raw && Array.isArray(raw.data)) return raw.data;
+  if (raw && raw.data && Array.isArray(raw.data.items)) return raw.data.items;
+  if (Array.isArray(raw === null || raw === void 0 ? void 0 : raw.items)) return raw.items;
+  if (Array.isArray(raw === null || raw === void 0 ? void 0 : raw.students)) return raw.students;
+  if (raw && raw.result && Array.isArray(raw.result)) return raw.result;
+  if (raw && raw.records && Array.isArray(raw.records)) return raw.records;
+  return [];
+};
 function Reporting() {
   var _useState = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)('students'),
     _useState2 = _slicedToArray(_useState, 2),
     activeTab = _useState2[0],
     setActiveTab = _useState2[1];
-  var _useState3 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)('All Courses'),
+  var _useState3 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)('All Course'),
     _useState4 = _slicedToArray(_useState3, 2),
     course = _useState4[0],
     setCourse = _useState4[1];
@@ -35083,29 +35009,342 @@ function Reporting() {
     _useState6 = _slicedToArray(_useState5, 2),
     department = _useState6[0],
     setDepartment = _useState6[1];
-  var courses = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
-    return ['All Courses', 'BSIT', 'BSCS', 'BSA', 'BSN'];
+  var _useState7 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
+    _useState8 = _slicedToArray(_useState7, 2),
+    students = _useState8[0],
+    setStudents = _useState8[1];
+  var _useState9 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
+    _useState0 = _slicedToArray(_useState9, 2),
+    faculty = _useState0[0],
+    setFaculty = _useState0[1];
+  var _useState1 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(['All Course']),
+    _useState10 = _slicedToArray(_useState1, 2),
+    courses = _useState10[0],
+    setCourses = _useState10[1];
+  var _useState11 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(['All Departments']),
+    _useState12 = _slicedToArray(_useState11, 2),
+    departments = _useState12[0],
+    setDepartments = _useState12[1];
+
+  // Fetch on mount
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
+    var _document$querySelect;
+    var csrf = (_document$querySelect = document.querySelector('meta[name="csrf-token"]')) === null || _document$querySelect === void 0 ? void 0 : _document$querySelect.getAttribute('content');
+
+    // Students (API + localStorage fallback merged like Students.js)
+    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
+      var res, apiList, raw, localList, saved, byId, _iterator, _step, _s$student_id2, s, _iterator2, _step2, _s$student_id3, _s, key, _t, _t2;
+      return _regenerator().w(function (_context) {
+        while (1) switch (_context.p = _context.n) {
+          case 0:
+            _context.p = 0;
+            _context.n = 1;
+            return fetch('/api/students', {
+              headers: _objectSpread({}, csrf ? {
+                'X-CSRF-TOKEN': csrf
+              } : {})
+            });
+          case 1:
+            res = _context.v;
+            apiList = [];
+            if (!res.ok) {
+              _context.n = 6;
+              break;
+            }
+            raw = null;
+            _context.p = 2;
+            _context.n = 3;
+            return res.json();
+          case 3:
+            raw = _context.v;
+            _context.n = 5;
+            break;
+          case 4:
+            _context.p = 4;
+            _t = _context.v;
+            raw = [];
+          case 5:
+            apiList = coerceArray(raw).map(normalizeStudent).filter(Boolean);
+          case 6:
+            localList = [];
+            try {
+              saved = JSON.parse(localStorage.getItem('students_local') || '[]');
+              if (Array.isArray(saved)) localList = saved.map(normalizeStudent).filter(Boolean);
+            } catch (_) {}
+            byId = new Map();
+            _iterator = _createForOfIteratorHelper(apiList);
+            try {
+              for (_iterator.s(); !(_step = _iterator.n()).done;) {
+                s = _step.value;
+                byId.set((_s$student_id2 = s.student_id) !== null && _s$student_id2 !== void 0 ? _s$student_id2 : "".concat(s.name, "|").concat(s.course_name), s);
+              }
+            } catch (err) {
+              _iterator.e(err);
+            } finally {
+              _iterator.f();
+            }
+            _iterator2 = _createForOfIteratorHelper(localList);
+            try {
+              for (_iterator2.s(); !(_step2 = _iterator2.n()).done;) {
+                _s = _step2.value;
+                key = (_s$student_id3 = _s.student_id) !== null && _s$student_id3 !== void 0 ? _s$student_id3 : "".concat(_s.name, "|").concat(_s.course_name);
+                if (!byId.has(key)) byId.set(key, _s);
+              }
+            } catch (err) {
+              _iterator2.e(err);
+            } finally {
+              _iterator2.f();
+            }
+            setStudents(Array.from(byId.values()));
+            _context.n = 8;
+            break;
+          case 7:
+            _context.p = 7;
+            _t2 = _context.v;
+          case 8:
+            return _context.a(2);
+        }
+      }, _callee, null, [[2, 4], [0, 7]]);
+    }))();
+
+    // Faculty
+    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
+      var res, list, rows, _t3;
+      return _regenerator().w(function (_context2) {
+        while (1) switch (_context2.p = _context2.n) {
+          case 0:
+            _context2.p = 0;
+            _context2.n = 1;
+            return fetch('/api/faculty', {
+              headers: _objectSpread({}, csrf ? {
+                'X-CSRF-TOKEN': csrf
+              } : {})
+            });
+          case 1:
+            res = _context2.v;
+            if (!res.ok) {
+              _context2.n = 3;
+              break;
+            }
+            _context2.n = 2;
+            return res.json()["catch"](function () {
+              return [];
+            });
+          case 2:
+            list = _context2.v;
+            rows = Array.isArray(list) ? list : [];
+            setFaculty(rows);
+          case 3:
+            _context2.n = 5;
+            break;
+          case 4:
+            _context2.p = 4;
+            _t3 = _context2.v;
+          case 5:
+            return _context2.a(2);
+        }
+      }, _callee2, null, [[0, 4]]);
+    }))();
+
+    // Courses
+    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
+      var res, data, names, unique, saved, fromSaved, uniqSaved, _t4;
+      return _regenerator().w(function (_context3) {
+        while (1) switch (_context3.p = _context3.n) {
+          case 0:
+            _context3.p = 0;
+            _context3.n = 1;
+            return fetch('/api/courses', {
+              headers: _objectSpread({}, csrf ? {
+                'X-CSRF-TOKEN': csrf
+              } : {})
+            });
+          case 1:
+            res = _context3.v;
+            _context3.n = 2;
+            return res.json()["catch"](function () {
+              return [];
+            });
+          case 2:
+            data = _context3.v;
+            names = (Array.isArray(data) ? data : []).map(function (c) {
+              return c.course_name || c.name || c.code || '';
+            }).filter(Boolean);
+            unique = Array.from(new Set(names));
+            if (unique.length) setCourses(['All Course'].concat(unique));
+            _context3.n = 4;
+            break;
+          case 3:
+            _context3.p = 3;
+            _t4 = _context3.v;
+            try {
+              saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
+              if (Array.isArray(saved)) {
+                fromSaved = saved.filter(function (c) {
+                  return !c.archived;
+                }).map(function (c) {
+                  return c.name || c.course_name || c.code || '';
+                }).filter(Boolean);
+                uniqSaved = Array.from(new Set(fromSaved));
+                if (uniqSaved.length) setCourses(['All Course'].concat(uniqSaved));
+              }
+            } catch (_) {}
+          case 4:
+            return _context3.a(2);
+        }
+      }, _callee3, null, [[0, 3]]);
+    }))();
+
+    // Departments
+    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4() {
+      var res, data, names, unique, saved, fromSaved, uniqSaved, _t5;
+      return _regenerator().w(function (_context4) {
+        while (1) switch (_context4.p = _context4.n) {
+          case 0:
+            _context4.p = 0;
+            _context4.n = 1;
+            return fetch('/api/departments', {
+              headers: _objectSpread({}, csrf ? {
+                'X-CSRF-TOKEN': csrf
+              } : {})
+            });
+          case 1:
+            res = _context4.v;
+            _context4.n = 2;
+            return res.json()["catch"](function () {
+              return [];
+            });
+          case 2:
+            data = _context4.v;
+            names = (Array.isArray(data) ? data : []).map(function (d) {
+              return d.department_name || d.name || d.code || '';
+            }).filter(Boolean);
+            unique = Array.from(new Set(names));
+            if (unique.length) setDepartments(['All Departments'].concat(unique));
+            _context4.n = 4;
+            break;
+          case 3:
+            _context4.p = 3;
+            _t5 = _context4.v;
+            try {
+              saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+              if (Array.isArray(saved)) {
+                fromSaved = saved.filter(function (d) {
+                  return !d.archived;
+                }).map(function (d) {
+                  return d.name || d.department_name || d.code || '';
+                }).filter(Boolean);
+                uniqSaved = Array.from(new Set(fromSaved));
+                if (uniqSaved.length) setDepartments(['All Departments'].concat(uniqSaved));
+              }
+            } catch (_) {}
+          case 4:
+            return _context4.a(2);
+        }
+      }, _callee4, null, [[0, 3]]);
+    }))();
+
+    // Keep in sync with Settings page updates
+    var settingsHandler = function settingsHandler(e) {
+      var detail = e.detail || {};
+      if (Array.isArray(detail.courses)) {
+        var names = detail.courses.filter(function (c) {
+          return !c.archived;
+        }).map(function (c) {
+          return c.name || c.course_name || c.code || '';
+        }).filter(Boolean);
+        var unique = Array.from(new Set(names));
+        if (unique.length) setCourses(['All Course'].concat(unique));
+      }
+      if (Array.isArray(detail.departments)) {
+        var _names = detail.departments.filter(function (d) {
+          return !d.archived;
+        }).map(function (d) {
+          return d.name || d.department_name || d.code || '';
+        }).filter(Boolean);
+        var _unique = Array.from(new Set(_names));
+        if (_unique.length) setDepartments(['All Departments'].concat(_unique));
+      }
+    };
+    window.addEventListener('settings-updated', settingsHandler);
+    return function () {
+      return window.removeEventListener('settings-updated', settingsHandler);
+    };
   }, []);
-  var departments = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
-    return ['All Departments', 'Teacher Education Program', 'Computer Studies Program', 'Arts & Science Program'];
-  }, []);
+
+  // Filters
+  var filteredStudents = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
+    return students.filter(function (r) {
+      return r.status === 'active';
+    }).filter(function (r) {
+      return course === 'All Course' || r.course_name === course;
+    });
+  }, [students, course]);
+  var filteredFaculty = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
+    return (Array.isArray(faculty) ? faculty : []).filter(function (r) {
+      return department === 'All Departments' || r.department_name === department;
+    }).filter(function (r) {
+      return r.status !== 'archived';
+    });
+  }, [faculty, department]);
 
   // Prevent any overlap: make sure faculty list never includes student names
   var studentNameSet = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
-    return new Set(studentRows.map(function (s) {
+    return new Set(students.map(function (s) {
       return s.name;
     }));
-  }, []);
-  var StatusPill = function StatusPill(_ref) {
-    var value = _ref.value;
-    var color = value === 'Active' ? '#22c55e' : '#f59e0b';
+  }, [students]);
+  var StatusPill = function StatusPill(_ref25) {
+    var value = _ref25.value;
+    var isActive = String(value).toLowerCase() === 'active';
+    var color = isActive ? '#22c55e' : '#f59e0b';
     return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
       style: {
         color: color,
         fontWeight: 600
       },
-      children: value
+      children: isActive ? 'Active' : 'Archived'
     });
+  };
+
+  // Export CSV for current tab
+  var exportReport = function exportReport() {
+    var rows = [];
+    var headers = [];
+    var filename = '';
+    if (activeTab === 'students') {
+      headers = ['Student ID', 'Student', 'Course', 'Year', 'Status'];
+      rows = filteredStudents.map(function (r) {
+        return [r.student_id || '', r.name || '', r.course_name || '', r.year_level || '', String(r.status || '').toUpperCase()];
+      });
+      filename = 'student_report_' + new Date().toISOString().slice(0, 10) + '.csv';
+    } else {
+      headers = ['Faculty ID', 'Name', 'Department', 'Status'];
+      rows = filteredFaculty.map(function (r) {
+        return [r.faculty_id || '', "".concat(r.first_name || '', " ").concat(r.middle_name || '', " ").concat(r.last_name || '').trim(), r.department_name || '', String(r.status || '').toUpperCase()];
+      });
+      filename = 'faculty_report_' + new Date().toISOString().slice(0, 10) + '.csv';
+    }
+    var csv = [headers].concat(_toConsumableArray(rows)).map(function (line) {
+      return line.map(function (v) {
+        var s = String(v !== null && v !== void 0 ? v : '');
+        if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }).join(',');
+    }).join('\n');
+    var blob = new Blob([csv], {
+      type: 'text/csv;charset=utf-8;'
+    });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
@@ -35257,18 +35496,19 @@ function Reporting() {
           gap: 8,
           alignItems: 'center'
         },
+        onClick: exportReport,
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
           children: "Export Report"
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
           children: "\u2B07"
         })]
       })]
-    }), activeTab === 'students' ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+    }), activeTab === 'students' ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
       className: "card",
       style: {
         padding: 0
       },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("table", {
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("table", {
         style: {
           width: '100%',
           borderCollapse: 'collapse',
@@ -35313,7 +35553,7 @@ function Reporting() {
             })]
           })
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("tbody", {
-          children: studentRows.map(function (row) {
+          children: filteredStudents.map(function (row) {
             return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("tr", {
               style: {
                 borderTop: '1px solid #e6e6ef'
@@ -35322,7 +35562,7 @@ function Reporting() {
                 style: {
                   padding: '18px 20px'
                 },
-                children: row.id
+                children: row.student_id
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
                   padding: '18px 20px'
@@ -35332,12 +35572,12 @@ function Reporting() {
                 style: {
                   padding: '18px 20px'
                 },
-                children: row.course
+                children: row.course_name
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
                   padding: '18px 20px'
                 },
-                children: row.year
+                children: row.year_level || 'N/A'
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
                   padding: '18px 20px'
@@ -35346,38 +35586,16 @@ function Reporting() {
                   value: row.status
                 })
               })]
-            }, row.id);
+            }, row.student_id);
           })
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-        style: {
-          display: 'flex',
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-          gap: 16,
-          padding: '12px 16px'
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          style: {
-            cursor: 'pointer'
-          },
-          children: '‹'
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          className: "muted",
-          children: "1/10"
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          style: {
-            cursor: 'pointer'
-          },
-          children: '›'
-        })]
-      })]
-    }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+      })
+    }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
       className: "card",
       style: {
         padding: 0
       },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("table", {
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("table", {
         style: {
           width: '100%',
           borderCollapse: 'collapse',
@@ -35416,10 +35634,8 @@ function Reporting() {
             })]
           })
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("tbody", {
-          children: facultyRows.filter(function (r) {
-            return !studentNameSet.has(r.name);
-          }).filter(function (r) {
-            return department === 'All Departments' || r.department === department;
+          children: filteredFaculty.filter(function (r) {
+            return !studentNameSet.has("".concat(r.first_name, " ").concat(r.middle_name || '', " ").concat(r.last_name).trim());
           }).map(function (row) {
             return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("tr", {
               style: {
@@ -35429,17 +35645,17 @@ function Reporting() {
                 style: {
                   padding: '18px 20px'
                 },
-                children: row.facultyId
+                children: row.faculty_id
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
                   padding: '18px 20px'
                 },
-                children: row.name
+                children: "".concat(row.first_name, " ").concat(row.middle_name || '', " ").concat(row.last_name).trim()
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
                   padding: '18px 20px'
                 },
-                children: row.department
+                children: row.department_name
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
                   padding: '18px 20px'
@@ -35451,29 +35667,7 @@ function Reporting() {
             }, row.id);
           })
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-        style: {
-          display: 'flex',
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-          gap: 16,
-          padding: '12px 16px'
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          style: {
-            cursor: 'pointer'
-          },
-          children: '‹'
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          className: "muted",
-          children: "1/10"
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          style: {
-            cursor: 'pointer'
-          },
-          children: '›'
-        })]
-      })]
+      })
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
       style: {
         display: 'flex',
@@ -35482,9 +35676,12 @@ function Reporting() {
         gap: 16,
         marginTop: 12
       },
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
+      children: activeTab === 'students' ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("span", {
         className: "muted",
-        children: "1/10"
+        children: ["Showing ", filteredStudents.length, " of ", students.length, " students"]
+      }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("span", {
+        className: "muted",
+        children: ["Showing ", filteredFaculty.length, " of ", faculty.length, " faculty"]
       })
     })]
   });
@@ -37176,6 +37373,13 @@ function Students() {
     _useState26 = _slicedToArray(_useState25, 2),
     showArchive = _useState26[0],
     setShowArchive = _useState26[1];
+  var _useState27 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(1),
+    _useState28 = _slicedToArray(_useState27, 2),
+    currentPage = _useState28[0],
+    setCurrentPage = _useState28[1];
+  var _useState29 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(10),
+    _useState30 = _slicedToArray(_useState29, 1),
+    itemsPerPage = _useState30[0];
   // Removed Add Course modal state
 
   // Helpers
@@ -37443,44 +37647,73 @@ function Students() {
   }();
   var fetchDepartments = /*#__PURE__*/function () {
     var _ref29 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
-      var response, data, names, unique, _t5;
+      var csrf, apiNames, response, data, settingsNames, saved, unique, _unique3, _t5, _t6;
       return _regenerator().w(function (_context3) {
         while (1) switch (_context3.p = _context3.n) {
           case 0:
             _context3.p = 0;
-            _context3.n = 1;
+            csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content'); // Get API list (non-archived if possible)
+            apiNames = [];
+            _context3.p = 1;
+            _context3.n = 2;
             return fetch('/api/departments', {
               headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                'X-CSRF-TOKEN': csrf
               }
             });
-          case 1:
+          case 2:
             response = _context3.v;
-            if (response.ok) {
-              _context3.n = 2;
+            if (!response.ok) {
+              _context3.n = 4;
               break;
             }
-            throw new Error('Failed to fetch departments');
-          case 2:
             _context3.n = 3;
-            return response.json();
+            return response.json()["catch"](function () {
+              return [];
+            });
           case 3:
             data = _context3.v;
-            names = (Array.isArray(data) ? data : []).map(function (d) {
+            apiNames = (Array.isArray(data) ? data : []).map(function (d) {
               return d.department_name || d.name || d.code || '';
             }).filter(Boolean);
-            unique = Array.from(new Set(names));
-            setDepartments(['All Department'].concat(unique));
-            _context3.n = 5;
-            break;
           case 4:
-            _context3.p = 4;
-            _t5 = _context3.v;
-            console.error('Error fetching departments:', _t5);
+            _context3.n = 6;
+            break;
           case 5:
+            _context3.p = 5;
+            _t5 = _context3.v;
+          case 6:
+            // Merge with Settings (localStorage) so UI always reflects settings changes
+            settingsNames = [];
+            try {
+              saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+              if (Array.isArray(saved)) {
+                settingsNames = saved.filter(function (d) {
+                  return !d.archived;
+                }).map(function (d) {
+                  return d.name || d.department_name || d.code || '';
+                }).filter(Boolean);
+              }
+            } catch (_) {}
+
+            // If Settings has a list, make it the source of truth (excludes archived)
+            if (settingsNames.length > 0) {
+              unique = Array.from(new Set(settingsNames));
+              setDepartments(['All Department'].concat(unique));
+            } else {
+              _unique3 = Array.from(new Set(apiNames));
+              setDepartments(['All Department'].concat(_unique3));
+            }
+            _context3.n = 8;
+            break;
+          case 7:
+            _context3.p = 7;
+            _t6 = _context3.v;
+            console.error('Error fetching departments:', _t6);
+          case 8:
             return _context3.a(2);
         }
-      }, _callee3, null, [[0, 4]]);
+      }, _callee3, null, [[1, 5], [0, 7]]);
     }));
     return function fetchDepartments() {
       return _ref29.apply(this, arguments);
@@ -37488,7 +37721,7 @@ function Students() {
   }();
   var handleArchive = /*#__PURE__*/function () {
     var _ref30 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4(id) {
-      var local, list, map, _iterator3, _step3, _v$student_id, _step3$value, k, v, response, _t6, _t7, _t8;
+      var local, list, map, _iterator3, _step3, _v$student_id, _step3$value, k, v, response, _t7, _t8, _t9;
       return _regenerator().w(function (_context4) {
         while (1) switch (_context4.p = _context4.n) {
           case 0:
@@ -37532,8 +37765,8 @@ function Students() {
             break;
           case 6:
             _context4.p = 6;
-            _t6 = _context4.v;
-            _iterator3.e(_t6);
+            _t7 = _context4.v;
+            _iterator3.e(_t7);
           case 7:
             _context4.p = 7;
             _iterator3.f();
@@ -37544,7 +37777,7 @@ function Students() {
             break;
           case 9:
             _context4.p = 9;
-            _t7 = _context4.v;
+            _t8 = _context4.v;
           case 10:
             _context4.p = 10;
             _context4.n = 11;
@@ -37567,8 +37800,8 @@ function Students() {
             break;
           case 13:
             _context4.p = 13;
-            _t8 = _context4.v;
-            console.warn('Archive API failed; kept local archived state:', _t8);
+            _t9 = _context4.v;
+            console.warn('Archive API failed; kept local archived state:', _t9);
           case 14:
             return _context4.a(2);
         }
@@ -37580,7 +37813,7 @@ function Students() {
   }();
   var handleRestore = /*#__PURE__*/function () {
     var _ref31 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(id) {
-      var local, list, map, _iterator4, _step4, _v$student_id2, _step4$value, k, v, response, _t9, _t0, _t1;
+      var local, list, map, _iterator4, _step4, _v$student_id2, _step4$value, k, v, response, _t0, _t1, _t10;
       return _regenerator().w(function (_context5) {
         while (1) switch (_context5.p = _context5.n) {
           case 0:
@@ -37624,8 +37857,8 @@ function Students() {
             break;
           case 6:
             _context5.p = 6;
-            _t9 = _context5.v;
-            _iterator4.e(_t9);
+            _t0 = _context5.v;
+            _iterator4.e(_t0);
           case 7:
             _context5.p = 7;
             _iterator4.f();
@@ -37636,7 +37869,7 @@ function Students() {
             break;
           case 9:
             _context5.p = 9;
-            _t0 = _context5.v;
+            _t1 = _context5.v;
           case 10:
             setShowArchive(false);
             // Fire API in background
@@ -37661,8 +37894,8 @@ function Students() {
             break;
           case 14:
             _context5.p = 14;
-            _t1 = _context5.v;
-            console.warn('Restore API failed; kept local restored state:', _t1);
+            _t10 = _context5.v;
+            console.warn('Restore API failed; kept local restored state:', _t10);
           case 15:
             return _context5.a(2);
         }
@@ -37674,9 +37907,12 @@ function Students() {
   }();
   var filtered = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
     return students.filter(function (r) {
-      return r.status === 'active' && (course === 'All Course' || r.course_name === course) && (department === 'All Department' || r.department_name === department) && (query.trim() === '' || "".concat(r.first_name, " ").concat(r.middle_name || '', " ").concat(r.last_name).toLowerCase().includes(query.toLowerCase()) || (r.email_address || '').toLowerCase().includes(query.toLowerCase()));
+      return String(r.status || '').toLowerCase() !== 'archived' && (course === 'All Course' || r.course_name === course) && (department === 'All Department' || r.department_name === department) && (query.trim() === '' || "".concat(r.first_name, " ").concat(r.middle_name || '', " ").concat(r.last_name).toLowerCase().includes(query.toLowerCase()) || (r.email_address || '').toLowerCase().includes(query.toLowerCase()));
     });
   }, [query, course, department, students]);
+  var totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
+  var startIndex = (currentPage - 1) * itemsPerPage;
+  var paginated = filtered.slice(startIndex, startIndex + itemsPerPage);
   var archivedList = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
     return students.filter(function (s) {
       return s.status === 'archived';
@@ -37684,13 +37920,31 @@ function Students() {
   }, [students]);
   var StatusPill = function StatusPill(_ref32) {
     var value = _ref32.value;
-    var color = value === 'active' ? '#22c55e' : '#ef4444';
+    var v = String(value || '').toLowerCase();
+    var label = 'Active';
+    var color = '#10B981'; // green
+    if (v === 'archived') {
+      label = 'Archived';
+      color = '#9CA3AF';
+    } else if (v === 'continuing') {
+      label = 'Continuing';
+      color = '#34D399';
+    } else if (v === 'returnee') {
+      label = 'Returnee';
+      color = '#F59E0B';
+    } else if (v === 'dropped') {
+      label = 'Dropped';
+      color = '#EF4444';
+    } else if (v === 'active') {
+      label = 'Active';
+      color = '#10B981';
+    }
     return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
       style: {
         color: color,
         fontWeight: 600
       },
-      children: value === 'active' ? 'Active' : 'Archived'
+      children: label
     });
   };
   var formatName = function formatName(student) {
@@ -37733,34 +37987,19 @@ function Students() {
     },
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
       style: {
-        marginBottom: '12px',
-        background: '#E9D5FF',
-        border: '1px solid #D8B4FE',
-        borderRadius: '8px',
-        padding: '12px 16px'
+        marginBottom: 16
       },
       children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
         style: {
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
           gap: 12
         },
-        children: [showArchive && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
-          onClick: function onClick() {
-            return setShowArchive(false);
-          },
-          style: {
-            background: 'transparent',
-            border: 0,
-            color: '#4C1D95',
-            fontSize: 22,
-            cursor: 'pointer'
-          },
-          children: "\u2190"
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
             style: {
-              fontSize: '32px',
+              fontSize: 28,
               fontWeight: 700,
               color: '#4C1D95',
               lineHeight: 1
@@ -37769,120 +38008,113 @@ function Students() {
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
             className: "muted",
             style: {
-              marginTop: 4,
-              color: '#4C1D95'
+              marginTop: 4
             },
-            children: showArchive ? 'View and manage archived students' : 'Father Saturnino Urios University - Student Records'
+            children: "Father Saturnino Urios University - Student Records"
           })]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+          onClick: function onClick() {
+            return setShowAddModal(true);
+          },
+          style: {
+            padding: '10px 16px',
+            border: '1px solid #D1D5DB',
+            borderRadius: 8,
+            fontSize: 14,
+            fontWeight: 500,
+            background: 'white',
+            color: '#374151',
+            cursor: 'pointer',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+          },
+          children: "+ Add Students"
         })]
       })
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
       style: {
         display: 'flex',
-        justifyContent: 'flex-end',
+        gap: 8,
+        marginBottom: 16,
         alignItems: 'center',
-        marginBottom: '8px',
-        gap: 8
-      },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
-        disabled: showArchive,
-        onClick: function onClick() {
-          return setShowArchive(true);
-        },
-        style: {
-          padding: '10px 14px',
-          border: '1px solid #D1D5DB',
-          borderRadius: 8,
-          background: showArchive ? '#E5E7EB' : 'white',
-          color: '#374151',
-          cursor: showArchive ? 'not-allowed' : 'pointer'
-        },
-        children: "Archived List"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("button", {
-        onClick: function onClick() {
-          return setShowAddModal(true);
-        },
-        style: {
-          padding: '10px 20px',
-          border: '1px solid #D1D5DB',
-          borderRadius: '8px',
-          fontSize: '14px',
-          fontWeight: '500',
-          background: 'white',
-          color: '#374151',
-          cursor: 'pointer',
-          transition: 'all 0.2s',
-          whiteSpace: 'nowrap',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)'
-        },
-        onMouseEnter: function onMouseEnter(e) {
-          e.target.style.background = '#F3F4F6';
-          e.target.style.borderColor = '#9CA3AF';
-        },
-        onMouseLeave: function onMouseLeave(e) {
-          e.target.style.background = 'white';
-          e.target.style.borderColor = '#D1D5DB';
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          style: {
-            fontSize: '16px'
-          },
-          children: "+"
-        }), " Add Students"]
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-      style: {
-        display: 'flex',
-        gap: '16px',
-        margin: '16px 0 20px 0',
-        alignItems: 'center'
+        flexWrap: 'nowrap'
       },
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
-        className: "card",
         style: {
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
+          flex: '1 1 0',
+          position: 'relative'
+        },
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+          style: {
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center'
+          },
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+            style: {
+              position: 'absolute',
+              left: 12,
+              color: '#9CA3AF',
+              fontSize: 16
+            },
+            children: "\uD83D\uDD0D"
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("input", {
+            type: "text",
+            placeholder: "Search",
+            value: query,
+            onChange: function onChange(e) {
+              setQuery(e.target.value);
+              setCurrentPage(1);
+            },
+            style: {
+              width: '100%',
+              padding: '10px 16px 10px 40px',
+              border: '1px solid #D1D5DB',
+              borderRadius: 8,
+              fontSize: 14,
+              background: 'white',
+              outline: 'none',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+            }
+          })]
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+        disabled: showArchive,
+        onClick: function onClick() {
+          if (!showArchive) setShowArchive(true);
+        },
+        style: {
           padding: '10px 16px',
-          flex: 1,
-          border: '1px solid #E5E7EB',
-          borderRadius: '8px',
+          border: '1px solid #D1D5DB',
+          borderRadius: 8,
+          fontSize: 14,
+          fontWeight: 500,
+          background: showArchive ? '#F3F4F6' : 'white',
+          color: showArchive ? '#9CA3AF' : '#374151',
+          cursor: showArchive ? 'not-allowed' : 'pointer',
+          whiteSpace: 'nowrap',
           boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
         },
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("input", {
-          style: {
-            border: 0,
-            outline: 0,
-            width: '100%'
-          },
-          placeholder: "Search by name or email",
-          value: query,
-          onChange: function onChange(e) {
-            return setQuery(e.target.value);
-          }
-        })
+        children: "Archived List"
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
-        className: "card",
         style: {
-          padding: 0,
-          border: '1px solid #E5E7EB',
-          borderRadius: '8px',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+          flex: '0 0 auto'
         },
         children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("select", {
           value: course,
           onChange: function onChange(e) {
-            return setCourse(e.target.value);
+            setCourse(e.target.value);
+            setCurrentPage(1);
           },
           style: {
-            border: 0,
-            outline: 0,
-            background: 'transparent',
             padding: '10px 16px',
-            minWidth: 180
+            border: '1px solid #D1D5DB',
+            borderRadius: 8,
+            fontSize: 14,
+            background: 'white',
+            minWidth: 140,
+            outline: 'none',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+            cursor: 'pointer'
           },
           children: courses.map(function (d) {
             return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("option", {
@@ -37892,24 +38124,25 @@ function Students() {
           })
         })
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
-        className: "card",
         style: {
-          padding: 0,
-          border: '1px solid #E5E7EB',
-          borderRadius: '8px',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+          flex: '0 0 auto'
         },
         children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("select", {
           value: department,
           onChange: function onChange(e) {
-            return setDepartment(e.target.value);
+            setDepartment(e.target.value);
+            setCurrentPage(1);
           },
           style: {
-            border: 0,
-            outline: 0,
-            background: 'transparent',
             padding: '10px 16px',
-            minWidth: 200
+            border: '1px solid #D1D5DB',
+            borderRadius: 8,
+            fontSize: 14,
+            background: 'white',
+            minWidth: 160,
+            outline: 'none',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+            cursor: 'pointer'
           },
           children: departments.map(function (d) {
             return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("option", {
@@ -37958,13 +38191,6 @@ function Students() {
                 fontWeight: 600,
                 fontSize: '14px'
               },
-              children: "Course"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
               children: "Status"
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("th", {
               style: {
@@ -37979,7 +38205,7 @@ function Students() {
           children: [archivedList.map(function (row) {
             return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("tr", {
               style: {
-                borderTop: '1px solid #E5E7EB'
+                borderTop: '2px solid #E5E7EB'
               },
               children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
@@ -38008,27 +38234,25 @@ function Students() {
                 style: {
                   padding: '16px 20px'
                 },
-                children: row.course_name
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: "Archived"
+                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(StatusPill, {
+                  value: row.status
+                })
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
                   padding: '16px 20px'
                 },
                 children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
-                  className: "logout",
-                  style: {
-                    padding: '.35rem .8rem',
-                    border: '1px solid #D1D5DB',
-                    borderRadius: 6,
-                    background: '#22c55e',
-                    color: '#fff'
-                  },
                   onClick: function onClick() {
                     return handleRestore(row.student_id);
+                  },
+                  style: {
+                    padding: '6px 14px',
+                    border: '1px solid #D1D5DB',
+                    borderRadius: '9999px',
+                    background: 'white',
+                    color: '#374151',
+                    fontSize: 12,
+                    cursor: 'pointer'
                   },
                   children: "Restore"
                 })
@@ -38089,20 +38313,6 @@ function Students() {
                 fontWeight: 600,
                 fontSize: '14px'
               },
-              children: "Course"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
-              children: "Year Level"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
               children: "Status"
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("th", {
               style: {
@@ -38114,10 +38324,10 @@ function Students() {
             })]
           })
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("tbody", {
-          children: [filtered.map(function (row) {
+          children: [paginated.map(function (row) {
             return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("tr", {
               style: {
-                borderTop: '1px solid #E5E7EB'
+                borderTop: '2px solid #E5E7EB'
               },
               children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
@@ -38146,54 +38356,50 @@ function Students() {
                 style: {
                   padding: '16px 20px'
                 },
-                children: row.course_name
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: row.year_level || 'N/A'
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
                 children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(StatusPill, {
                   value: row.status
                 })
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("td", {
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
-                  padding: '16px 20px',
-                  display: 'flex',
-                  gap: 8
+                  padding: '16px 20px'
                 },
-                children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
-                  className: "logout",
+                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
                   style: {
-                    padding: '.35rem .8rem',
-                    border: '1px solid #D1D5DB',
-                    borderRadius: 6,
-                    background: 'white',
-                    color: '#374151'
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 16
                   },
-                  children: "Edit"
-                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
-                  className: "logout",
-                  style: {
-                    padding: '.35rem .8rem',
-                    border: '1px solid #D1D5DB',
-                    borderRadius: 6,
-                    background: 'white',
-                    color: '#374151'
-                  },
-                  onClick: function onClick() {
-                    return handleArchive(row.student_id);
-                  },
-                  children: "Archive"
-                })]
+                  children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+                    className: "logout",
+                    style: {
+                      padding: '6px 14px',
+                      border: '1px solid #D1D5DB',
+                      borderRadius: '9999px',
+                      background: 'white',
+                      color: '#374151',
+                      fontSize: 12
+                    },
+                    children: "Edit"
+                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+                    onClick: function onClick() {
+                      return handleArchive(row.student_id);
+                    },
+                    style: {
+                      padding: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#6B7280',
+                      fontSize: 12,
+                      cursor: 'pointer'
+                    },
+                    children: "Archived"
+                  })]
+                })
               })]
             }, row.student_id);
           }), filtered.length === 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("tr", {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
-              colSpan: "6",
+              colSpan: "4",
               style: {
                 padding: '48px 20px',
                 textAlign: 'center',
@@ -38204,18 +38410,50 @@ function Students() {
           })]
         })]
       })
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+    }), filtered.length > 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
       style: {
         display: 'flex',
         justifyContent: 'flex-end',
         alignItems: 'center',
-        gap: 16,
+        gap: 10,
         marginTop: 12
       },
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("span", {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+        onClick: function onClick() {
+          return setCurrentPage(function (p) {
+            return Math.max(p - 1, 1);
+          });
+        },
+        disabled: currentPage === 1,
+        style: {
+          background: 'transparent',
+          border: 'none',
+          color: currentPage === 1 ? '#D1D5DB' : '#374151',
+          cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
+        },
+        children: "\u2039"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("span", {
         className: "muted",
-        children: ["Showing ", filtered.length, " of ", students.length, " students"]
-      })
+        style: {
+          minWidth: 48,
+          textAlign: 'center'
+        },
+        children: [currentPage, "/", totalPages]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+        onClick: function onClick() {
+          return setCurrentPage(function (p) {
+            return Math.min(p + 1, totalPages);
+          });
+        },
+        disabled: currentPage === totalPages,
+        style: {
+          background: 'transparent',
+          border: 'none',
+          color: currentPage === totalPages ? '#D1D5DB' : '#374151',
+          cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
+        },
+        children: "\u203A"
+      })]
     }), showAddModal && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
       style: {
         position: 'fixed',
@@ -38281,7 +38519,7 @@ function Students() {
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("form", {
           onSubmit: (/*#__PURE__*/function () {
             var _ref33 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6(e) {
-              var errs, meta, csrf, payload, resp, created, createdRaw, norm, _norm$student_id3, local, list, key, map, _local, nextLocal, tmp, _t10, _t11, _t12;
+              var errs, meta, csrf, payload, resp, created, createdRaw, norm, _norm$student_id3, local, list, key, map, _local, nextLocal, tmp, _t11, _t12, _t13;
               return _regenerator().w(function (_context6) {
                 while (1) switch (_context6.p = _context6.n) {
                   case 0:
@@ -38348,7 +38586,7 @@ function Students() {
                     break;
                   case 7:
                     _context6.p = 7;
-                    _t10 = _context6.v;
+                    _t11 = _context6.v;
                     created = null;
                   case 8:
                     norm = normalizeStudent(created) || normalizeStudent(payload) || null;
@@ -38381,7 +38619,7 @@ function Students() {
                     break;
                   case 9:
                     _context6.p = 9;
-                    _t11 = _context6.v;
+                    _t12 = _context6.v;
                     _context6.n = 10;
                     return fetchStudents();
                   case 10:
@@ -38410,7 +38648,7 @@ function Students() {
                     break;
                   case 11:
                     _context6.p = 11;
-                    _t12 = _context6.v;
+                    _t13 = _context6.v;
                     // Fallback: save to localStorage so it appears in UI immediately
                     try {
                       _local = JSON.parse(localStorage.getItem('students_local') || '[]');
@@ -38457,7 +38695,7 @@ function Students() {
                         yearLevel: ''
                       });
                     } catch (_) {
-                      alert(_t12.message || 'Failed to add student');
+                      alert(_t13.message || 'Failed to add student');
                     }
                   case 12:
                     _context6.p = 12;

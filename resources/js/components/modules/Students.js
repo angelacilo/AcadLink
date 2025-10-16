@@ -29,6 +29,8 @@ export default function Students() {
     });
     const [showSuccess, setShowSuccess] = useState(false);
     const [showArchive, setShowArchive] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage] = useState(10);
     // Removed Add Course modal state
 
     // Helpers
@@ -210,20 +212,39 @@ export default function Students() {
 
     const fetchDepartments = async () => {
         try {
-            const response = await fetch('/api/departments', {
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            // Get API list (non-archived if possible)
+            let apiNames = [];
+            try {
+                const response = await fetch('/api/departments', { headers: { 'X-CSRF-TOKEN': csrf } });
+                if (response.ok) {
+                    const data = await response.json().catch(() => []);
+                    apiNames = (Array.isArray(data) ? data : [])
+                        .map(d => d.department_name || d.name || d.code || '')
+                        .filter(Boolean);
                 }
-            });
-            
-            if (!response.ok) throw new Error('Failed to fetch departments');
-            
-            const data = await response.json();
-            const names = (Array.isArray(data) ? data : [])
-                .map(d => d.department_name || d.name || d.code || '')
-                .filter(Boolean);
-            const unique = Array.from(new Set(names));
-            setDepartments(['All Department', ...unique]);
+            } catch (_) {}
+
+            // Merge with Settings (localStorage) so UI always reflects settings changes
+            let settingsNames = [];
+            try {
+                const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                if (Array.isArray(saved)) {
+                    settingsNames = saved
+                        .filter(d => !d.archived)
+                        .map(d => d.name || d.department_name || d.code || '')
+                        .filter(Boolean);
+                }
+            } catch(_) {}
+
+            // If Settings has a list, make it the source of truth (excludes archived)
+            if (settingsNames.length > 0) {
+                const unique = Array.from(new Set(settingsNames));
+                setDepartments(['All Department', ...unique]);
+            } else {
+                const unique = Array.from(new Set(apiNames));
+                setDepartments(['All Department', ...unique]);
+            }
         } catch (err) {
             console.error('Error fetching departments:', err);
         }
@@ -282,7 +303,7 @@ export default function Students() {
 
     const filtered = useMemo(() => {
         return students.filter(r =>
-            (r.status === 'active') &&
+            (String(r.status || '').toLowerCase() !== 'archived') &&
             (course === 'All Course' || r.course_name === course) &&
             (department === 'All Department' || r.department_name === department) &&
             (query.trim() === '' || 
@@ -291,11 +312,22 @@ export default function Students() {
         );
     }, [query, course, department, students]);
 
+    const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const paginated = filtered.slice(startIndex, startIndex + itemsPerPage);
+
     const archivedList = useMemo(() => students.filter(s => s.status === 'archived'), [students]);
 
     const StatusPill = ({ value }) => {
-        const color = value === 'active' ? '#22c55e' : '#ef4444';
-        return <span style={{ color, fontWeight: 600 }}>{value === 'active' ? 'Active' : 'Archived'}</span>;
+        const v = String(value || '').toLowerCase();
+        let label = 'Active';
+        let color = '#10B981'; // green
+        if (v === 'archived') { label = 'Archived'; color = '#9CA3AF'; }
+        else if (v === 'continuing') { label = 'Continuing'; color = '#34D399'; }
+        else if (v === 'returnee') { label = 'Returnee'; color = '#F59E0B'; }
+        else if (v === 'dropped') { label = 'Dropped'; color = '#EF4444'; }
+        else if (v === 'active') { label = 'Active'; color = '#10B981'; }
+        return <span style={{ color, fontWeight: 600 }}>{label}</span>;
     };
 
     const formatName = (student) => {
@@ -322,94 +354,46 @@ export default function Students() {
 
     return (
         <div style={{ padding: '24px' }}>
-            {/* Header (purple band like Settings) */}
-            <div style={{
-                marginBottom: '12px',
-                background: '#E9D5FF',
-                border: '1px solid #D8B4FE',
-                borderRadius: '8px',
-                padding: '12px 16px'
-            }}>
-                <div style={{display:'flex', alignItems:'center', gap:12}}>
-                    {showArchive && (
-                        <button onClick={()=>setShowArchive(false)} style={{background:'transparent', border:0, color:'#4C1D95', fontSize:22, cursor:'pointer'}}>←</button>
-                    )}
+            {/* Header */}
+            <div style={{ marginBottom: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                     <div>
-                        <div style={{fontSize:'32px',fontWeight:700,color:'#4C1D95',lineHeight:1}}>{showArchive ? 'Archive' : 'Student'}</div>
-                        <div className="muted" style={{marginTop:4,color:'#4C1D95'}}>{showArchive ? 'View and manage archived students' : 'Father Saturnino Urios University - Student Records'}</div>
+                        <div style={{ fontSize: 28, fontWeight: 700, color: '#4C1D95', lineHeight: 1 }}>{showArchive ? 'Archive' : 'Student'}</div>
+                        <div className="muted" style={{ marginTop: 4 }}>Father Saturnino Urios University - Student Records</div>
                     </div>
+                    <button
+                        onClick={() => setShowAddModal(true)}
+                        style={{ padding: '10px 16px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, fontWeight: 500, background: 'white', color: '#374151', cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
+                    >
+                        + Add Students
+                    </button>
                 </div>
-            </div>
-            {/* Header actions */}
-            <div style={{display:'flex',justifyContent:'flex-end', alignItems:'center', marginBottom:'8px', gap:8}}>
-                <button
-                    disabled={showArchive}
-                    onClick={()=>setShowArchive(true)}
-                    style={{
-                        padding:'10px 14px',
-                        border:'1px solid #D1D5DB',
-                        borderRadius:8,
-                        background: showArchive ? '#E5E7EB' : 'white',
-                        color:'#374151',
-                        cursor: showArchive ? 'not-allowed' : 'pointer'
-                    }}
-                >Archived List</button>
-                <button
-                    onClick={() => setShowAddModal(true)}
-                    style={{
-                        padding: '10px 20px',
-                        border: '1px solid #D1D5DB',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        fontWeight: '500',
-                        background: 'white',
-                        color: '#374151',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s',
-                        whiteSpace: 'nowrap',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)'
-                    }}
-                    onMouseEnter={(e) => {
-                        e.target.style.background = '#F3F4F6';
-                        e.target.style.borderColor = '#9CA3AF';
-                    }}
-                    onMouseLeave={(e) => {
-                        e.target.style.background = 'white';
-                        e.target.style.borderColor = '#D1D5DB';
-                    }}
-                >
-                    <span style={{ fontSize: '16px' }}>+</span> Add Students
-                </button>
             </div>
 
-            {/* Filters */}
-            <div style={{display:'flex',gap:'16px',margin:'16px 0 20px 0', alignItems:'center'}}>
-                <div className="card" style={{display:'flex',alignItems:'center',gap:8,padding:'10px 16px',flex:1, border:'1px solid #E5E7EB', borderRadius: '8px', boxShadow:'0 1px 2px rgba(0,0,0,0.05)'}}>
-                    <input
-                        style={{border:0,outline:0,width:'100%'}}
-                        placeholder="Search by name or email"
-                        value={query}
-                        onChange={(e)=>setQuery(e.target.value)}
-                    />
+            {/* Controls Row */}
+            <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center', flexWrap: 'nowrap' }}>
+                {/* Search */}
+                <div style={{ flex: '1 1 0', position: 'relative' }}>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                        <div style={{ position: 'absolute', left: 12, color: '#9CA3AF', fontSize: 16 }}>🔍</div>
+                        <input type="text" placeholder="Search" value={query} onChange={(e)=>{ setQuery(e.target.value); setCurrentPage(1); }}
+                            style={{ width: '100%', padding: '10px 16px 10px 40px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, background: 'white', outline: 'none', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }} />
+                    </div>
                 </div>
-                <div className="card" style={{padding:0, border:'1px solid #E5E7EB', borderRadius:'8px', boxShadow:'0 1px 2px rgba(0,0,0,0.05)'}}>
-                    <select
-                        value={course}
-                        onChange={(e)=>setCourse(e.target.value)}
-                        style={{border:0,outline:0,background:'transparent',padding:'10px 16px', minWidth: 180}}
-                    >
+                {/* Archived List */}
+                <button disabled={showArchive} onClick={() => { if (!showArchive) setShowArchive(true); }}
+                    style={{ padding: '10px 16px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, fontWeight: 500, background: showArchive ? '#F3F4F6' : 'white', color: showArchive ? '#9CA3AF' : '#374151', cursor: showArchive ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>Archived List</button>
+                {/* All Courses */}
+                <div style={{ flex: '0 0 auto' }}>
+                    <select value={course} onChange={(e)=>{ setCourse(e.target.value); setCurrentPage(1); }}
+                        style={{ padding: '10px 16px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, background: 'white', minWidth: 140, outline: 'none', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', cursor: 'pointer' }}>
                         {courses.map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
                 </div>
-                <div className="card" style={{padding:0, border:'1px solid #E5E7EB', borderRadius:'8px', boxShadow:'0 1px 2px rgba(0,0,0,0.05)'}}>
-                    <select
-                        value={department}
-                        onChange={(e)=>setDepartment(e.target.value)}
-                        style={{border:0,outline:0,background:'transparent',padding:'10px 16px', minWidth: 200}}
-                    >
+                {/* All Department */}
+                <div style={{ flex: '0 0 auto' }}>
+                    <select value={department} onChange={(e)=>{ setDepartment(e.target.value); setCurrentPage(1); }}
+                        style={{ padding: '10px 16px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, background: 'white', minWidth: 160, outline: 'none', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', cursor: 'pointer' }}>
                         {departments.map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
                 </div>
@@ -423,14 +407,13 @@ export default function Students() {
                             <tr style={{textAlign:'left',color:'#374151'}}>
                                 <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Student</th>
                                 <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Department Name</th>
-                                <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Course</th>
                                 <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Status</th>
                                 <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             {archivedList.map(row => (
-                                <tr key={row.student_id} style={{borderTop:'1px solid #E5E7EB'}}>
+                                <tr key={row.student_id} style={{borderTop:'2px solid #E5E7EB'}}>
                                     <td style={{padding:'16px 20px'}}>
                                         <div>
                                             <div style={{fontWeight: 600}}>{formatName(row)}</div>
@@ -438,10 +421,11 @@ export default function Students() {
                                         </div>
                                     </td>
                                     <td style={{padding:'16px 20px'}}>{row.department_name}</td>
-                                    <td style={{padding:'16px 20px'}}>{row.course_name}</td>
-                                    <td style={{padding:'16px 20px'}}>Archived</td>
+                                    <td style={{padding:'16px 20px'}}><StatusPill value={row.status}/></td>
                                     <td style={{padding:'16px 20px'}}>
-                                        <button className="logout" style={{padding:'.35rem .8rem', border:'1px solid #D1D5DB', borderRadius:6, background:'#22c55e', color:'#fff'}} onClick={()=>handleRestore(row.student_id)}>Restore</button>
+                                        <button onClick={()=>handleRestore(row.student_id)}
+                                            style={{ padding:'6px 14px', border:'1px solid #D1D5DB', borderRadius:'9999px', background:'white', color:'#374151', fontSize:12, cursor:'pointer' }}
+                                        >Restore</button>
                                     </td>
                                 </tr>
                             ))}
@@ -461,15 +445,13 @@ export default function Students() {
                         <tr style={{textAlign:'left',color:'#374151'}}>
                             <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Student</th>
                             <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Department Name</th>
-                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Course</th>
-                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Year Level</th>
                             <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Status</th>
                             <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {filtered.map(row => (
-                            <tr key={row.student_id} style={{borderTop:'1px solid #E5E7EB'}}>
+                        {paginated.map(row => (
+                            <tr key={row.student_id} style={{borderTop:'2px solid #E5E7EB'}}>
                                 <td style={{padding:'16px 20px'}}>
                                     <div>
                                         <div style={{fontWeight: 600}}>{formatName(row)}</div>
@@ -477,24 +459,20 @@ export default function Students() {
                                     </div>
                                 </td>
                                 <td style={{padding:'16px 20px'}}>{row.department_name}</td>
-                                <td style={{padding:'16px 20px'}}>{row.course_name}</td>
-                                <td style={{padding:'16px 20px'}}>{row.year_level || 'N/A'}</td>
                                 <td style={{padding:'16px 20px'}}><StatusPill value={row.status}/></td>
-                                <td style={{padding:'16px 20px',display:'flex',gap:8}}>
-                                    <button className="logout" style={{padding:'.35rem .8rem', border:'1px solid #D1D5DB', borderRadius:6, background:'white', color:'#374151'}}>Edit</button>
-                                    <button 
-                                        className="logout" 
-                                        style={{padding:'.35rem .8rem', border:'1px solid #D1D5DB', borderRadius:6, background:'white', color:'#374151'}}
-                                        onClick={() => handleArchive(row.student_id)}
-                                    >
-                                        Archive
-                                    </button>
+                                <td style={{padding:'16px 20px'}}>
+                                    <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+                                        <button className="logout" style={{ padding:'6px 14px', border:'1px solid #D1D5DB', borderRadius:'9999px', background:'white', color:'#374151', fontSize:12 }}>Edit</button>
+                                        <button onClick={() => handleArchive(row.student_id)}
+                                            style={{ padding:0, border:'none', background:'transparent', color:'#6B7280', fontSize:12, cursor:'pointer' }}
+                                        >Archived</button>
+                                    </div>
                                 </td>
                             </tr>
                         ))}
                         {filtered.length === 0 && (
                             <tr>
-                                <td colSpan="6" style={{padding:'48px 20px',textAlign:'center',color:'#777'}}>No students found</td>
+                                <td colSpan="4" style={{padding:'48px 20px',textAlign:'center',color:'#777'}}>No students found</td>
                             </tr>
                         )}
 
@@ -504,9 +482,16 @@ export default function Students() {
             </div>
             )}
 
-            <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:16,marginTop:12}}>
-                <span className="muted">Showing {filtered.length} of {students.length} students</span>
-            </div>
+            {/* Pagination */}
+            {filtered.length > 0 && (
+                <div style={{ display:'flex', justifyContent:'flex-end', alignItems:'center', gap:10, marginTop:12 }}>
+                    <button onClick={() => setCurrentPage(p => Math.max(p-1, 1))} disabled={currentPage===1}
+                        style={{ background:'transparent', border:'none', color: currentPage===1 ? '#D1D5DB' : '#374151', cursor: currentPage===1 ? 'not-allowed' : 'pointer' }}>‹</button>
+                    <span className="muted" style={{ minWidth: 48, textAlign: 'center' }}>{currentPage}/{totalPages}</span>
+                    <button onClick={() => setCurrentPage(p => Math.min(p+1, totalPages))} disabled={currentPage===totalPages}
+                        style={{ background:'transparent', border:'none', color: currentPage===totalPages ? '#D1D5DB' : '#374151', cursor: currentPage===totalPages ? 'not-allowed' : 'pointer' }}>›</button>
+                </div>
+            )}
 
             {/* Add Student Modal (inline, simple) */}
             {showAddModal && (

@@ -1,27 +1,210 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
-const studentRows = [
-    
-];
-
-const facultyRows = [
-   
-];
+// Normalize helpers copied in-line to avoid cross-module dependency
+const normalizeStudent = (s) => {
+    if (!s || typeof s !== 'object') return null;
+    const id = s.student_id ?? s.id ?? s.studentId ?? s.StudentID ?? Date.now();
+    const first = s.first_name ?? s.firstName ?? s.firstname ?? s.fname ?? '';
+    const middle = s.middle_name ?? s.middleName ?? s.middlename ?? s.mname ?? '';
+    const last = s.last_name ?? s.lastName ?? s.lastname ?? s.lname ?? '';
+    const email = s.email_address ?? s.email ?? s.emailAddress ?? '';
+    const dept = s.department_name ?? s.departmentName ?? s.department ?? (s.department && s.department.name) ?? '';
+    const course = s.course_name ?? s.courseName ?? s.course ?? (s.course && s.course.name) ?? '';
+    const status = String(s.status ?? 'active').toLowerCase();
+    const year = s.year_level ?? s.yearLevel ?? s.year ?? '';
+    return {
+        student_id: id,
+        name: `${first} ${middle || ''} ${last}`.trim(),
+        course_name: course,
+        year_level: year,
+        status
+    };
+};
+const coerceArray = (raw) => {
+    if (Array.isArray(raw)) return raw;
+    if (raw && Array.isArray(raw.data)) return raw.data;
+    if (raw && raw.data && Array.isArray(raw.data.items)) return raw.data.items;
+    if (Array.isArray(raw?.items)) return raw.items;
+    if (Array.isArray(raw?.students)) return raw.students;
+    if (raw && raw.result && Array.isArray(raw.result)) return raw.result;
+    if (raw && raw.records && Array.isArray(raw.records)) return raw.records;
+    return [];
+};
 
 export default function Reporting() {
     const [activeTab, setActiveTab] = useState('students');
-    const [course, setCourse] = useState('All Courses');
+    const [course, setCourse] = useState('All Course');
     const [department, setDepartment] = useState('All Departments');
 
-    const courses = useMemo(() => ['All Courses','BSIT','BSCS','BSA','BSN'], []);
-    const departments = useMemo(() => ['All Departments','Teacher Education Program','Computer Studies Program','Arts & Science Program'], []);
+    const [students, setStudents] = useState([]);
+    const [faculty, setFaculty] = useState([]);
+    const [courses, setCourses] = useState(['All Course']);
+    const [departments, setDepartments] = useState(['All Departments']);
+
+    // Fetch on mount
+    useEffect(() => {
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+        // Students (API + localStorage fallback merged like Students.js)
+        (async () => {
+            try {
+                const res = await fetch('/api/students', { headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
+                let apiList = [];
+                if (res.ok) {
+                    let raw = null;
+                    try { raw = await res.json(); } catch(_) { raw = []; }
+                    apiList = coerceArray(raw).map(normalizeStudent).filter(Boolean);
+                }
+                let localList = [];
+                try {
+                    const saved = JSON.parse(localStorage.getItem('students_local') || '[]');
+                    if (Array.isArray(saved)) localList = saved.map(normalizeStudent).filter(Boolean);
+                } catch(_) {}
+                const byId = new Map();
+                for (const s of apiList) byId.set(s.student_id ?? `${s.name}|${s.course_name}`, s);
+                for (const s of localList) {
+                    const key = s.student_id ?? `${s.name}|${s.course_name}`;
+                    if (!byId.has(key)) byId.set(key, s);
+                }
+                setStudents(Array.from(byId.values()));
+            } catch(_) {}
+        })();
+
+        // Faculty
+        (async () => {
+            try {
+                const res = await fetch('/api/faculty', { headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
+                if (res.ok) {
+                    const list = await res.json().catch(() => []);
+                    const rows = Array.isArray(list) ? list : [];
+                    setFaculty(rows);
+                }
+            } catch(_) {}
+        })();
+
+        // Courses
+        (async () => {
+            try {
+                const res = await fetch('/api/courses', { headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
+                const data = await res.json().catch(() => []);
+                const names = (Array.isArray(data) ? data : []).map(c => c.course_name || c.name || c.code || '').filter(Boolean);
+                const unique = Array.from(new Set(names));
+                if (unique.length) setCourses(['All Course', ...unique]);
+            } catch(_) {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
+                    if (Array.isArray(saved)) {
+                        const fromSaved = saved.filter(c=>!c.archived).map(c=>c.name||c.course_name||c.code||'').filter(Boolean);
+                        const uniqSaved = Array.from(new Set(fromSaved));
+                        if (uniqSaved.length) setCourses(['All Course', ...uniqSaved]);
+                    }
+                } catch(_) {}
+            }
+        })();
+
+        // Departments
+        (async () => {
+            try {
+                const res = await fetch('/api/departments', { headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
+                const data = await res.json().catch(() => []);
+                const names = (Array.isArray(data) ? data : []).map(d => d.department_name || d.name || d.code || '').filter(Boolean);
+                const unique = Array.from(new Set(names));
+                if (unique.length) setDepartments(['All Departments', ...unique]);
+            } catch(_) {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                    if (Array.isArray(saved)) {
+                        const fromSaved = saved.filter(d=>!d.archived).map(d=>d.name||d.department_name||d.code||'').filter(Boolean);
+                        const uniqSaved = Array.from(new Set(fromSaved));
+                        if (uniqSaved.length) setDepartments(['All Departments', ...uniqSaved]);
+                    }
+                } catch(_) {}
+            }
+        })();
+
+        // Keep in sync with Settings page updates
+        const settingsHandler = (e) => {
+            const detail = e.detail || {};
+            if (Array.isArray(detail.courses)) {
+                const names = detail.courses.filter(c=>!c.archived).map(c=>c.name || c.course_name || c.code || '').filter(Boolean);
+                const unique = Array.from(new Set(names));
+                if (unique.length) setCourses(['All Course', ...unique]);
+            }
+            if (Array.isArray(detail.departments)) {
+                const names = detail.departments.filter(d=>!d.archived).map(d=>d.name || d.department_name || d.code || '').filter(Boolean);
+                const unique = Array.from(new Set(names));
+                if (unique.length) setDepartments(['All Departments', ...unique]);
+            }
+        };
+        window.addEventListener('settings-updated', settingsHandler);
+        return () => window.removeEventListener('settings-updated', settingsHandler);
+    }, []);
+
+    // Filters
+    const filteredStudents = useMemo(() => {
+        return students
+            .filter(r => r.status === 'active')
+            .filter(r => course === 'All Course' || r.course_name === course);
+    }, [students, course]);
+
+    const filteredFaculty = useMemo(() => {
+        return (Array.isArray(faculty) ? faculty : [])
+            .filter(r => department === 'All Departments' || r.department_name === department)
+            .filter(r => r.status !== 'archived');
+    }, [faculty, department]);
 
     // Prevent any overlap: make sure faculty list never includes student names
-    const studentNameSet = useMemo(() => new Set(studentRows.map(s => s.name)), []);
+    const studentNameSet = useMemo(() => new Set(students.map(s => s.name)), [students]);
 
     const StatusPill = ({ value }) => {
-        const color = value === 'Active' ? '#22c55e' : '#f59e0b';
-        return <span style={{ color, fontWeight: 600 }}>{value}</span>;
+        const isActive = (String(value).toLowerCase() === 'active');
+        const color = isActive ? '#22c55e' : '#f59e0b';
+        return <span style={{ color, fontWeight: 600 }}>{isActive ? 'Active' : 'Archived'}</span>;
+    };
+
+    // Export CSV for current tab
+    const exportReport = () => {
+        let rows = [];
+        let headers = [];
+        let filename = '';
+        if (activeTab === 'students') {
+            headers = ['Student ID','Student','Course','Year','Status'];
+            rows = filteredStudents.map(r => [
+                r.student_id || '',
+                r.name || '',
+                r.course_name || '',
+                r.year_level || '',
+                String(r.status || '').toUpperCase()
+            ]);
+            filename = 'student_report_' + new Date().toISOString().slice(0,10) + '.csv';
+        } else {
+            headers = ['Faculty ID','Name','Department','Status'];
+            rows = filteredFaculty.map(r => [
+                r.faculty_id || '',
+                `${r.first_name||''} ${r.middle_name||''} ${r.last_name||''}`.trim(),
+                r.department_name || '',
+                String(r.status || '').toUpperCase()
+            ]);
+            filename = 'faculty_report_' + new Date().toISOString().slice(0,10) + '.csv';
+        }
+        const csv = [headers, ...rows]
+            .map(line => line.map(v => {
+                const s = String(v ?? '');
+                if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+                    return '"' + s.replace(/"/g, '""') + '"';
+                }
+                return s;
+            }).join(','))
+            .join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
     };
 
     return (
@@ -92,7 +275,7 @@ export default function Reporting() {
                         </select>
                     </div>
                 )}
-                <button className="btn" style={{width:160,display:'flex',justifyContent:'center',gap:8,alignItems:'center'}}>
+                <button className="btn" style={{width:160,display:'flex',justifyContent:'center',gap:8,alignItems:'center'}} onClick={exportReport}>
                     <span>Export Report</span>
                     <span>⬇</span>
                 </button>
@@ -111,22 +294,18 @@ export default function Reporting() {
                             </tr>
                         </thead>
                         <tbody>
-                            {studentRows.map(row => (
-                                <tr key={row.id} style={{borderTop:'1px solid #e6e6ef'}}>
-                                    <td style={{padding:'18px 20px'}}>{row.id}</td>
+                            {filteredStudents.map(row => (
+                                <tr key={row.student_id} style={{borderTop:'1px solid #e6e6ef'}}>
+                                    <td style={{padding:'18px 20px'}}>{row.student_id}</td>
                                     <td style={{padding:'18px 20px'}}>{row.name}</td>
-                                    <td style={{padding:'18px 20px'}}>{row.course}</td>
-                                    <td style={{padding:'18px 20px'}}>{row.year}</td>
-                                    <td style={{padding:'18px 20px'}}><StatusPill value={row.status}/></td>
+                                    <td style={{padding:'18px 20px'}}>{row.course_name}</td>
+                                    <td style={{padding:'18px 20px'}}>{row.year_level || 'N/A'}</td>
+                                    <td style={{padding:'18px 20px'}}><StatusPill value={row.status} /></td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
-                    <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:16,padding:'12px 16px'}}>
-                        <span style={{cursor:'pointer'}}>{'‹'}</span>
-                        <span className="muted">1/10</span>
-                        <span style={{cursor:'pointer'}}>{'›'}</span>
-                    </div>
+                    {/* No static pager; counts are shown below */}
                 </div>
             ) : (
                 <div className="card" style={{padding:0}}>
@@ -140,29 +319,28 @@ export default function Reporting() {
                             </tr>
                         </thead>
                         <tbody>
-                            {facultyRows
-                                .filter(r => !studentNameSet.has(r.name))
-                                .filter(r => department==='All Departments' || r.department===department)
+                            {filteredFaculty
+                                .filter(r => !studentNameSet.has(`${r.first_name} ${r.middle_name || ''} ${r.last_name}`.trim()))
                                 .map(row => (
                                 <tr key={row.id} style={{borderTop:'1px solid #e6e6ef'}}>
-                                    <td style={{padding:'18px 20px'}}>{row.facultyId}</td>
-                                    <td style={{padding:'18px 20px'}}>{row.name}</td>
-                                    <td style={{padding:'18px 20px'}}>{row.department}</td>
-                                    <td style={{padding:'18px 20px'}}><StatusPill value={row.status}/></td>
+                                    <td style={{padding:'18px 20px'}}>{row.faculty_id}</td>
+                                    <td style={{padding:'18px 20px'}}>{`${row.first_name} ${row.middle_name || ''} ${row.last_name}`.trim()}</td>
+                                    <td style={{padding:'18px 20px'}}>{row.department_name}</td>
+                                    <td style={{padding:'18px 20px'}}><StatusPill value={row.status} /></td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
-                    <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:16,padding:'12px 16px'}}>
-                        <span style={{cursor:'pointer'}}>{'‹'}</span>
-                        <span className="muted">1/10</span>
-                        <span style={{cursor:'pointer'}}>{'›'}</span>
-                    </div>
+                    {/* No static pager; counts are shown below */}
                 </div>
             )}
 
             <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:16,marginTop:12}}>
-                <span className="muted">1/10</span>
+                {activeTab==='students' ? (
+                    <span className="muted">Showing {filteredStudents.length} of {students.length} students</span>
+                ) : (
+                    <span className="muted">Showing {filteredFaculty.length} of {faculty.length} faculty</span>
+                )}
             </div>
         </div>
     );
