@@ -20,6 +20,20 @@ export default function Faculty() {
     const [itemsPerPage] = useState(10);
     const [showArchived, setShowArchived] = useState(false);
 
+    const pickDepartmentNames = (list) => {
+        const map = new Map(); // key: normalized lowercased trimmed, value: original label
+        for (const d of (Array.isArray(list) ? list : [])) {
+            if (d && (d.archived || d.archived_at)) continue;
+            const raw = (d.name || d.department_name || d.code || '').toString();
+            const label = raw.trim().replace(/\s+/g, ' ');
+            if (!label) continue;
+            const key = label.toLowerCase();
+            if (!map.has(key)) map.set(key, label);
+        }
+        const uniq = Array.from(map.values());
+        return ['All Department', ...uniq];
+    };
+
     // Fetch faculty data
     useEffect(() => {
         fetchFaculty();
@@ -27,15 +41,36 @@ export default function Faculty() {
         // Listen for settings updates to keep department list in sync
         const handler = (e) => {
             const detail = e.detail || {};
-            if (Array.isArray(detail.departments)) setDepartments(['All Department', ...detail.departments.filter(d=>!d.archived).map(d=>d.name)]);
+            if (Array.isArray(detail.departments)) setDepartments(pickDepartmentNames(detail.departments));
         };
         window.addEventListener('settings-updated', handler);
+        // Also refresh on storage changes and when window regains focus
+        const onStorage = (e) => {
+            if (e && e.key === 'settings_departments') {
+                try {
+                    const val = JSON.parse(e.newValue || 'null');
+                    if (Array.isArray(val)) setDepartments(pickDepartmentNames(val));
+                } catch(_) {}
+            }
+        };
+        const onFocus = () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                if (Array.isArray(saved)) setDepartments(pickDepartmentNames(saved));
+            } catch(_) {}
+        };
+        window.addEventListener('storage', onStorage);
+        window.addEventListener('focus', onFocus);
         // Prime from localStorage
         try {
             const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-            if (Array.isArray(savedDepartments)) setDepartments(['All Department', ...savedDepartments.filter(d=>!d.archived).map(d=>d.name)]);
+            if (Array.isArray(savedDepartments)) setDepartments(pickDepartmentNames(savedDepartments));
         } catch(_) {}
-        return () => window.removeEventListener('settings-updated', handler);
+        return () => {
+            window.removeEventListener('settings-updated', handler);
+            window.removeEventListener('storage', onStorage);
+            window.removeEventListener('focus', onFocus);
+        };
     }, []);
 
     // Back to active list from Archive
@@ -57,9 +92,13 @@ export default function Faculty() {
             if (!response.ok) throw new Error('Failed to fetch faculty');
             
             const data = await response.json();
-            
-            // If no data, show sample data for demo
-            if (data.length === 0) {
+            let rows = [];
+            if (Array.isArray(data)) rows = data;
+            else if (Array.isArray(data?.data)) rows = data.data;
+            else if (Array.isArray(data?.records)) rows = data.records;
+
+            // If no rows, show sample data for demo
+            if (rows.length === 0) {
                 setFaculty([
                     {
                         faculty_id: 1,
@@ -118,8 +157,26 @@ export default function Faculty() {
                     }
                 ]);
             } else {
-                const rows = Array.isArray(data) ? data : [];
-                setFaculty(rows);
+                // Map department name using Settings when missing
+                let nameById = {};
+                try {
+                    const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                    if (Array.isArray(saved)) {
+                        for (const d of saved) {
+                            if (d && (d.id != null || d.department_id != null)) {
+                                const id = String(d.id ?? d.department_id);
+                                const nm = d.name || d.department_name || d.code || '';
+                                if (id && nm) nameById[id] = nm;
+                            }
+                        }
+                    }
+                } catch(_) {}
+                const normalized = rows.map(r => ({
+                    ...r,
+                    status: (r.status || '').toString().toLowerCase(),
+                    department_name: r.department_name || r.department || r.departmentName || (r.department_id != null ? nameById[String(r.department_id)] : '')
+                }));
+                setFaculty(normalized);
             }
         } catch (err) {
             setError(err.message);
@@ -131,48 +188,14 @@ export default function Faculty() {
 
     const fetchDepartments = async () => {
         try {
-            const response = await fetch('/api/departments', {
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                }
-            });
-            if (!response.ok) throw new Error('Failed to fetch departments');
-            const data = await response.json();
-            const list = Array.isArray(data) ? data : [];
-            const names = list
-                .map(d => d.department_name || d.name || d.code || '')
-                .filter(Boolean);
-            const unique = Array.from(new Set(names));
-            if (unique.length) {
-                setDepartments(['All Department', ...unique]);
+            const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+            if (Array.isArray(saved) && saved.length) {
+                setDepartments(pickDepartmentNames(saved));
             } else {
-                // fallback to settings in localStorage
-                try {
-                    const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-                    if (Array.isArray(saved)) {
-                        const fromSaved = saved
-                            .filter(d => !d.archived)
-                            .map(d => d.name || d.department_name || d.code || '')
-                            .filter(Boolean);
-                        const uniqSaved = Array.from(new Set(fromSaved));
-                        if (uniqSaved.length) setDepartments(['All Department', ...uniqSaved]);
-                    }
-                } catch(_) {}
+                setDepartments(['All Department']);
             }
-        } catch (err) {
-            console.error('Error fetching departments:', err);
-            // Try localStorage fallback on network or parse error
-            try {
-                const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-                if (Array.isArray(saved)) {
-                    const fromSaved = saved
-                        .filter(d => !d.archived)
-                        .map(d => d.name || d.department_name || d.code || '')
-                        .filter(Boolean);
-                    const uniqSaved = Array.from(new Set(fromSaved));
-                    if (uniqSaved.length) setDepartments(['All Department', ...uniqSaved]);
-                }
-            } catch(_) {}
+        } catch (_) {
+            setDepartments(['All Department']);
         }
     };
 
@@ -213,6 +236,10 @@ export default function Faculty() {
             if (!response.ok) throw new Error('Failed to restore faculty');
             // Optimistically update local state
             setFaculty(prev => prev.map(r => r.faculty_id === id ? { ...r, status: 'active', archived_at: null } : r));
+            setSuccessTitle('Faculty Restored');
+            setSuccessMessage('Successfully restored to active list.');
+            setShowSuccess(true);
+            setTimeout(() => setShowSuccess(false), 1600);
             // Fallback refresh
             fetchFaculty();
         } catch (err) {
@@ -241,12 +268,39 @@ export default function Faculty() {
         }
     };
 
-    const handleAddSuccess = () => {
+    const normalizeFacultyRow = (r) => {
+        const id = r?.faculty_id ?? r?.id ?? r?.facultyId;
+        const depName = r?.department_name || r?.department || r?.departmentName || '';
+        return {
+            faculty_id: id,
+            first_name: r?.first_name ?? r?.firstName ?? '',
+            middle_name: r?.middle_name ?? r?.middleName ?? '',
+            last_name: r?.last_name ?? r?.lastName ?? '',
+            suffix: r?.suffix ?? '',
+            sex: r?.sex ?? '',
+            email_address: r?.email_address ?? r?.email ?? '',
+            department_name: depName,
+            status: (r?.status || 'active').toString().toLowerCase(),
+            archived_at: r?.archived_at ?? null,
+        };
+    };
+
+    const handleAddSuccess = (created) => {
         setShowAddForm(false);
         setSuccessTitle('New Faculty Added');
         setSuccessMessage('You will be directed to the list of faculty.');
         setShowSuccess(true);
-        fetchFaculty(); // Refresh the list
+        if (created && typeof created === 'object') {
+            try {
+                const norm = normalizeFacultyRow(created);
+                if (norm && norm.faculty_id != null) {
+                    setFaculty(prev => [norm, ...prev]);
+                }
+            } catch(_) {}
+        } else {
+            // Only refresh if we don't have a created record to show now
+            fetchFaculty();
+        }
     };
 
     const handleBackFromAdd = () => {
@@ -261,12 +315,17 @@ export default function Faculty() {
     const handleEditSuccess = () => {
         setShowEditForm(false);
         setSelectedFaculty(null);
+        setSuccessTitle('Faculty Updated');
+        setSuccessMessage('Changes have been saved successfully.');
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 1600);
         fetchFaculty();
     };
 
     const filtered = useMemo(() => {
+        const depKey = department.toLowerCase().trim();
         return faculty.filter(r =>
-            (department === 'All Department' || r.department_name === department) &&
+            (department === 'All Department' || (r.department_name || '').toLowerCase().trim() === depKey) &&
             (showArchived ? (r.status === 'archived') : (r.status !== 'archived')) &&
             (query.trim() === '' || 
              `${r.first_name} ${r.middle_name || ''} ${r.last_name}`.toLowerCase().includes(query.toLowerCase()) ||
@@ -387,22 +446,24 @@ export default function Faculty() {
                         <div className="muted" style={{ marginTop: 4 }}>Manage faculty record and informations</div>
                     </div>
                     {/* Add Faculty on top-right */}
-                    <button
-                        onClick={() => setShowAddForm(true)}
-                        style={{
-                            padding: '10px 16px',
-                            border: '1px solid #D1D5DB',
-                            borderRadius: '8px',
-                            fontSize: '14px',
-                            fontWeight: 500,
-                            background: 'white',
-                            color: '#374151',
-                            cursor: 'pointer',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-                        }}
-                    >
-                        + Add Faculty
-                    </button>
+                    {!showArchived && (
+                        <button
+                            onClick={() => setShowAddForm(true)}
+                            style={{
+                                padding: '10px 16px',
+                                border: '1px solid #D1D5DB',
+                                borderRadius: '8px',
+                                fontSize: '14px',
+                                fontWeight: 500,
+                                background: 'white',
+                                color: '#374151',
+                                cursor: 'pointer',
+                                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                            }}
+                        >
+                            + Add Faculty
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -462,7 +523,7 @@ export default function Faculty() {
                 </button>
 
                 {/* Department Filter */}
-                <div style={{ flex: '0 0 auto' }}>
+                <div style={{ flex: '0 0 auto', display:'flex', gap: 12 }}>
                     <select
                         value={department}
                         onChange={(e) => setDepartment(e.target.value)}
@@ -480,102 +541,130 @@ export default function Faculty() {
                     >
                         {departments.map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
+                    {showArchived && (
+                        <select disabled style={{
+                            padding: '10px 16px',
+                            border: '1px solid #D1D5DB',
+                            borderRadius: '8px',
+                            fontSize: '14px',
+                            background: 'white',
+                            minWidth: 140,
+                            outline: 'none',
+                            boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                        }}>
+                            <option>Faculty</option>
+                        </select>
+                    )}
                 </div>
             </div>
 
-            {/* Faculty Table */}
-            <div style={{ background: 'white', borderRadius: 8, border: '1px solid #E5E7EB', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }}>
-                    <thead>
-                        <tr>
-                            <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Faculty</th>
-                            <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Department Name</th>
-                            <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Status</th>
-                            <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {paginatedFaculty.map(row => (
-                            <tr 
-                                key={row.faculty_id} 
-                                style={{ borderTop: '2px solid #E5E7EB' }}
-                            >
-                                <td style={{ padding: '16px 20px' }}>
-                                    <div style={{ 
-                                        fontWeight: '500', 
-                                        fontSize: '14px',
-                                        color: '#111827'
-                                    }}>
-                                        {formatName(row)}
-                                    </div>
-                                </td>
-                                <td style={{ 
-                                    padding: '16px 20px',
-                                    fontSize: '14px',
-                                    color: '#374151'
-                                }}>
-                                    {row.department_name}
-                                </td>
-                                <td style={{ padding: '16px 20px' }}>
-                                    <StatusPill value={row.status} />
-                                </td>
-                                <td style={{ padding: '16px 20px' }}>
-                                    <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                                        {!showArchived && (
-                                            <button 
-                                                style={{
-                                                    padding: '6px 14px',
-                                                    border: '1px solid #D1D5DB',
-                                                    borderRadius: '9999px',
-                                                    fontSize: '12px',
-                                                    fontWeight: 500,
-                                                    background: 'white',
-                                                    color: '#374151',
-                                                    cursor: 'pointer',
-                                                    transition: 'all 0.2s'
-                                                }}
-                                                onClick={() => { setSelectedFaculty(row); setShowEditForm(true); }}
-                                                onMouseEnter={(e) => {
-                                                    e.target.style.background = '#F3F4F6';
-                                                    e.target.style.borderColor = '#9CA3AF';
-                                                }}
-                                                onMouseLeave={(e) => {
-                                                    e.target.style.background = 'white';
-                                                    e.target.style.borderColor = '#D1D5DB';
-                                                }}
-                                            >Edit</button>
-                                        )}
-                                        {showArchived ? (
-                                            <button onClick={() => handleRestore(row.faculty_id)}
-                                                style={{ padding: '6px 14px', border: '1px solid #D1D5DB', borderRadius: '9999px', fontSize: 12, background: 'white', color: '#374151' }}
-                                            >Restore</button>
-                                        ) : (
-                                            <button onClick={() => handleArchive(row.faculty_id)}
-                                                style={{ padding: '0', border: 'none', background: 'transparent', color: '#6B7280', fontSize: 12, cursor: 'pointer' }}
-                                            >Archived</button>
-                                        )}
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                        {paginatedFaculty.length === 0 && (
+            {/* Faculty Table or Archive Empty State */}
+            {showArchived && paginatedFaculty.length === 0 ? (
+                <div style={{
+                    background: 'white',
+                    borderRadius: 12,
+                    border: '1px solid #E5E7EB',
+                    padding: 48,
+                    textAlign: 'center'
+                }}>
+                    <div style={{ fontSize: 72 }}>⬇️</div>
+                    <div style={{ marginTop: 12, fontWeight: 700, fontSize: 20, color: '#4C1D95' }}>Welcome to your Archive!</div>
+                    <div className="muted" style={{ marginTop: 8 }}>No archived items yet. Start archiving to keep your important files organized.</div>
+                </div>
+            ) : (
+                <div style={{ background: 'white', borderRadius: 8, border: '1px solid #E5E7EB', overflow: 'hidden' }}>
+                    <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }}>
+                        <thead>
                             <tr>
-                                <td 
-                                    colSpan="5" 
-                                    style={{ 
-                                        padding: '48px 20px', 
-                                        textAlign: 'center', 
-                                        color: '#6B7280',
-                                        fontSize: '16px'
-                                    }}
-                                >
-                                    No faculty found
-                                </td>
+                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Faculty</th>
+                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Department Name</th>
+                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Status</th>
+                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Action</th>
                             </tr>
-                        )}
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            {paginatedFaculty.map(row => (
+                                <tr 
+                                    key={row.faculty_id} 
+                                    style={{ borderTop: '2px solid #E5E7EB' }}
+                                >
+                                    <td style={{ padding: '16px 20px' }}>
+                                        <div style={{ 
+                                            fontWeight: '500', 
+                                            fontSize: '14px',
+                                            color: '#111827'
+                                        }}>
+                                            {formatName(row)}
+                                        </div>
+                                    </td>
+                                    <td style={{ 
+                                        padding: '16px 20px',
+                                        fontSize: '14px',
+                                        color: '#374151'
+                                    }}>
+                                        {row.department_name}
+                                    </td>
+                                    <td style={{ padding: '16px 20px' }}>
+                                        <StatusPill value={row.status} />
+                                    </td>
+                                    <td style={{ padding: '16px 20px' }}>
+                                        <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                                            {!showArchived && (
+                                                <button 
+                                                    style={{
+                                                        padding: '6px 14px',
+                                                        border: '1px solid #D1D5DB',
+                                                        borderRadius: '9999px',
+                                                        fontSize: '12px',
+                                                        fontWeight: 500,
+                                                        background: 'white',
+                                                        color: '#374151',
+                                                        cursor: 'pointer',
+                                                        transition: 'all 0.2s'
+                                                    }}
+                                                    onClick={() => { setSelectedFaculty(row); setShowEditForm(true); }}
+                                                    onMouseEnter={(e) => {
+                                                        e.target.style.background = '#F3F4F6';
+                                                        e.target.style.borderColor = '#9CA3AF';
+                                                    }}
+                                                    onMouseLeave={(e) => {
+                                                        e.target.style.background = 'white';
+                                                        e.target.style.borderColor = '#D1D5DB';
+                                                    }}
+                                                >Edit</button>
+                                            )}
+                                            {showArchived ? (
+                                                <button onClick={() => handleRestore(row.faculty_id)}
+                                                    style={{ padding: '6px 14px', border: '1px solid #D1D5DB', borderRadius: '9999px', fontSize: 12, background: 'white', color: '#374151' }}
+                                                >Restore</button>
+                                            ) : (
+                                                <button onClick={() => handleArchive(row.faculty_id)}
+                                                    style={{ padding: '0', border: 'none', background: 'transparent', color: '#6B7280', fontSize: 12, cursor: 'pointer' }}
+                                                >Archived</button>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                            {paginatedFaculty.length === 0 && (
+                                <tr>
+                                    <td 
+                                        colSpan="5" 
+                                        style={{ 
+                                            padding: '48px 20px', 
+                                            textAlign: 'center', 
+                                            color: '#6B7280',
+                                            fontSize: '16px'
+                                        }}
+                                    >
+                                        No faculty found
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            )}
 
             {/* Pagination */}
             {filtered.length > 0 && (
@@ -583,7 +672,7 @@ export default function Faculty() {
                     <button onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                         disabled={currentPage === 1}
                         style={{ background: 'transparent', border: 'none', color: currentPage === 1 ? '#D1D5DB' : '#374151', cursor: currentPage === 1 ? 'not-allowed' : 'pointer' }}>‹</button>
-                    <span className="muted" style={{ minWidth: 48, textAlign: 'center' }}>{currentPage}/{Math.max(totalPages,1)}</span>
+                    <span className="muted" style={{ minWidth: 200, textAlign: 'center' }}>Showing {paginatedFaculty.length} of {filtered.length} faculty</span>
                     <button onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                         disabled={currentPage === totalPages}
                         style={{ background: 'transparent', border: 'none', color: currentPage === totalPages ? '#D1D5DB' : '#374151', cursor: currentPage === totalPages ? 'not-allowed' : 'pointer' }}>›</button>

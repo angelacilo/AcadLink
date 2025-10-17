@@ -13,6 +13,7 @@ export default function Students() {
     const [addLoading, setAddLoading] = useState(false);
     const [addErrors, setAddErrors] = useState({});
     const [form, setForm] = useState({
+        studentId: '',
         firstName: '',
         middleName: '',
         lastName: '',
@@ -73,6 +74,32 @@ export default function Students() {
     };
     };
 
+    // Normalizers for filters from Settings
+    const pickCourseNames = (list) => {
+        const map = new Map();
+        for (const c of (Array.isArray(list) ? list : [])) {
+            if (!c || c.archived) continue;
+            const raw = (c.name || c.course_name || c.code || '').toString();
+            const label = raw.trim().replace(/\s+/g, ' ');
+            if (!label) continue;
+            const key = label.toLowerCase();
+            if (!map.has(key)) map.set(key, label);
+        }
+        return ['All Course', ...Array.from(map.values())];
+    };
+    const pickDepartmentNames = (list) => {
+        const map = new Map();
+        for (const d of (Array.isArray(list) ? list : [])) {
+            if (!d || d.archived) continue;
+            const raw = (d.name || d.department_name || d.code || '').toString();
+            const label = raw.trim().replace(/\s+/g, ' ');
+            if (!label) continue;
+            const key = label.toLowerCase();
+            if (!map.has(key)) map.set(key, label);
+        }
+        return ['All Department', ...Array.from(map.values())];
+    };
+
     // Fetch data
     useEffect(() => {
         fetchStudents();
@@ -81,48 +108,46 @@ export default function Students() {
         // Listen for settings updates (courses/departments)
         const handler = (e) => {
             const detail = e.detail || {};
-            // Normalize courses from settings
-            if (Array.isArray(detail.courses)) {
-                const names = detail.courses
-                    .filter(c => !c.archived)
-                    .map(c => c.name || c.course_name || c.code || '')
-                    .filter(Boolean);
-                const unique = Array.from(new Set(names));
-                setCourses(['All Course', ...unique]);
-            }
-            // Normalize departments from settings
-            if (Array.isArray(detail.departments)) {
-                const names = detail.departments
-                    .filter(d => !d.archived)
-                    .map(d => d.name || d.department_name || d.code || '')
-                    .filter(Boolean);
-                const unique = Array.from(new Set(names));
-                setDepartments(['All Department', ...unique]);
-            }
+            if (Array.isArray(detail.courses)) setCourses(pickCourseNames(detail.courses));
+            if (Array.isArray(detail.departments)) setDepartments(pickDepartmentNames(detail.departments));
         };
         window.addEventListener('settings-updated', handler);
+        const onStorage = (ev) => {
+            if (!ev) return;
+            try {
+                if (ev.key === 'settings_courses') {
+                    const val = JSON.parse(ev.newValue || 'null');
+                    if (Array.isArray(val)) setCourses(pickCourseNames(val));
+                } else if (ev.key === 'settings_departments') {
+                    const val = JSON.parse(ev.newValue || 'null');
+                    if (Array.isArray(val)) setDepartments(pickDepartmentNames(val));
+                }
+            } catch(_) {}
+        };
+        const onFocus = () => {
+            try {
+                const savedCourses = JSON.parse(localStorage.getItem('settings_courses') || 'null');
+                if (Array.isArray(savedCourses)) setCourses(pickCourseNames(savedCourses));
+            } catch(_) {}
+            try {
+                const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                if (Array.isArray(savedDepartments)) setDepartments(pickDepartmentNames(savedDepartments));
+            } catch(_) {}
+        };
+        window.addEventListener('storage', onStorage);
+        window.addEventListener('focus', onFocus);
         // Prime from localStorage when available
         try {
             const savedCourses = JSON.parse(localStorage.getItem('settings_courses') || 'null');
             const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-            if (Array.isArray(savedCourses)) {
-                const names = savedCourses
-                    .filter(c => !c.archived)
-                    .map(c => c.name || c.course_name || c.code || '')
-                    .filter(Boolean);
-                const unique = Array.from(new Set(names));
-                if (unique.length) setCourses(['All Course', ...unique]);
-            }
-            if (Array.isArray(savedDepartments)) {
-                const names = savedDepartments
-                    .filter(d => !d.archived)
-                    .map(d => d.name || d.department_name || d.code || '')
-                    .filter(Boolean);
-                const unique = Array.from(new Set(names));
-                if (unique.length) setDepartments(['All Department', ...unique]);
-            }
+            if (Array.isArray(savedCourses)) setCourses(pickCourseNames(savedCourses));
+            if (Array.isArray(savedDepartments)) setDepartments(pickDepartmentNames(savedDepartments));
         } catch(_) {}
-        return () => window.removeEventListener('settings-updated', handler);
+        return () => {
+            window.removeEventListener('settings-updated', handler);
+            window.removeEventListener('storage', onStorage);
+            window.removeEventListener('focus', onFocus);
+        };
     }, []);
 
     const fetchStudents = async () => {
@@ -172,82 +197,18 @@ export default function Students() {
 
     const fetchCourses = async () => {
         try {
-            const response = await fetch('/api/courses', {
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                }
-            });
-            if (!response.ok) throw new Error('Failed to fetch courses');
-            const data = await response.json();
-            const names = (Array.isArray(data) ? data : [])
-                .map(c => c.course_name || c.name || c.code || '')
-                .filter(Boolean);
-            const unique = Array.from(new Set(names));
-            if (unique.length) {
-                setCourses(['All Course', ...unique]);
-            } else {
-                // fallback to settings in localStorage
-                try {
-                    const saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
-                    if (Array.isArray(saved)) {
-                        const fromSaved = saved.filter(c=>!c.archived).map(c=>c.name||c.course_name||c.code||'').filter(Boolean);
-                        const uniqSaved = Array.from(new Set(fromSaved));
-                        if (uniqSaved.length) setCourses(['All Course', ...uniqSaved]);
-                    }
-                } catch(_) {}
-            }
-        } catch (err) {
-            console.error('Error fetching courses:', err);
-            // Try localStorage fallback
-            try {
-                const saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
-                if (Array.isArray(saved)) {
-                    const fromSaved = saved.filter(c=>!c.archived).map(c=>c.name||c.course_name||c.code||'').filter(Boolean);
-                    const uniqSaved = Array.from(new Set(fromSaved));
-                    if (uniqSaved.length) setCourses(['All Course', ...uniqSaved]);
-                }
-            } catch(_) {}
-        }
+            const saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
+            if (Array.isArray(saved)) setCourses(pickCourseNames(saved));
+            else setCourses(['All Course']);
+        } catch(_) { setCourses(['All Course']); }
     };
 
     const fetchDepartments = async () => {
         try {
-            const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            // Get API list (non-archived if possible)
-            let apiNames = [];
-            try {
-                const response = await fetch('/api/departments', { headers: { 'X-CSRF-TOKEN': csrf } });
-                if (response.ok) {
-                    const data = await response.json().catch(() => []);
-                    apiNames = (Array.isArray(data) ? data : [])
-                        .map(d => d.department_name || d.name || d.code || '')
-                        .filter(Boolean);
-                }
-            } catch (_) {}
-
-            // Merge with Settings (localStorage) so UI always reflects settings changes
-            let settingsNames = [];
-            try {
-                const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-                if (Array.isArray(saved)) {
-                    settingsNames = saved
-                        .filter(d => !d.archived)
-                        .map(d => d.name || d.department_name || d.code || '')
-                        .filter(Boolean);
-                }
-            } catch(_) {}
-
-            // If Settings has a list, make it the source of truth (excludes archived)
-            if (settingsNames.length > 0) {
-                const unique = Array.from(new Set(settingsNames));
-                setDepartments(['All Department', ...unique]);
-            } else {
-                const unique = Array.from(new Set(apiNames));
-                setDepartments(['All Department', ...unique]);
-            }
-        } catch (err) {
-            console.error('Error fetching departments:', err);
-        }
+            const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+            if (Array.isArray(saved)) setDepartments(pickDepartmentNames(saved));
+            else setDepartments(['All Department']);
+        } catch(_) { setDepartments(['All Department']); }
     };
 
     const handleArchive = async (id) => {
@@ -302,10 +263,12 @@ export default function Students() {
     };
 
     const filtered = useMemo(() => {
+        const depKey = department.toLowerCase().trim();
+        const courseKey = course.toLowerCase().trim();
         return students.filter(r =>
             (String(r.status || '').toLowerCase() !== 'archived') &&
-            (course === 'All Course' || r.course_name === course) &&
-            (department === 'All Department' || r.department_name === department) &&
+            (course === 'All Course' || (r.course_name || '').toLowerCase().trim() === courseKey) &&
+            (department === 'All Department' || (r.department_name || '').toLowerCase().trim() === depKey) &&
             (query.trim() === '' || 
              `${r.first_name} ${r.middle_name || ''} ${r.last_name}`.toLowerCase().includes(query.toLowerCase()) ||
              (r.email_address||'').toLowerCase().includes(query.toLowerCase()))
@@ -487,7 +450,7 @@ export default function Students() {
                 <div style={{ display:'flex', justifyContent:'flex-end', alignItems:'center', gap:10, marginTop:12 }}>
                     <button onClick={() => setCurrentPage(p => Math.max(p-1, 1))} disabled={currentPage===1}
                         style={{ background:'transparent', border:'none', color: currentPage===1 ? '#D1D5DB' : '#374151', cursor: currentPage===1 ? 'not-allowed' : 'pointer' }}>‹</button>
-                    <span className="muted" style={{ minWidth: 48, textAlign: 'center' }}>{currentPage}/{totalPages}</span>
+                    <span className="muted" style={{ minWidth: 200, textAlign: 'center' }}>Showing {paginated.length} of {filtered.length} students</span>
                     <button onClick={() => setCurrentPage(p => Math.min(p+1, totalPages))} disabled={currentPage===totalPages}
                         style={{ background:'transparent', border:'none', color: currentPage===totalPages ? '#D1D5DB' : '#374151', cursor: currentPage===totalPages ? 'not-allowed' : 'pointer' }}>›</button>
                 </div>
@@ -516,7 +479,6 @@ export default function Students() {
                             if (!form.lastName.trim()) errs.lastName = 'Last name is required';
                             if (!form.email.trim()) errs.email = 'Email is required';
                             if (!form.departmentName) errs.departmentName = 'Department is required';
-                            if (!form.yearLevel) errs.yearLevel = 'Year level is required';
                             setAddErrors(errs);
                             if (Object.keys(errs).length) return;
                             setAddLoading(true);
@@ -524,6 +486,7 @@ export default function Students() {
                                 const meta = document.querySelector('meta[name="csrf-token"]');
                                 const csrf = meta ? meta.getAttribute('content') : undefined;
                                 const payload = {
+                                    student_id: form.studentId || undefined,
                                     first_name: form.firstName,
                                     middle_name: form.middleName,
                                     last_name: form.lastName,
@@ -536,7 +499,7 @@ export default function Students() {
                                     department_name: form.departmentName || null,
                                     course_name: form.courseName || null,
                                     status: (form.status || 'Active').toLowerCase(),
-                                    year_level: form.yearLevel
+                                    year_level: form.yearLevel || null
                                 };
                                 const resp = await fetch('/api/students', {
                                     method: 'POST',
@@ -582,7 +545,7 @@ export default function Students() {
                                 setTimeout(()=>setShowSuccess(false), 1400);
                                 // reset
                                 setForm({
-                                    firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', status: '', yearLevel: ''
+                                    studentId: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', status: '', yearLevel: ''
                                 });
                             } catch(err){
                                 // Fallback: save to localStorage so it appears in UI immediately
@@ -590,7 +553,7 @@ export default function Students() {
                                     const local = JSON.parse(localStorage.getItem('students_local') || '[]');
                                     const nextLocal = Array.isArray(local) ? local : [];
                                     const tmp = {
-                                        student_id: Date.now(),
+                                        student_id: form.studentId || Date.now(),
                                         first_name: form.firstName,
                                         middle_name: form.middleName,
                                         last_name: form.lastName,
@@ -603,7 +566,7 @@ export default function Students() {
                                         department_name: form.departmentName || null,
                                         course_name: form.courseName || null,
                                         status: (form.status || 'Active').toLowerCase(),
-                                        year_level: form.yearLevel
+                                        year_level: form.yearLevel || null
                                     };
                                     nextLocal.push(tmp);
                                     localStorage.setItem('students_local', JSON.stringify(nextLocal));
@@ -611,9 +574,7 @@ export default function Students() {
                                     setShowAddModal(false);
                                     setShowSuccess(true);
                                     setTimeout(()=>setShowSuccess(false), 1400);
-                                    setForm({
-                                        firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', status: '', yearLevel: ''
-                                    });
+                                    setForm({ studentId: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', status: '', yearLevel: '' });
                                 } catch(_) {
                                     alert(err.message || 'Failed to add student');
                                 }
@@ -621,98 +582,107 @@ export default function Students() {
                                 setAddLoading(false);
                             }
                         }}>
-                            {/* Row 1: Department, Status, Year Level */}
-                            <div style={{display:'flex', gap:28, flexWrap:'wrap'}}>
-                                <div style={{minWidth:220, flex:'1 1 220px'}}>
-                                    <label style={{display:'block', marginBottom:8, color:'#3b3561', fontWeight:500}}>Department:</label>
-                                    <select value={form.departmentName} onChange={(e)=>setForm({...form, departmentName:e.target.value})} style={{width:'100%', padding:'10px', border:`1px solid ${addErrors.departmentName ? '#EF4444':'#ccc'}`, borderRadius:6, fontSize:14, marginBottom:24}}>
+                            {/* Grid Layout per spec */}
+                            <div style={{ display:'grid', gridTemplateColumns:'repeat(12, 1fr)', gap:16 }}>
+                                {/* Row 1: Student ID (4), Department (4), Course (4) */}
+                                <div style={{ gridColumn:'span 4' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Student ID:</label>
+                                    <input value={form.studentId} onChange={(e)=>setForm({ ...form, studentId:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid #D1D5DB`, background:'#FFFFFF', borderRadius:8, fontSize:14, color:'#1A1A1A' }} />
+                                </div>
+                                <div style={{ gridColumn:'span 4' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Department:</label>
+                                    <select value={form.departmentName} onChange={(e)=>setForm({ ...form, departmentName:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid ${addErrors.departmentName ? '#EF4444' : '#D1D5DB'}`, background:'#FFFFFF', borderRadius:8, fontSize:14, color:'#1A1A1A' }}>
                                         <option value=""></option>
                                         {departments.filter(d=>d!=='All Department').map(d=> <option key={d} value={d}>{d}</option>)}
                                     </select>
-                                    {addErrors.departmentName && <span style={{color:'#EF4444', fontSize:12}}>{addErrors.departmentName}</span>}
+                                    {addErrors.departmentName && <span style={{color:'#EF4444', fontSize:12}}>Department is required</span>}
                                 </div>
-                                <div style={{minWidth:160}}>
-                                    <label style={{display:'block', marginBottom:8, color:'#3b3561', fontWeight:500}}>Status:</label>
-                                    <select value={form.status} onChange={(e)=>setForm({...form, status:e.target.value})} style={{width:'100%', padding:'10px', border:'1px solid #ccc', borderRadius:6, fontSize:14, marginBottom:24}}>
+                                <div style={{ gridColumn:'span 4' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Course:</label>
+                                    <select value={form.courseName} onChange={(e)=>setForm({ ...form, courseName:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14, color:'#1A1A1A' }}>
                                         <option value=""></option>
-                                        <option value="Active">Active</option>
-                                        <option value="Archived">Archived</option>
+                                        {courses.filter(c=>c!=='All Course').map(c=> <option key={c} value={c}>{c}</option>)}
                                     </select>
                                 </div>
-                                <div style={{minWidth:160}}>
-                                    <label style={{display:'block', marginBottom:8, color:'#3b3561', fontWeight:500}}>Year Level:</label>
-                                    <select value={form.yearLevel} onChange={(e)=>setForm({...form, yearLevel:e.target.value})} style={{width:'100%', padding:'10px', border:`1px solid ${addErrors.yearLevel ? '#EF4444':'#ccc'}`, borderRadius:6, fontSize:14, marginBottom:24}}>
-                                        <option value=""></option>
-                                        <option value="1st Year">1st Year</option>
-                                        <option value="2nd Year">2nd Year</option>
-                                        <option value="3rd Year">3rd Year</option>
-                                        <option value="4th Year">4th Year</option>
-                                    </select>
-                                    {addErrors.yearLevel && <span style={{color:'#EF4444', fontSize:12}}>{addErrors.yearLevel}</span>}
+
+                                {/* Row 2: First (3), Middle (3), Last (3), Suffix (3-> but smaller 2) */}
+                                <div style={{ gridColumn:'span 3' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>First Name:</label>
+                                    <input value={form.firstName} onChange={(e)=>setForm({ ...form, firstName:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid ${addErrors.firstName ? '#EF4444' : '#D1D5DB'}`, background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
+                                    {addErrors.firstName && <span style={{color:'#EF4444', fontSize:12}}>First name is required</span>}
                                 </div>
-                            </div>
-                            {/* Row 2: Names */}
-                            <div style={{display:'flex', gap:28, flexWrap:'wrap'}}>
-                                <div style={{minWidth:180, flex:'1 1 180px'}}>
-                                    <label style={{display:'block', marginBottom:6, color:'#3b3561', fontWeight:500}}>First Name:</label>
-                                    <input value={form.firstName} onChange={(e)=>setForm({...form, firstName:e.target.value})} style={{width:'100%', padding:'10px', border:`1px solid ${addErrors.firstName ? '#EF4444':'#ccc'}`, borderRadius:6, fontSize:14, marginBottom:20}}/>
-                                    {addErrors.firstName && <span style={{color:'#EF4444', fontSize:12}}>{addErrors.firstName}</span>}
+                                <div style={{ gridColumn:'span 3' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Middle Name:</label>
+                                    <input value={form.middleName} onChange={(e)=>setForm({ ...form, middleName:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
                                 </div>
-                                <div style={{minWidth:180, flex:'1 1 180px'}}>
-                                    <label style={{display:'block', marginBottom:6, color:'#3b3561', fontWeight:500}}>Middle Name:</label>
-                                    <input value={form.middleName} onChange={(e)=>setForm({...form, middleName:e.target.value})} style={{width:'100%', padding:'10px', border:'1px solid #ccc', borderRadius:6, fontSize:14, marginBottom:20}}/>
+                                <div style={{ gridColumn:'span 3' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Last Name:</label>
+                                    <input value={form.lastName} onChange={(e)=>setForm({ ...form, lastName:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid ${addErrors.lastName ? '#EF4444' : '#D1D5DB'}`, background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
+                                    {addErrors.lastName && <span style={{color:'#EF4444', fontSize:12}}>Last name is required</span>}
                                 </div>
-                                <div style={{minWidth:180, flex:'1 1 180px'}}>
-                                    <label style={{display:'block', marginBottom:6, color:'#3b3561', fontWeight:500}}>Last Name:</label>
-                                    <input value={form.lastName} onChange={(e)=>setForm({...form, lastName:e.target.value})} style={{width:'100%', padding:'10px', border:`1px solid ${addErrors.lastName ? '#EF4444':'#ccc'}`, borderRadius:6, fontSize:14, marginBottom:20}}/>
-                                    {addErrors.lastName && <span style={{color:'#EF4444', fontSize:12}}>{addErrors.lastName}</span>}
+                                <div style={{ gridColumn:'span 2' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Suffix:</label>
+                                    <input value={form.suffix} onChange={(e)=>setForm({ ...form, suffix:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
                                 </div>
-                                <div style={{minWidth:120}}>
-                                    <label style={{display:'block', marginBottom:6, color:'#3b3561', fontWeight:500}}>Suffix:</label>
-                                    <input value={form.suffix} onChange={(e)=>setForm({...form, suffix:e.target.value})} style={{width:'100%', padding:'10px', border:'1px solid #ccc', borderRadius:6, fontSize:14, marginBottom:20}}/>
-                                </div>
-                            </div>
-                            {/* Row 3: Sex, Email, Phone, DOB */}
-                            <div style={{display:'flex', gap:28, flexWrap:'wrap'}}>
-                                <div style={{minWidth:140}}>
-                                    <label style={{display:'block', marginBottom:6, color:'#3b3561', fontWeight:500}}>Sex:</label>
-                                    <select value={form.sex} onChange={(e)=>setForm({...form, sex:e.target.value})} style={{width:'100%', padding:'10px', border:'1px solid #ccc', borderRadius:6, fontSize:14, marginBottom:20}}>
+
+                                {/* Row 3: Sex (2), Email (4), Phone (3), Status (3) */}
+                                <div style={{ gridColumn:'span 2' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Sex:</label>
+                                    <select value={form.sex} onChange={(e)=>setForm({ ...form, sex:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }}>
                                         <option value=""></option>
                                         <option value="Male">Male</option>
                                         <option value="Female">Female</option>
                                     </select>
                                 </div>
-                                <div style={{minWidth:220, flex:'1 1 220px'}}>
-                                    <label style={{display:'block', marginBottom:6, color:'#3b3561', fontWeight:500}}>Email Address:</label>
-                                    <input type="email" value={form.email} onChange={(e)=>setForm({...form, email:e.target.value})} style={{width:'100%', padding:'10px', border:`1px solid ${addErrors.email ? '#EF4444':'#ccc'}`, borderRadius:6, fontSize:14, marginBottom:20}}/>
-                                    {addErrors.email && <span style={{color:'#EF4444', fontSize:12}}>{addErrors.email}</span>}
+                                <div style={{ gridColumn:'span 4' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Email Address:</label>
+                                    <input type="email" value={form.email} onChange={(e)=>setForm({ ...form, email:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid ${addErrors.email ? '#EF4444' : '#D1D5DB'}`, background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
+                                    {addErrors.email && <span style={{color:'#EF4444', fontSize:12}}>Email is required</span>}
                                 </div>
-                                <div style={{minWidth:200}}>
-                                    <label style={{display:'block', marginBottom:6, color:'#3b3561', fontWeight:500}}>Phone Number:</label>
-                                    <input type="tel" value={form.phoneNumber} onChange={(e)=>setForm({...form, phoneNumber:e.target.value})} style={{width:'100%', padding:'10px', border:'1px solid #ccc', borderRadius:6, fontSize:14, marginBottom:20}}/>
+                                <div style={{ gridColumn:'span 3' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Phone Number:</label>
+                                    <input type="tel" value={form.phoneNumber} onChange={(e)=>setForm({ ...form, phoneNumber:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
                                 </div>
-                                <div style={{minWidth:200}}>
-                                    <label style={{display:'block', marginBottom:6, color:'#3b3561', fontWeight:500}}>Date of Birth:</label>
-                                    <input type="date" value={form.dateOfBirth} onChange={(e)=>setForm({...form, dateOfBirth:e.target.value})} style={{width:'100%', padding:'10px', border:'1px solid #ccc', borderRadius:6, fontSize:14, marginBottom:20}}/>
-                                </div>
-                            </div>
-                            {/* Row 4: Course, Address */}
-                            <div style={{display:'flex', gap:28, flexWrap:'wrap'}}>
-                                <div style={{minWidth:220}}>
-                                    <label style={{display:'block', marginBottom:8, color:'#3b3561', fontWeight:500}}>Course:</label>
-                                    <select value={form.courseName} onChange={(e)=>setForm({...form, courseName:e.target.value})} style={{width:'100%', padding:'10px', border:'1px solid #ccc', borderRadius:6, fontSize:14, marginBottom:20}}>
+                                <div style={{ gridColumn:'span 3' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Status:</label>
+                                    <select value={form.status} onChange={(e)=>setForm({ ...form, status:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }}>
                                         <option value=""></option>
-                                        {courses.filter(c=>c!=='All Course').map(c=> <option key={c} value={c}>{c}</option>)}
+                                        <option value="Active">Active</option>
+                                        <option value="Archived">Archived</option>
                                     </select>
                                 </div>
-                                <div style={{flex:'1 1 300px'}}>
-                                    <label style={{display:'block', marginBottom:6, color:'#3b3561', fontWeight:500}}>Address:</label>
-                                    <input value={form.address} onChange={(e)=>setForm({...form, address:e.target.value})} style={{width:'100%', padding:'10px', border:'1px solid #ccc', borderRadius:6, fontSize:14, marginBottom:20}}/>
+
+                                {/* Row 4: Address (8), Date of Birth (4) */}
+                                <div style={{ gridColumn:'span 8' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Address:</label>
+                                    <input value={form.address} onChange={(e)=>setForm({ ...form, address:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
+                                </div>
+                                <div style={{ gridColumn:'span 4' }}>
+                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Date of Birth:</label>
+                                    <input type="date" value={form.dateOfBirth} onChange={(e)=>setForm({ ...form, dateOfBirth:e.target.value })}
+                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
                                 </div>
                             </div>
-                            <div style={{display:'flex', justifyContent:'flex-end', gap:12, marginTop:8}}>
-                                <button type="button" onClick={() => setShowAddModal(false)} style={{padding:'10px 16px', border:'1px solid #D1D5DB', background:'white', color:'#374151', borderRadius:8}}>Cancel</button>
-                                <button type="submit" disabled={addLoading} style={{padding:'10px 16px', border:'none', background: addLoading ? '#9CA3AF' : '#b8a2f0', color:'#fff', borderRadius:8, cursor:addLoading?'not-allowed':'pointer'}}>{addLoading ? 'Submitting...' : 'Submit'}</button>
+                            <div style={{ display:'flex', justifyContent:'flex-end', gap:12, marginTop:20 }}>
+                                <button type="button" onClick={() => setShowAddModal(false)}
+                                    style={{ padding:'12px 18px', border:'1px solid #D1D5DB', background:'#FFFFFF', color:'#374151', borderRadius:8 }}>Cancel</button>
+                                <button type="submit" disabled={addLoading}
+                                    style={{ padding:'12px 32px', border:'none', background: addLoading ? '#BDB7D6' : '#C8B6E8', color:'#1A1A1A', borderRadius:8, cursor: addLoading ? 'not-allowed' : 'pointer', boxShadow:'0 1px 2px rgba(0,0,0,0.05)' }}
+                                    onMouseOver={(e)=>{ if(!addLoading) e.currentTarget.style.background = '#BFA9E6'; }}
+                                    onMouseOut={(e)=>{ if(!addLoading) e.currentTarget.style.background = '#C8B6E8'; }}
+                                >{addLoading ? 'Submitting...' : 'Submit'}</button>
                             </div>
                         </form>
                     </div>

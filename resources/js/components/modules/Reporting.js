@@ -41,6 +41,32 @@ export default function Reporting() {
     const [courses, setCourses] = useState(['All Course']);
     const [departments, setDepartments] = useState(['All Departments']);
 
+    const pickCourseNames = (list) => {
+        const map = new Map();
+        for (const c of (Array.isArray(list) ? list : [])) {
+            if (!c || c.archived) continue;
+            const raw = (c.name || c.course_name || c.code || '').toString();
+            const label = raw.trim().replace(/\s+/g, ' ');
+            if (!label) continue;
+            const key = label.toLowerCase();
+            if (!map.has(key)) map.set(key, label);
+        }
+        return ['All Course', ...Array.from(map.values())];
+    };
+
+    const pickDepartmentNames = (list) => {
+        const map = new Map();
+        for (const d of (Array.isArray(list) ? list : [])) {
+            if (!d || d.archived || d.archived_at) continue;
+            const raw = (d.name || d.department_name || d.code || '').toString();
+            const label = raw.trim().replace(/\s+/g, ' ');
+            if (!label) continue;
+            const key = label.toLowerCase();
+            if (!map.has(key)) map.set(key, label);
+        }
+        return ['All Departments', ...Array.from(map.values())];
+    };
+
     // Fetch on mount
     useEffect(() => {
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
@@ -82,75 +108,73 @@ export default function Reporting() {
             } catch(_) {}
         })();
 
-        // Courses
+        // Courses from Settings
         (async () => {
             try {
-                const res = await fetch('/api/courses', { headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
-                const data = await res.json().catch(() => []);
-                const names = (Array.isArray(data) ? data : []).map(c => c.course_name || c.name || c.code || '').filter(Boolean);
-                const unique = Array.from(new Set(names));
-                if (unique.length) setCourses(['All Course', ...unique]);
-            } catch(_) {
-                try {
-                    const saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
-                    if (Array.isArray(saved)) {
-                        const fromSaved = saved.filter(c=>!c.archived).map(c=>c.name||c.course_name||c.code||'').filter(Boolean);
-                        const uniqSaved = Array.from(new Set(fromSaved));
-                        if (uniqSaved.length) setCourses(['All Course', ...uniqSaved]);
-                    }
-                } catch(_) {}
-            }
+                const saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
+                if (Array.isArray(saved)) setCourses(pickCourseNames(saved));
+            } catch(_) {}
         })();
 
-        // Departments
+        // Departments from Settings
         (async () => {
             try {
-                const res = await fetch('/api/departments', { headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
-                const data = await res.json().catch(() => []);
-                const names = (Array.isArray(data) ? data : []).map(d => d.department_name || d.name || d.code || '').filter(Boolean);
-                const unique = Array.from(new Set(names));
-                if (unique.length) setDepartments(['All Departments', ...unique]);
-            } catch(_) {
-                try {
-                    const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-                    if (Array.isArray(saved)) {
-                        const fromSaved = saved.filter(d=>!d.archived).map(d=>d.name||d.department_name||d.code||'').filter(Boolean);
-                        const uniqSaved = Array.from(new Set(fromSaved));
-                        if (uniqSaved.length) setDepartments(['All Departments', ...uniqSaved]);
-                    }
-                } catch(_) {}
-            }
+                const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                if (Array.isArray(saved)) setDepartments(pickDepartmentNames(saved));
+            } catch(_) {}
         })();
 
         // Keep in sync with Settings page updates
         const settingsHandler = (e) => {
             const detail = e.detail || {};
-            if (Array.isArray(detail.courses)) {
-                const names = detail.courses.filter(c=>!c.archived).map(c=>c.name || c.course_name || c.code || '').filter(Boolean);
-                const unique = Array.from(new Set(names));
-                if (unique.length) setCourses(['All Course', ...unique]);
-            }
-            if (Array.isArray(detail.departments)) {
-                const names = detail.departments.filter(d=>!d.archived).map(d=>d.name || d.department_name || d.code || '').filter(Boolean);
-                const unique = Array.from(new Set(names));
-                if (unique.length) setDepartments(['All Departments', ...unique]);
-            }
+            if (Array.isArray(detail.courses)) setCourses(pickCourseNames(detail.courses));
+            if (Array.isArray(detail.departments)) setDepartments(pickDepartmentNames(detail.departments));
         };
         window.addEventListener('settings-updated', settingsHandler);
-        return () => window.removeEventListener('settings-updated', settingsHandler);
+        const onStorage = (ev) => {
+            if (!ev) return;
+            try {
+                if (ev.key === 'settings_courses') {
+                    const val = JSON.parse(ev.newValue || 'null');
+                    if (Array.isArray(val)) setCourses(pickCourseNames(val));
+                } else if (ev.key === 'settings_departments') {
+                    const val = JSON.parse(ev.newValue || 'null');
+                    if (Array.isArray(val)) setDepartments(pickDepartmentNames(val));
+                }
+            } catch(_) {}
+        };
+        const onFocus = () => {
+            try {
+                const sc = JSON.parse(localStorage.getItem('settings_courses') || 'null');
+                if (Array.isArray(sc)) setCourses(pickCourseNames(sc));
+            } catch(_) {}
+            try {
+                const sd = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                if (Array.isArray(sd)) setDepartments(pickDepartmentNames(sd));
+            } catch(_) {}
+        };
+        window.addEventListener('storage', onStorage);
+        window.addEventListener('focus', onFocus);
+        return () => {
+            window.removeEventListener('settings-updated', settingsHandler);
+            window.removeEventListener('storage', onStorage);
+            window.removeEventListener('focus', onFocus);
+        };
     }, []);
 
     // Filters
     const filteredStudents = useMemo(() => {
+        const ck = course.toLowerCase().trim();
         return students
-            .filter(r => r.status === 'active')
-            .filter(r => course === 'All Course' || r.course_name === course);
+            .filter(r => String(r.status || '').toLowerCase() === 'active')
+            .filter(r => course === 'All Course' || (r.course_name || '').toLowerCase().trim() === ck);
     }, [students, course]);
 
     const filteredFaculty = useMemo(() => {
+        const dk = department.toLowerCase().trim();
         return (Array.isArray(faculty) ? faculty : [])
-            .filter(r => department === 'All Departments' || r.department_name === department)
-            .filter(r => r.status !== 'archived');
+            .filter(r => department === 'All Departments' || (r.department_name || '').toLowerCase().trim() === dk)
+            .filter(r => String(r.status || '').toLowerCase() !== 'archived');
     }, [faculty, department]);
 
     // Prevent any overlap: make sure faculty list never includes student names

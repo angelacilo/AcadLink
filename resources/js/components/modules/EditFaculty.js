@@ -20,30 +20,59 @@ export default function EditFaculty({ record, onBack, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
 
+  const normalizeDepartments = (list) => {
+    const map = new Map();
+    for (const d of (Array.isArray(list) ? list : [])) {
+      if (!d) continue;
+      if (d.archived || d.archived_at) continue;
+      const id = String(d.id ?? d.department_id ?? d.code ?? d.name ?? '').trim();
+      const labelRaw = (d.name ?? d.department_name ?? d.code ?? '').toString();
+      const label = labelRaw.trim().replace(/\s+/g, ' ');
+      if (!id || !label) continue;
+      const key = label.toLowerCase();
+      if (!map.has(key)) map.set(key, { id, name: label });
+    }
+    return Array.from(map.values());
+  };
+
   useEffect(() => {
     fetchDepartments();
     const handler = (e) => {
       try {
         const list = (e && e.detail && Array.isArray(e.detail.departments)) ? e.detail.departments : [];
-        const normalized = list
-          .filter(d => !d.archived)
-          .map(d => ({ id: String(d.id ?? d.department_id ?? d.code ?? d.name ?? ''), name: d.name ?? d.department_name ?? d.code ?? '' }))
-          .filter(d => d.id && d.name);
+        const normalized = normalizeDepartments(list);
         if (normalized.length) setDepartments(normalized);
       } catch(_) {}
     };
+    const onStorage = (ev) => {
+      if (ev && ev.key === 'settings_departments') {
+        try {
+          const val = JSON.parse(ev.newValue || 'null');
+          if (Array.isArray(val)) setDepartments(normalizeDepartments(val));
+        } catch(_) {}
+      }
+    };
+    const onFocus = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+        if (Array.isArray(saved)) setDepartments(normalizeDepartments(saved));
+      } catch(_) {}
+    };
     window.addEventListener('settings-updated', handler);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', onFocus);
     try {
       const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
       if (Array.isArray(saved)) {
-        const normalized = saved
-          .filter(d => !d.archived)
-          .map(d => ({ id: String(d.id ?? d.department_id ?? d.code ?? d.name ?? ''), name: d.name ?? d.department_name ?? d.code ?? '' }))
-          .filter(d => d.id && d.name);
+        const normalized = normalizeDepartments(saved);
         if (normalized.length) setDepartments(normalized);
       }
     } catch(_) {}
-    return () => window.removeEventListener('settings-updated', handler);
+    return () => {
+      window.removeEventListener('settings-updated', handler);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', onFocus);
+    };
   }, []);
 
   // Fetch full faculty by ID on mount to ensure all fields are present and prefilled
@@ -85,16 +114,14 @@ export default function EditFaculty({ record, onBack, onSuccess }) {
 
   const fetchDepartments = async () => {
     try {
-      const response = await fetch('/api/departments', { headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') } });
-      if (!response.ok) throw new Error('Failed to fetch departments');
-      const data = await response.json();
-      const normalized = (Array.isArray(data) ? data : []).map((d) => ({
-        id: String(d.department_id ?? d.id ?? d.departmentId ?? ''),
-        name: d.department_name ?? d.name ?? d.departmentName ?? ''
-      })).filter(d => d.id && d.name);
-      setDepartments(normalized);
-    } catch (err) { 
-      console.error('Error fetching departments:', err);
+      const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+      if (Array.isArray(saved)) {
+        setDepartments(normalizeDepartments(saved));
+      } else {
+        setDepartments([]);
+      }
+    } catch (err) {
+      console.error('Error reading departments from Settings:', err);
       setDepartments([]);
     }
   };
@@ -131,6 +158,7 @@ export default function EditFaculty({ record, onBack, onSuccess }) {
       const dd = dob ? String(dob.getDate()).padStart(2, '0') : '';
 
       const makePayload = () => ({
+        ...(formData.facultyId ? { faculty_id: parseInt(String(formData.facultyId), 10) } : {}),
         first_name: formData.firstName,
         middle_name: formData.middleName,
         last_name: formData.lastName,
@@ -180,36 +208,22 @@ export default function EditFaculty({ record, onBack, onSuccess }) {
 
   const e = React.createElement;
 
-  return e('div', { style: { padding: '32px', background: 'white', minHeight: '100vh' } },
+  return e('div', { style: { padding: '40px 64px', background: 'white', minHeight: '100vh' } },
     // Header
-    e('div', { style: { margin: '0 auto', maxWidth: '1000px' } },
+    e('div', { style: { margin: '0 auto', maxWidth: '1100px' } },
       e('h2', { style: { color: '#3b3561', fontSize: '24px', marginBottom: '8px' } }, 'Edit Faculty'),
-      e('div', { className: 'subtitle', style: { color: '#6e6b80', marginBottom: '30px' } }, 'Update information')
+      e('div', { className: 'subtitle', style: { color: '#6e6b80', marginBottom: '40px' } }, 'Update information')
     ),
     // Form
-    e('form', { onSubmit: handleSubmit, style: { maxWidth: '1000px', margin: '0 auto' }, autoComplete: 'off' },
-      e('div', { className: 'form-container', style: { background: '#fff', borderRadius: '12px', padding: '30px 40px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' } },
-        // Row 1 (no Faculty ID in UI)
-        e('div', { className: 'row', style: { display: 'flex', gap: '28px', marginBottom: '8px' } },
-          // Department
-          e('div', null,
-            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' } }, 'Department:'),
-            e('select', { name: 'departmentId', value: String(formData.departmentId), onChange: handleInputChange,
-              style: { width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' } },
-              e('option', { value: '' }),
-              ...departments.map(dept => e('option', { key: String(dept.id), value: String(dept.id) }, dept.name))
-            ),
-            errors.departmentId ? e('span', { style: { color: '#EF4444', fontSize: '12px' } }, errors.departmentId) : null
-          ),
-          // Status
-          e('div', null,
-            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' } }, 'Status:'),
-            e('select', { name: 'status', value: formData.status, onChange: handleInputChange,
-              style: { width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' } },
-              e('option', { value: '' }),
-              e('option', { value: 'Active' }, 'Active'),
-              e('option', { value: 'Archived' }, 'Archived')
-            )
+    e('form', { onSubmit: handleSubmit, style: { maxWidth: '1100px', margin: '0 auto' }, autoComplete: 'off' },
+      e('div', { className: 'form-container', style: { background: '#fff', borderRadius: '12px', padding: '36px 48px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' } },
+        // Row 1: Faculty ID, Position, Status, Department
+        e('div', { className: 'row', style: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '48px', marginBottom: '24px' } },
+          // Faculty ID
+          e('div', { style: { marginBottom: '24px' } },
+            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' } }, 'Faculty ID:'),
+            e('input', { type: 'text', name: 'facultyId', value: formData.facultyId, onChange: handleInputChange,
+              style: { width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' } })
           ),
           // Position
           e('div', null,
@@ -229,13 +243,25 @@ export default function EditFaculty({ record, onBack, onSuccess }) {
               style: { width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' } },
               e('option', { value: '' }),
               e('option', { value: 'Active' }, 'Active'),
+              e('option', { value: 'On Leave' }, 'On Leave'),
               e('option', { value: 'Archived' }, 'Archived')
             )
-          )
+          ),
+          // Department
+          e('div', null,
+            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' } }, 'Department:'),
+            e('select', { name: 'departmentId', value: String(formData.departmentId), onChange: handleInputChange,
+              style: { width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' } },
+              e('option', { value: '' }),
+              ...departments.map(dept => e('option', { key: String(dept.id), value: String(dept.id) }, dept.name))
+            ),
+            errors.departmentId ? e('span', { style: { color: '#EF4444', fontSize: '12px' } }, errors.departmentId) : null
+          ),
+          
         ),
         
         // Row 2
-        e('div', { className: 'row', style: { display: 'flex', gap: '20px' } },
+        e('div', { className: 'row', style: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '48px', marginBottom: '24px' } },
           e('div', null,
             e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' } }, 'First Name:'),
             e('input', { type: 'text', name: 'firstName', value: formData.firstName, onChange: handleInputChange,
@@ -261,9 +287,9 @@ export default function EditFaculty({ record, onBack, onSuccess }) {
         ),
 
         // Row 3
-        e('div', { className: 'row', style: { display: 'flex', gap: '20px' } },
+        e('div', { className: 'row', style: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '48px', marginBottom: '24px' } },
           e('div', null,
-            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' } }, 'Sex:'),
+            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '8px' } }, 'Sex:'),
             e('select', { name: 'sex', value: formData.sex, onChange: handleInputChange,
               style: { width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' } },
               e('option', { value: '' }),
@@ -272,18 +298,18 @@ export default function EditFaculty({ record, onBack, onSuccess }) {
             )
           ),
           e('div', null,
-            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' } }, 'Email Address:'),
+            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '8px' } }, 'Email Address:'),
             e('input', { type: 'email', name: 'email', value: formData.email, onChange: handleInputChange,
               style: { width: '100%', padding: '10px', border: `1px solid ${errors.email ? '#EF4444' : '#ccc'}`, borderRadius: '6px', fontSize: '14px', marginBottom: '20px' } }),
             errors.email ? e('span', { style: { color: '#EF4444', fontSize: '12px' } }, errors.email) : null
           ),
           e('div', null,
-            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' } }, 'Phone Number:'),
+            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '8px' } }, 'Phone Number:'),
             e('input', { type: 'tel', name: 'phoneNumber', value: formData.phoneNumber, onChange: handleInputChange,
               style: { width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' } })
           ),
           e('div', null,
-            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' } }, 'Date of Birth:'),
+            e('label', { style: { fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '8px' } }, 'Date of Birth:'),
             e('input', { type: 'date', name: 'dateOfBirth', value: formData.dateOfBirth, onChange: handleInputChange,
               style: { width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' } })
           )
@@ -297,7 +323,7 @@ export default function EditFaculty({ record, onBack, onSuccess }) {
         ),
 
         // Buttons
-        e('div', { className: 'button-container', style: { display: 'flex', justifyContent: 'flex-end', marginTop: '20px' } },
+        e('div', { className: 'button-container', style: { display: 'flex', justifyContent: 'flex-end', marginTop: '32px' } },
           e('button', { type: 'button', onClick: onBack,
             style: { marginRight: '8px', background: '#fff', color: '#374151', border: '1px solid #ddd', padding: '10px 24px', borderRadius: '6px', cursor: 'pointer', fontWeight: 500 } }, 'Cancel'),
           e('button', { type: 'submit', disabled: loading,
