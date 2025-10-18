@@ -35,6 +35,7 @@ Route::middleware('auth:admin')->group(function () {
     Route::get('/faculty/edit/{id}', function () { return view('dashboard'); })->name('faculty.edit');
     Route::get('/students', function () { return view('dashboard'); })->name('students');
     Route::get('/reporting', function () { return view('dashboard'); })->name('reporting');
+    Route::get('/profile', function () { return view('dashboard'); })->name('profile');
     Route::get('/settings', function () { return view('dashboard'); })->name('settings');
     Route::get('/archive', function () { return view('dashboard'); })->name('archive');
 
