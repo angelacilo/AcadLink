@@ -4,6 +4,7 @@ import Navigation from './Navigation';
 import Faculty from './modules/Faculty';
 import Students from './modules/Students';
 import Reporting from './modules/Reporting';
+import Profile from './modules/Profile';
 import Settings from './modules/Settings';
 import Archive from './modules/Archive';
 
@@ -14,6 +15,7 @@ export default function Dashboard() {
         if (path.startsWith('/faculty')) return 'faculty';
         if (path.startsWith('/students')) return 'students';
         if (path.startsWith('/reporting')) return 'reporting';
+        if (path.startsWith('/profile')) return 'profile';
         if (path.startsWith('/settings')) return 'settings';
         if (path.startsWith('/archive')) return 'archive';
         if (path === '/dashboard' || path === '/') return 'home';
@@ -99,6 +101,7 @@ export default function Dashboard() {
             case 'faculty': return <Faculty/>;
             case 'students': return <Students/>;
             case 'reporting': return <Reporting/>;
+            case 'profile': return <Profile/>;
             case 'settings': return <Settings onNavigateToArchive={handleNavigateToArchive} />;
             default: return <DashboardHome totals={{}}/>;
         }

@@ -3,6 +3,7 @@ import React from 'react';
 export default function Navigation({ active, onChange }) {
     const items = [
         { key: 'home', label: 'Dashboard', icon: '📊', path: '/dashboard' },
+        { key: 'profile', label: 'My Profile', icon: '👤', path: '/profile' },
         { key: 'faculty', label: 'Faculty', icon: '👥', path: '/faculty' },
         { key: 'students', label: 'Student', icon: '👨‍🎓', path: '/students' },
         { key: 'reporting', label: 'Reporting', icon: '📈', path: '/reporting' },
