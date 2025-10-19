@@ -337,6 +337,13 @@ export default function Faculty() {
     const totalPages = Math.ceil(filtered.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
     const paginatedFaculty = filtered.slice(startIndex, startIndex + itemsPerPage);
+    const archivedList = useMemo(() => faculty.filter(r => r.status === 'archived'), [faculty]);
+    const archivedFiltered = useMemo(() => {
+        const depKey = department.toLowerCase().trim();
+        return archivedList.filter(r => (
+            department === 'All Department' || (r.department_name || '').toLowerCase().trim() === depKey
+        ));
+    }, [archivedList, department]);
 
     const StatusPill = ({ value }) => {
         const isActive = value === 'active';
@@ -404,6 +411,185 @@ export default function Faculty() {
                 padding: '32px'
             }}>
                 <div style={{ color: '#EF4444', fontSize: '18px' }}>Error: {error}</div>
+            </div>
+        );
+    }
+
+    if (showArchived) {
+        return (
+            <div style={{ width: '100%', minHeight: '100vh', background: 'white' }}>
+                <div style={{
+                    background: '#C8B6E2',
+                    padding: '20px 40px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '16px',
+                    width: '100%',
+                    boxSizing: 'border-box'
+                }}>
+                    <button 
+                        onClick={goBackToActive}
+                        style={{
+                            background: 'transparent',
+                            border: 'none',
+                            fontSize: '24px',
+                            cursor: 'pointer',
+                            color: 'white',
+                            padding: '4px'
+                        }}
+                    >
+                        ←
+                    </button>
+                    <h1 style={{ color: 'white', margin: 0, fontSize: '24px', fontWeight: '600' }}>
+                        Archive
+                    </h1>
+                </div>
+
+                <div style={{ 
+                    background: 'white', 
+                    padding: '24px 40px 40px 40px',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    minHeight: 'calc(100vh - 72px)'
+                }}>
+                    <div style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        gap: '16px', 
+                        marginBottom: '40px'
+                    }}>
+                        <div style={{ fontSize: '20px', color: '#666' }}>🔽</div>
+                        <select 
+                            value={department} 
+                            onChange={e => setDepartment(e.target.value)}
+                            style={{
+                                padding: '8px 16px',
+                                border: '1px solid #D1D5DB',
+                                borderRadius: '6px',
+                                background: 'white',
+                                fontSize: '14px',
+                                minWidth: '180px'
+                            }}
+                        >
+                            {departments.map(d => (
+                                <option key={d} value={d}>{d}</option>
+                            ))}
+                        </select>
+                        <select 
+                            value={"Faculty"}
+                            disabled
+                            style={{
+                                padding: '8px 16px',
+                                border: '1px solid #D1D5DB',
+                                borderRadius: '6px',
+                                background: 'white',
+                                fontSize: '14px',
+                                minWidth: '120px',
+                                color: '#111827'
+                            }}
+                        >
+                            <option>Faculty</option>
+                        </select>
+                    </div>
+
+                    {!archivedFiltered.length ? (
+                        <div style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            minHeight: 'calc(100vh - 200px)',
+                            textAlign: 'center'
+                        }}>
+                            <div style={{
+                                width: '120px',
+                                height: '100px',
+                                border: '3px solid #C8B6E2',
+                                borderRadius: '8px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                marginBottom: '24px',
+                                background: 'white'
+                            }}>
+                                <div style={{
+                                    fontSize: '48px',
+                                    color: '#C8B6E2'
+                                }}>
+                                    ↓
+                                </div>
+                            </div>
+                            <h2 style={{
+                                fontSize: '28px',
+                                fontWeight: '600',
+                                color: '#4C1D95',
+                                margin: '0 0 12px 0'
+                            }}>
+                                Welcome to your Archive!
+                            </h2>
+                            <p style={{
+                                color: '#6B7280',
+                                margin: 0,
+                                fontSize: '16px',
+                                fontWeight: '400',
+                                maxWidth: '600px',
+                                lineHeight: '1.5'
+                            }}>
+                                No archived items yet. Start archiving to keep your important files organized.
+                            </p>
+                        </div>
+                    ) : (
+                        <div style={{
+                            background: 'white',
+                            borderRadius: '12px',
+                            border: '1px solid #e6e6f2',
+                            overflow: 'hidden',
+                            boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                        }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <thead>
+                                    <tr style={{ background: '#f8f9fa' }}>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Faculty</th>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Department Name</th>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Status</th>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {archivedFiltered.map(row => (
+                                        <tr key={row.faculty_id} style={{ borderTop: '1px solid #e6e6ef' }}>
+                                            <td style={{ padding: '18px 20px' }}>
+                                                <div style={{ fontWeight: 600 }}>
+                                                    {`${row.sex === 'Male' ? 'Mr.' : 'Ms.'} ${row.first_name} ${row.middle_name || ''} ${row.last_name}`.trim()}
+                                                </div>
+                                                <div style={{ fontSize: '14px', color: '#666' }}>{row.email_address}</div>
+                                            </td>
+                                            <td style={{ padding: '18px 20px' }}>{row.department_name}</td>
+                                            <td style={{ padding: '18px 20px' }}><StatusPill value={row.status} /></td>
+                                            <td style={{ padding: '18px 20px' }}>
+                                                <button
+                                                    onClick={() => handleRestore(row.faculty_id)}
+                                                    style={{
+                                                        padding: '8px 16px',
+                                                        background: '#22c55e',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        borderRadius: '6px',
+                                                        cursor: 'pointer',
+                                                        fontSize: '14px',
+                                                        fontWeight: '500'
+                                                    }}
+                                                >
+                                                    Restore
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
             </div>
         );
     }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import EditStudent from './EditStudent';
 
 export default function Students() {
     const [query, setQuery] = useState('');
@@ -25,6 +26,9 @@ export default function Students() {
         address: '',
         departmentName: '',
         courseName: '',
+        departmentId: null,
+        courseId: null,
+        academicYearId: null,
         status: '',
         yearLevel: ''
     });
@@ -32,46 +36,74 @@ export default function Students() {
     const [showArchive, setShowArchive] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+    const [editingId, setEditingId] = useState(null);
+    const [showEditForm, setShowEditForm] = useState(false);
+    const [selectedStudent, setSelectedStudent] = useState(null);
+    const [showAddForm, setShowAddForm] = useState(false);
     // Removed Add Course modal state
 
     // Helpers
+    const coalesce = (...vals) => {
+        for (let i = 0; i < vals.length; i++) {
+            const v = vals[i];
+            if (v !== null && v !== undefined) return v;
+        }
+        return undefined;
+    };
     const normalizeStudent = (s) => {
         if (!s || typeof s !== 'object') return null;
-        const id = s.student_id ?? s.id ?? s.studentId ?? s.StudentID ?? Date.now();
-        const first = s.first_name ?? s.firstName ?? s.firstname ?? s.fname ?? '';
-        const middle = s.middle_name ?? s.middleName ?? s.middlename ?? s.mname ?? '';
-        const last = s.last_name ?? s.lastName ?? s.lastname ?? s.lname ?? '';
-        const email = s.email_address ?? s.email ?? s.emailAddress ?? '';
-        const dept = s.department_name ?? s.departmentName ?? s.department ?? (s.department && s.department.name) ?? '';
-        const course = s.course_name ?? s.courseName ?? s.course ?? (s.course && s.course.name) ?? '';
-        const status = String(s.status ?? 'active').toLowerCase();
-        const year = s.year_level ?? s.yearLevel ?? s.year ?? '';
+        const id = coalesce(s.student_id, s.id, s.studentId, s.StudentID, Date.now());
+        const first = coalesce(s.first_name, s.firstName, s.firstname, s.fname, '');
+        const middle = coalesce(s.middle_name, s.middleName, s.middlename, s.mname, '');
+        const last = coalesce(s.last_name, s.lastName, s.lastname, s.lname, '');
+        const email = coalesce(s.email_address, s.email, s.emailAddress, '');
+        const dept = coalesce(s.department_name, s.departmentName, s.department, (s.department && s.department.name), '');
+        const course = coalesce(s.course_name, s.courseName, s.course, (s.course && s.course.name), '');
+        const status = String(coalesce(s.status, 'active')).toLowerCase();
+        const year = coalesce(s.year_level, s.yearLevel, s.year, '');
         return {
             student_id: id,
             first_name: first,
             middle_name: middle,
             last_name: last,
-            suffix: s.suffix ?? s.Suffix ?? null,
-            sex: s.sex ?? s.gender ?? null,
+            suffix: coalesce(s.suffix, s.Suffix, null),
+            sex: coalesce(s.sex, s.gender, null),
             email_address: email,
-            phone_number: s.phone_number ?? s.phoneNumber ?? s.contact ?? null,
-            date_of_birth: s.date_of_birth ?? s.birthdate ?? s.dateOfBirth ?? null,
-            address: s.address ?? null,
+            phone_number: coalesce(s.phone_number, s.phoneNumber, s.contact, null),
+            date_of_birth: coalesce(s.date_of_birth, s.birthdate, s.dateOfBirth, null),
+            address: coalesce(s.address, null),
             department_name: dept,
             course_name: course,
             status: status,
             year_level: year
         };
+    };
+ 
+    const handleBackFromEdit = () => {
+        setShowEditForm(false);
+        setSelectedStudent(null);
+    };
+
+    const handleEditSuccess = () => {
+        setShowEditForm(false);
+        setSelectedStudent(null);
+        fetchStudents();
+    };
     const coerceArray = (raw) => {
         if (Array.isArray(raw)) return raw;
         if (raw && Array.isArray(raw.data)) return raw.data;
         if (raw && raw.data && Array.isArray(raw.data.items)) return raw.data.items;
-        if (Array.isArray(raw?.items)) return raw.items;
-        if (Array.isArray(raw?.students)) return raw.students;
+        if (raw && Array.isArray(raw.items)) return raw.items;
+        if (raw && Array.isArray(raw.students)) return raw.students;
         if (raw && raw.result && Array.isArray(raw.result)) return raw.result;
         if (raw && raw.records && Array.isArray(raw.records)) return raw.records;
         return [];
     };
+
+    const openEdit = (row) => {
+        if (!row) return;
+        setSelectedStudent(row);
+        setShowEditForm(true);
     };
 
     // Normalizers for filters from Settings
@@ -100,16 +132,73 @@ export default function Students() {
         return ['All Department', ...Array.from(map.values())];
     };
 
+    // Settings-powered course mapping for dependent filtering
+    const [settingsCourses, setSettingsCourses] = useState([]); // [{ name, department }]
+    const normalizeSettingsCourses = (list) => {
+        const out = [];
+        for (const c of (Array.isArray(list) ? list : [])) {
+            if (!c || c.archived) continue;
+            const name = (c.name || c.course_name || c.code || '').toString().trim();
+            const dept = (c.department || c.department_name || '').toString().trim();
+            if (!name) continue;
+            out.push({ name, department: dept });
+        }
+        return out;
+    };
+    const buildCourseFilterOptions = (deptName, settingsList, apiOpts) => {
+        const wantAll = !deptName || deptName === 'All Department';
+        const items = new Set();
+        if (Array.isArray(settingsList) && settingsList.length) {
+            const target = (deptName || '').toLowerCase().trim();
+            for (const c of settingsList) {
+                const cDept = (c.department || '').toLowerCase().trim();
+                if (wantAll || cDept === target) items.add(c.name);
+            }
+        } else if (Array.isArray(apiOpts) && apiOpts.length) {
+            for (const o of apiOpts) items.add(o.name);
+        }
+        return ['All Course', ...Array.from(items.values())];
+    };
+
+    // ID option stores for form selects
+    const [deptOptions, setDeptOptions] = useState([]); // [{id,name}]
+    const [courseOptions, setCourseOptions] = useState([]); // [{id,name}]
+    const [yearOptions, setYearOptions] = useState([]); // [{id,name}]
+
     // Fetch data
     useEffect(() => {
         fetchStudents();
         fetchCourses();
         fetchDepartments();
-        // Listen for settings updates (courses/departments)
+        fetchAcademicYears();
+        // Listen for settings updates (courses/departments/academicYears)
         const handler = (e) => {
             const detail = e.detail || {};
-            if (Array.isArray(detail.courses)) setCourses(pickCourseNames(detail.courses));
+            if (Array.isArray(detail.courses)) {
+                const normalized = normalizeSettingsCourses(detail.courses);
+                setSettingsCourses(normalized);
+                setCourses(buildCourseFilterOptions(department, normalized, courseOptions));
+                if (!buildCourseFilterOptions(department, normalized, courseOptions).includes(course)) setCourse('All Course');
+            }
             if (Array.isArray(detail.departments)) setDepartments(pickDepartmentNames(detail.departments));
+            if (Array.isArray(detail.academicYears)) {
+                // Reconcile settings academicYears (labels) with backend yearOptions to keep IDs
+                setYearOptions(prev => {
+                    if (!prev || !prev.length) return prev; // wait until backend fetched
+                    const labels = new Set(detail.academicYears.map(a => (a.label || a.name || '').trim()));
+                    const filtered = prev.filter(y => labels.has((y.name || '').trim()));
+                    return filtered.length ? filtered : prev;
+                });
+                // Prefer Active AY from settings if present
+                const active = detail.academicYears.find(a => String(a.status || '').toLowerCase() === 'active');
+                if (active) {
+                    setForm(prev => {
+                        const match = (y)=> (y.name||'').trim() === (active.label||'').trim();
+                        const id = (yOpts)=> (yOpts.find(match)?.id) || prev.academicYearId;
+                        return { ...prev, academicYearId: id((typeof yearOptions!== 'undefined') ? yearOptions : []) };
+                    });
+                }
+            }
         };
         window.addEventListener('settings-updated', handler);
         const onStorage = (ev) => {
@@ -117,7 +206,12 @@ export default function Students() {
             try {
                 if (ev.key === 'settings_courses') {
                     const val = JSON.parse(ev.newValue || 'null');
-                    if (Array.isArray(val)) setCourses(pickCourseNames(val));
+                    if (Array.isArray(val)) {
+                        const normalized = normalizeSettingsCourses(val);
+                        setSettingsCourses(normalized);
+                        setCourses(buildCourseFilterOptions(department, normalized, courseOptions));
+                        if (!buildCourseFilterOptions(department, normalized, courseOptions).includes(course)) setCourse('All Course');
+                    }
                 } else if (ev.key === 'settings_departments') {
                     const val = JSON.parse(ev.newValue || 'null');
                     if (Array.isArray(val)) setDepartments(pickDepartmentNames(val));
@@ -127,11 +221,36 @@ export default function Students() {
         const onFocus = () => {
             try {
                 const savedCourses = JSON.parse(localStorage.getItem('settings_courses') || 'null');
-                if (Array.isArray(savedCourses)) setCourses(pickCourseNames(savedCourses));
+                if (Array.isArray(savedCourses)) {
+                    const normalized = normalizeSettingsCourses(savedCourses);
+                    setSettingsCourses(normalized);
+                    setCourses(buildCourseFilterOptions(department, normalized, courseOptions));
+                    if (!buildCourseFilterOptions(department, normalized, courseOptions).includes(course)) setCourse('All Course');
+                }
             } catch(_) {}
             try {
                 const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
                 if (Array.isArray(savedDepartments)) setDepartments(pickDepartmentNames(savedDepartments));
+            } catch(_) {}
+            try {
+                const savedAY = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
+                if (Array.isArray(savedAY)) {
+                    // Once backend yearOptions are loaded, filter to match labels
+                    setYearOptions(prev => {
+                        if (!prev || !prev.length) return prev;
+                        const labels = new Set(savedAY.map(a => (a.label || a.name || '').trim()));
+                        const filtered = prev.filter(y => labels.has((y.name || '').trim()));
+                        return filtered.length ? filtered : prev;
+                    });
+                    const active = savedAY.find(a => String(a.status || '').toLowerCase() === 'active');
+                    if (active) {
+                        setForm(prev => {
+                            const match = (y)=> (y.name||'').trim() === (active.label||'').trim();
+                            const id = (yOpts)=> (yOpts.find(match)?.id) || prev.academicYearId;
+                            return { ...prev, academicYearId: id((typeof yearOptions!== 'undefined') ? yearOptions : []) };
+                        });
+                    }
+                }
             } catch(_) {}
         };
         window.addEventListener('storage', onStorage);
@@ -140,8 +259,30 @@ export default function Students() {
         try {
             const savedCourses = JSON.parse(localStorage.getItem('settings_courses') || 'null');
             const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-            if (Array.isArray(savedCourses)) setCourses(pickCourseNames(savedCourses));
+            const savedAY = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
+            if (Array.isArray(savedCourses)) {
+                const normalized = normalizeSettingsCourses(savedCourses);
+                setSettingsCourses(normalized);
+                setCourses(buildCourseFilterOptions(department, normalized, courseOptions));
+            }
             if (Array.isArray(savedDepartments)) setDepartments(pickDepartmentNames(savedDepartments));
+            if (Array.isArray(savedAY)) {
+                // Defer filtering until backend yearOptions fetched; set default AY once fetchAcademicYears finishes
+                const active = savedAY.find(a => String(a.status || '').toLowerCase() === 'active');
+                if (active) {
+                    // After fetchAcademicYears we will select matching label
+                    const selectActiveAfterFetch = () => {
+                        setYearOptions(prev => {
+                            if (!prev || !prev.length) return prev;
+                            const match = prev.find(y => (y.name||'').trim() === (active.label||'').trim());
+                            if (match) setForm(p => ({ ...p, academicYearId: match.id }));
+                            return prev;
+                        });
+                    };
+                    // Small timeout to run after initial fetchAcademicYears
+                    setTimeout(selectActiveAfterFetch, 0);
+                }
+            }
         } catch(_) {}
         return () => {
             window.removeEventListener('settings-updated', handler);
@@ -156,6 +297,7 @@ export default function Students() {
             let apiList = [];
             try {
                 const response = await fetch('/api/students', {
+                    credentials: 'include',
                     headers: {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     }
@@ -178,12 +320,12 @@ export default function Students() {
             // Merge API + local (prefer API items by id)
             const byId = new Map();
             for (const s of Array.isArray(apiList) ? apiList : []) {
-                const key = s.student_id ?? `${s.first_name}|${s.email_address}`;
+                const key = (s.student_id !== null && s.student_id !== undefined) ? s.student_id : `${s.first_name}|${s.email_address}`;
                 byId.set(key, s);
             }
             for (const s of localList) {
                 const norm = normalizeStudent(s) || s;
-                const key = norm.student_id ?? `${norm.first_name}|${norm.email_address}`;
+                const key = coalesce(norm.student_id, `${norm.first_name}|${norm.email_address}`);
                 if (!byId.has(key)) byId.set(key, norm);
             }
             setStudents(Array.from(byId.values()));
@@ -196,19 +338,81 @@ export default function Students() {
     };
 
     const fetchCourses = async () => {
+        // 1) Prefer Settings.js data for the filter dropdown
+        let hasLocalCourses = false;
         try {
             const saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
-            if (Array.isArray(saved)) setCourses(pickCourseNames(saved));
-            else setCourses(['All Course']);
-        } catch(_) { setCourses(['All Course']); }
+            if (Array.isArray(saved) && saved.length) {
+                const normalized = normalizeSettingsCourses(saved);
+                setSettingsCourses(normalized);
+                setCourses(buildCourseFilterOptions(department, normalized, []));
+                hasLocalCourses = true;
+            }
+        } catch(_) {}
+
+        // 2) Still try backend for Add Student form select (IDs), fallback-safe for filter if no local
+        try {
+            const resp = await fetch('/api/courses', { credentials: 'include' });
+            if (!resp.ok) throw new Error('Failed to load courses');
+            const data = await resp.json();
+            const options = (Array.isArray(data) ? data : []).map(c => ({ id: c.course_id, name: c.course_name }));
+            setCourseOptions(options);
+            if (!hasLocalCourses) {
+                setCourses(buildCourseFilterOptions(department, settingsCourses, options));
+            }
+        } catch(_) {
+            setCourseOptions([]);
+            if (!hasLocalCourses) {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+                    if (Array.isArray(saved) && saved.length) {
+                        const normalized = normalizeSettingsCourses(saved);
+                        setSettingsCourses(normalized);
+                        setCourses(buildCourseFilterOptions(department, normalized, []));
+                    }
+                    else setCourses(['All Course']);
+                } catch(__) {
+                    setCourses(['All Course']);
+                }
+            }
+        }
     };
+
+    // Recompute course filter when department or sources change
+    useEffect(() => {
+        const next = buildCourseFilterOptions(department, settingsCourses, courseOptions);
+        setCourses(next);
+        if (!next.includes(course)) setCourse('All Course');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [department, settingsCourses, courseOptions]);
 
     const fetchDepartments = async () => {
         try {
-            const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-            if (Array.isArray(saved)) setDepartments(pickDepartmentNames(saved));
-            else setDepartments(['All Department']);
-        } catch(_) { setDepartments(['All Department']); }
+            const resp = await fetch('/api/departments', { credentials: 'include' });
+            if (!resp.ok) throw new Error('Failed to load departments');
+            const data = await resp.json();
+            // Expecting array with department_id, department_name
+            const options = (Array.isArray(data) ? data : []).map(d => ({ id: d.department_id, name: d.department_name }));
+            setDeptOptions(options);
+            setDepartments(['All Department', ...options.map(o => o.name)]);
+        } catch(_) {
+            setDeptOptions([]);
+            setDepartments(['All Department']);
+        }
+    };
+
+    const fetchAcademicYears = async () => {
+        try {
+            const resp = await fetch('/api/academic-years', { credentials: 'include' });
+            if (!resp.ok) throw new Error('Failed to load academic years');
+            const data = await resp.json();
+            const options = (Array.isArray(data) ? data : []).map(y => ({ id: y.academic_year_id, name: y.school_year }));
+            setYearOptions(options);
+            // Set default academic year if not set
+            setForm(prev => prev.academicYearId ? prev : { ...prev, academicYearId: (options[0]?.id ?? null) });
+        } catch(_) {
+            setYearOptions([]);
+        }
     };
 
     const handleArchive = async (id) => {
@@ -217,8 +421,11 @@ export default function Students() {
         try {
             const local = JSON.parse(localStorage.getItem('students_local') || '[]');
             const list = Array.isArray(local) ? local : [];
-            const map = new Map(list.map(p => [p.student_id ?? `${p.first_name}|${p.email_address}`, p]));
-            for (const [k, v] of map) { if ((v.student_id ?? null) === id) { map.set(k, { ...v, status: 'archived' }); break; } }
+            const map = new Map(list.map(p => [
+                (p.student_id !== null && p.student_id !== undefined) ? p.student_id : `${p.first_name}|${p.email_address}`,
+                p
+            ]));
+            for (const [k, v] of map) { if (v.student_id === id) { map.set(k, { ...v, status: 'archived' }); break; } }
             localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
         } catch(_) {}
         // Fire API in background; do not block UX
@@ -228,7 +435,8 @@ export default function Students() {
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                }
+                },
+                credentials: 'include'
             });
             if (!response.ok) throw new Error('Failed to archive');
         } catch (err) {
@@ -242,8 +450,11 @@ export default function Students() {
         try {
             const local = JSON.parse(localStorage.getItem('students_local') || '[]');
             const list = Array.isArray(local) ? local : [];
-            const map = new Map(list.map(p => [p.student_id ?? `${p.first_name}|${p.email_address}`, p]));
-            for (const [k, v] of map) { if ((v.student_id ?? null) === id) { map.set(k, { ...v, status: 'active' }); break; } }
+            const map = new Map(list.map(p => [
+                (p.student_id !== null && p.student_id !== undefined) ? p.student_id : `${p.first_name}|${p.email_address}`,
+                p
+            ]));
+            for (const [k, v] of map) { if (v.student_id === id) { map.set(k, { ...v, status: 'active' }); break; } }
             localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
         } catch(_) {}
         setShowArchive(false);
@@ -254,7 +465,8 @@ export default function Students() {
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                }
+                },
+                credentials: 'include'
             });
             if (!response.ok) throw new Error('Failed to restore');
         } catch (err) {
@@ -280,6 +492,14 @@ export default function Students() {
     const paginated = filtered.slice(startIndex, startIndex + itemsPerPage);
 
     const archivedList = useMemo(() => students.filter(s => s.status === 'archived'), [students]);
+    const archivedFiltered = useMemo(() => {
+        const depKey = department.toLowerCase().trim();
+        const courseKey = course.toLowerCase().trim();
+        return archivedList.filter(r =>
+            (course === 'All Course' || (r.course_name || '').toLowerCase().trim() === courseKey) &&
+            (department === 'All Department' || (r.department_name || '').toLowerCase().trim() === depKey)
+        );
+    }, [archivedList, course, department]);
 
     const StatusPill = ({ value }) => {
         const v = String(value || '').toLowerCase();
@@ -299,6 +519,331 @@ export default function Students() {
         return name + suffix;
     };
 
+    if (showEditForm && selectedStudent) {
+        return (
+            <EditStudent
+                record={selectedStudent}
+                onBack={handleBackFromEdit}
+                onSuccess={handleEditSuccess}
+            />
+        );
+    }
+
+    // Dedicated Add Student page (match Faculty pattern)
+    if (showAddForm) {
+        return (
+            <div style={{ padding: '40px 64px', background: 'white', minHeight: '100vh' }}>
+                <div style={{ margin: '0 auto', maxWidth: '1100px' }}>
+                    <h2 style={{ color: '#3b3561', fontSize: '24px', marginBottom: '8px' }}>{editingId ? 'Edit Student' : 'Add Student'}</h2>
+                    <div className="subtitle" style={{ color: '#6e6b80', marginBottom: '40px' }}>{editingId ? 'Update information' : 'Enter student details to add them to the system'}</div>
+                </div>
+                <div className="card" style={{ background:'#fff', borderRadius:12, boxShadow:'0 2px 8px rgba(0,0,0,0.05)', padding:'36px 48px', maxWidth: '1100px', margin:'0 auto' }}>
+                    <form onSubmit={async (e)=>{
+                        e.preventDefault();
+                        const errs = {};
+                        if (!form.firstName.trim()) errs.firstName = 'First name is required';
+                        if (!form.lastName.trim()) errs.lastName = 'Last name is required';
+                        if (!form.email.trim()) errs.email = 'Email is required';
+                        if (!form.departmentId) errs.departmentName = 'Department is required';
+                        if (!form.courseId) errs.courseName = 'Course is required';
+                        if (!form.academicYearId) errs.academicYearId = 'Academic Year is required';
+                        setAddErrors(errs);
+                        if (Object.keys(errs).length) return;
+                        setAddLoading(true);
+                        try {
+                            const meta = document.querySelector('meta[name="csrf-token"]');
+                            const csrf = meta ? meta.getAttribute('content') : undefined;
+                            const payload = {
+                                student_id: form.studentId || undefined,
+                                first_name: form.firstName,
+                                middle_name: form.middleName,
+                                last_name: form.lastName,
+                                suffix: form.suffix || null,
+                                sex: form.sex || null,
+                                email_address: form.email,
+                                phone_number: form.phoneNumber || null,
+                                date_of_birth: form.dateOfBirth || null,
+                                address: form.address || null,
+                                department_id: form.departmentId,
+                                course_id: form.courseId,
+                                academic_year_id: form.academicYearId,
+                                status: (form.status || 'Active').toLowerCase(),
+                                year_level: form.yearLevel || null
+                            };
+                            if (editingId) {
+                                const resp = await fetch(`/api/students/${editingId}`, {
+                                    method: 'PUT',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
+                                    },
+                                    credentials: 'include',
+                                    body: JSON.stringify(payload)
+                                });
+                                if (!resp.ok) throw new Error('Failed to update student');
+                                try {
+                                    let updated = null;
+                                    try {
+                                        const updatedRaw = await resp.json();
+                                        updated = Array.isArray(updatedRaw) ? updatedRaw[0] : ((updatedRaw && updatedRaw.data) || updatedRaw);
+                                    } catch(_) { updated = null; }
+                                    const norm = normalizeStudent(updated) || normalizeStudent({ ...payload, student_id: editingId }) || null;
+                                    if (norm) {
+                                        setStudents(prev => prev.map(p => (p.student_id === editingId ? norm : p)));
+                                        try {
+                                            const local = JSON.parse(localStorage.getItem('students_local') || '[]');
+                                            const list = Array.isArray(local) ? local : [];
+                                            const map = new Map(list.map(p => [
+                                                (p.student_id !== null && p.student_id !== undefined) ? p.student_id : `${p.first_name}|${p.email_address}`,
+                                                p
+                                            ]));
+                                            map.set(editingId, { ...(map.get(editingId) || {}), ...norm });
+                                            localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
+                                        } catch(_) {}
+                                    }
+                                } catch(_) {
+                                    await fetchStudents();
+                                }
+                            } else {
+                                const resp = await fetch('/api/students', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
+                                    },
+                                    credentials: 'include',
+                                    body: JSON.stringify(payload)
+                                });
+                                if (!resp.ok) throw new Error('Failed to add student');
+                                try {
+                                    let created = null;
+                                    try {
+                                        const createdRaw = await resp.json();
+                                        created = Array.isArray(createdRaw) ? createdRaw[0] : ((createdRaw && createdRaw.data) || createdRaw);
+                                    } catch(_) { created = null; }
+                                    const norm = normalizeStudent(created) || null;
+                                    if (norm) {
+                                        setStudents(prev => {
+                                            const byId = new Map(prev.map(p => [
+                                                (p.student_id !== null && p.student_id !== undefined) ? p.student_id : `${p.first_name}|${p.email_address}`,
+                                                p
+                                            ]));
+                                            const key = coalesce(norm.student_id, `${norm.first_name}|${norm.email_address}`);
+                                            byId.set(key, norm);
+                                            return Array.from(byId.values());
+                                        });
+                                        try {
+                                            const local = JSON.parse(localStorage.getItem('students_local') || '[]');
+                                            const list = Array.isArray(local) ? local : [];
+                                            const key = coalesce(norm.student_id, `${norm.first_name}|${norm.email_address}`);
+                                            const map = new Map(list.map(p => [
+                                                (p.student_id !== null && p.student_id !== undefined) ? p.student_id : `${p.first_name}|${p.email_address}`,
+                                                p
+                                            ]));
+                                            map.set(key, norm);
+                                            localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
+                                        } catch(_) {}
+                                    }
+                                } catch(_) {
+                                    await fetchStudents();
+                                }
+                            }
+                            setShowAddForm(false);
+                            setEditingId(null);
+                            setShowSuccess(true);
+                            setTimeout(()=>setShowSuccess(false), 1400);
+                            // reset
+                            setForm({
+                                studentId: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', departmentId: null, courseId: null, academicYearId: (yearOptions[0]?.id ?? null), status: '', yearLevel: ''
+                            });
+                        } catch(err){
+                            try {
+                                const local = JSON.parse(localStorage.getItem('students_local') || '[]');
+                                const list = Array.isArray(local) ? local : [];
+                                if (editingId) {
+                                    const map = new Map(list.map(p => [
+                                        (p.student_id !== null && p.student_id !== undefined) ? p.student_id : `${p.first_name}|${p.email_address}`,
+                                        p
+                                    ]));
+                                    const tmp = {
+                                        student_id: editingId,
+                                        first_name: form.firstName,
+                                        middle_name: form.middleName,
+                                        last_name: form.lastName,
+                                        suffix: form.suffix || null,
+                                        sex: form.sex || null,
+                                        email_address: form.email,
+                                        phone_number: form.phoneNumber || null,
+                                        date_of_birth: form.dateOfBirth || null,
+                                        address: form.address || null,
+                                        department_name: form.departmentName || null,
+                                        course_name: form.courseName || null,
+                                        status: (form.status || 'Active').toLowerCase(),
+                                        year_level: form.yearLevel || null
+                                    };
+                                    map.set(editingId, { ...(map.get(editingId) || {}), ...tmp });
+                                    localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
+                                    setStudents(prev => prev.map(p => (p.student_id === editingId ? tmp : p)));
+                                    setShowAddForm(false);
+                                    setEditingId(null);
+                                    setShowSuccess(true);
+                                    setTimeout(()=>setShowSuccess(false), 1400);
+                                } else {
+                                    const tmp = {
+                                        student_id: form.studentId || Date.now(),
+                                        first_name: form.firstName,
+                                        middle_name: form.middleName,
+                                        last_name: form.lastName,
+                                        suffix: form.suffix || null,
+                                        sex: form.sex || null,
+                                        email_address: form.email,
+                                        phone_number: form.phoneNumber || null,
+                                        date_of_birth: form.dateOfBirth || null,
+                                        address: form.address || null,
+                                        department_name: form.departmentName || null,
+                                        course_name: form.courseName || null,
+                                        status: (form.status || 'Active').toLowerCase(),
+                                        year_level: form.yearLevel || null
+                                    };
+                                    list.push(tmp);
+                                    localStorage.setItem('students_local', JSON.stringify(list));
+                                    setStudents(prev => [...prev, tmp]);
+                                    setShowAddForm(false);
+                                    setShowSuccess(true);
+                                    setTimeout(()=>setShowSuccess(false), 1400);
+                                }
+                                setForm({ studentId: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', departmentId: null, courseId: null, academicYearId: (yearOptions[0]?.id ?? null), status: '', yearLevel: '' });
+                            } catch(_) {
+                                alert(err.message || (editingId ? 'Failed to update student' : 'Failed to add student'));
+                            }
+                        } finally {
+                            setAddLoading(false);
+                        }
+                    }}>
+                        <div style={{ background:'#fff', borderRadius:'12px', padding:'36px 48px', boxShadow:'0 2px 8px rgba(0,0,0,0.05)' }}>
+                        {/* Row 1: Student ID, Department, Course, AY */}
+                        <div className="row" style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'48px', marginBottom:'24px' }}>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Student ID:</label>
+                                <input value={form.studentId} onChange={(e)=>setForm({ ...form, studentId:e.target.value })}
+                                    style={{ width:'100%', padding:'10px', border:`1px solid #ccc`, background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }} />
+                            </div>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Department:</label>
+                                <select
+                                    value={form.departmentId ?? ''}
+                                    onChange={(e)=>{
+                                        const id = e.target.value ? parseInt(e.target.value, 10) : null;
+        const name = id ? (deptOptions.find(o=>o.id===id)?.name || '') : '';
+                                        setForm({ ...form, departmentId: id, departmentName: name });
+                                    }}
+                                    style={{ width:'100%', padding:'10px', border:`1px solid ${addErrors.departmentName ? '#EF4444' : '#ccc'}`, background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }}>
+                                    <option value=""></option>
+                                    {deptOptions.map(o=> <option key={o.id} value={o.id}>{o.name}</option>)}
+                                </select>
+                                {addErrors.departmentName && <span style={{color:'#EF4444', fontSize:12}}>Department is required</span>}
+                            </div>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Course:</label>
+                                <select
+                                    value={form.courseId ?? ''}
+                                    onChange={(e)=>{
+                                        const id = e.target.value ? parseInt(e.target.value, 10) : null;
+                                        const name = id ? (courseOptions.find(o=>o.id===id)?.name || '') : '';
+                                        setForm({ ...form, courseId: id, courseName: name });
+                                    }}
+                                    style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }}>
+                                    <option value=""></option>
+                                    {courseOptions.map(o=> <option key={o.id} value={o.id}>{o.name}</option>)}
+                                </select>
+                            </div>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Academic Year:</label>
+                                <select
+                                    value={form.academicYearId ?? ''}
+                                    onChange={(e)=>{
+                                        const id = e.target.value ? parseInt(e.target.value, 10) : null;
+                                        setForm({ ...form, academicYearId: id });
+                                    }}
+                                    style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, marginBottom:'20px' }}>
+                                    <option value=""></option>
+                                    {yearOptions.map(y=> <option key={y.id} value={y.id}>{y.name}</option>)}
+                                </select>
+                            </div>
+                        </div>
+                        {/* Row 2 */}
+                        <div className="row" style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'48px', marginBottom:'24px' }}>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>First Name:</label>
+                                <input value={form.firstName} onChange={(e)=>setForm({ ...form, firstName:e.target.value })}
+                                    style={{ width:'100%', padding:'10px', border:`1px solid ${addErrors.firstName ? '#EF4444' : '#ccc'}`, background:'#FFFFFF', borderRadius:6, fontSize:14, marginBottom:'20px' }} />
+                                {addErrors.firstName && <span style={{color:'#EF4444', fontSize:12}}>First name is required</span>}
+                            </div>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Middle Name:</label>
+                                <input value={form.middleName} onChange={(e)=>setForm({ ...form, middleName:e.target.value })}
+                                    style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, marginBottom:'20px' }} />
+                            </div>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Last Name:</label>
+                                <input value={form.lastName} onChange={(e)=>setForm({ ...form, lastName:e.target.value })}
+                                    style={{ width:'100%', padding:'10px', border:`1px solid ${addErrors.lastName ? '#EF4444' : '#ccc'}`, background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }} />
+                                {addErrors.lastName && <span style={{color:'#EF4444', fontSize:12}}>Last name is required</span>}
+                            </div>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Suffix:</label>
+                                <input value={form.suffix} onChange={(e)=>setForm({ ...form, suffix:e.target.value })}
+                                    style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }} />
+                            </div>
+                        </div>
+                        {/* Row 3 */}
+                        <div className="row" style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'48px', marginBottom:'24px' }}>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Sex:</label>
+                                <select value={form.sex} onChange={(e)=>setForm({ ...form, sex:e.target.value })}
+                                    style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }}>
+                                    <option value=""></option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Email Address:</label>
+                                <input type="email" value={form.email} onChange={(e)=>setForm({ ...form, email:e.target.value })}
+                                    style={{ width:'100%', padding:'10px', border:`1px solid ${addErrors.email ? '#EF4444' : '#ccc'}`, background:'#FFFFFF', borderRadius:6, fontSize:14, marginBottom:'20px' }} />
+                                {addErrors.email && <span style={{color:'#EF4444', fontSize:12}}>Email is required</span>}
+                            </div>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Phone Number:</label>
+                                <input type="tel" value={form.phoneNumber} onChange={(e)=>setForm({ ...form, phoneNumber:e.target.value })}
+                                    style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }} />
+                            </div>
+                            <div>
+                                <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Date of Birth:</label>
+                                <input type="date" value={form.dateOfBirth} onChange={(e)=>setForm({ ...form, dateOfBirth:e.target.value })}
+                                    style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }} />
+                            </div>
+                        </div>
+                        {/* Row 4 */}
+                        <div>
+                            <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Address:</label>
+                            <input value={form.address} onChange={(e)=>setForm({ ...form, address:e.target.value })}
+                                style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, marginBottom:'20px' }} />
+                        </div>
+                        </div>
+                        <div style={{ display:'flex', justifyContent:'flex-end', gap:12, marginTop:32 }}>
+                            <button type="button" onClick={() => { setShowAddForm(false); setEditingId(null); }}
+                                style={{ padding:'10px 24px', border:'1px solid #ddd', background:'#FFFFFF', color:'#374151', borderRadius:6, fontWeight:500 }}>Cancel</button>
+                            <button type="submit" disabled={addLoading}
+                                style={{ padding:'10px 24px', border:'none', backgroundColor: addLoading ? '#9CA3AF' : '#b8a2f0', color:'#FFFFFF', borderRadius:6, cursor: addLoading ? 'not-allowed' : 'pointer', fontWeight:500 }}
+                            >{addLoading ? 'Submitting...' : 'Submit'}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        );
+    }
+
     if (loading) {
         return (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
@@ -315,6 +860,200 @@ export default function Students() {
         );
     }
 
+    if (showArchive) {
+        return (
+            <div style={{ width: '100%', minHeight: '100vh', background: 'white' }}>
+                <div style={{
+                    background: '#C8B6E2',
+                    padding: '20px 40px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '16px',
+                    width: '100%',
+                    boxSizing: 'border-box'
+                }}>
+                    <button
+                        onClick={() => setShowArchive(false)}
+                        style={{
+                            background: 'transparent',
+                            border: 'none',
+                            fontSize: '24px',
+                            cursor: 'pointer',
+                            color: 'white',
+                            padding: '4px'
+                        }}
+                    >
+                        ←
+                    </button>
+                    <h1 style={{ color: 'white', margin: 0, fontSize: '24px', fontWeight: '600' }}>
+                        Archive
+                    </h1>
+                </div>
+
+                <div style={{
+                    background: 'white',
+                    padding: '24px 40px 40px 40px',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    minHeight: 'calc(100vh - 72px)'
+                }}>
+                    <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '16px',
+                        marginBottom: '40px'
+                    }}>
+                        <div style={{ fontSize: '20px', color: '#666' }}>🔽</div>
+                        <select
+                            value={department}
+                            onChange={(e) => setDepartment(e.target.value)}
+                            style={{
+                                padding: '8px 16px',
+                                border: '1px solid #D1D5DB',
+                                borderRadius: '6px',
+                                background: 'white',
+                                fontSize: '14px',
+                                minWidth: '150px'
+                            }}
+                        >
+                            {departments.map(d => (
+                                <option key={d} value={d}>{d}</option>
+                            ))}
+                        </select>
+                        <select
+                            value={course}
+                            onChange={(e) => setCourse(e.target.value)}
+                            style={{
+                                padding: '8px 16px',
+                                border: '1px solid #D1D5DB',
+                                borderRadius: '6px',
+                                background: 'white',
+                                fontSize: '14px',
+                                minWidth: '150px'
+                            }}
+                        >
+                            {courses.map(c => (
+                                <option key={c} value={c}>{c}</option>
+                            ))}
+                        </select>
+                        <select
+                            value={"Student"}
+                            disabled
+                            style={{
+                                padding: '8px 16px',
+                                border: '1px solid #D1D5DB',
+                                borderRadius: '6px',
+                                background: 'white',
+                                fontSize: '14px',
+                                minWidth: '120px',
+                                color: '#111827'
+                            }}
+                        >
+                            <option>Student</option>
+                        </select>
+                    </div>
+
+                    {!archivedFiltered.length ? (
+                        <div style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            minHeight: 'calc(100vh - 200px)',
+                            textAlign: 'center'
+                        }}>
+                            <div style={{
+                                width: '120px',
+                                height: '100px',
+                                border: '3px solid #C8B6E2',
+                                borderRadius: '8px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                marginBottom: '24px',
+                                background: 'white'
+                            }}>
+                                <div style={{
+                                    fontSize: '48px',
+                                    color: '#C8B6E2'
+                                }}>
+                                    ↓
+                                </div>
+                            </div>
+                            <h2 style={{
+                                fontSize: '28px',
+                                fontWeight: '600',
+                                color: '#4C1D95',
+                                margin: '0 0 12px 0'
+                            }}>
+                                Welcome to your Archive!
+                            </h2>
+                            <p style={{
+                                color: '#6B7280',
+                                margin: 0,
+                                fontSize: '16px',
+                                fontWeight: '400',
+                                maxWidth: '600px',
+                                lineHeight: '1.5'
+                            }}>
+                                No archived items yet. Start archiving to keep your important files organized.
+                            </p>
+                        </div>
+                    ) : (
+                        <div style={{
+                            background: 'white',
+                            borderRadius: '12px',
+                            border: '1px solid #e6e6f2',
+                            overflow: 'hidden',
+                            boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                        }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <thead>
+                                    <tr style={{ background: '#f8f9fa' }}>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Student</th>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Department Name</th>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Status</th>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {archivedFiltered.map(row => (
+                                        <tr key={row.student_id} style={{ borderTop: '1px solid #e6e6ef' }}>
+                                            <td style={{ padding: '18px 20px' }}>
+                                                <div>
+                                                    <div style={{ fontWeight: 600 }}>{`${row.first_name} ${row.middle_name || ''} ${row.last_name}`.trim()}</div>
+                                                    <div style={{ fontSize: '14px', color: '#666' }}>{row.email_address}</div>
+                                                </div>
+                                            </td>
+                                            <td style={{ padding: '18px 20px' }}>{row.department_name}</td>
+                                            <td style={{ padding: '18px 20px' }}><StatusPill value={row.status} /></td>
+                                            <td style={{ padding: '18px 20px' }}>
+                                                <button
+                                                    onClick={() => handleRestore(row.student_id)}
+                                                    style={{
+                                                        padding: '8px 16px',
+                                                        background: '#22c55e',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        borderRadius: '6px',
+                                                        cursor: 'pointer',
+                                                        fontSize: '14px',
+                                                        fontWeight: '500'
+                                                    }}
+                                                >
+                                                    Restore
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+    }
     return (
         <div style={{ padding: '24px' }}>
             {/* Header */}
@@ -325,7 +1064,11 @@ export default function Students() {
                         <div className="muted" style={{ marginTop: 4 }}>Father Saturnino Urios University - Student Records</div>
                     </div>
                     <button
-                        onClick={() => setShowAddModal(true)}
+                        onClick={() => { 
+                            setEditingId(null);
+                            setForm({ studentId: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', departmentId: null, courseId: null, academicYearId: (yearOptions[0]?.id ?? null), status: '', yearLevel: '' });
+                            setShowAddForm(true);
+                        }}
                         style={{ padding: '10px 16px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, fontWeight: 500, background: 'white', color: '#374151', cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
                     >
                         + Add Students
@@ -416,16 +1159,40 @@ export default function Students() {
                         {paginated.map(row => (
                             <tr key={row.student_id} style={{borderTop:'2px solid #E5E7EB'}}>
                                 <td style={{padding:'16px 20px'}}>
-                                    <div>
-                                        <div style={{fontWeight: 600}}>{formatName(row)}</div>
-                                        <div style={{fontSize: '14px', color: '#666'}}>{row.email_address}</div>
+                                    <div style={{ 
+                                        fontWeight: '500', 
+                                        fontSize: '14px',
+                                        color: '#111827'
+                                    }}>
+                                        {formatName(row)}
                                     </div>
                                 </td>
                                 <td style={{padding:'16px 20px'}}>{row.department_name}</td>
                                 <td style={{padding:'16px 20px'}}><StatusPill value={row.status}/></td>
                                 <td style={{padding:'16px 20px'}}>
                                     <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-                                        <button className="logout" style={{ padding:'6px 14px', border:'1px solid #D1D5DB', borderRadius:'9999px', background:'white', color:'#374151', fontSize:12 }}>Edit</button>
+                                        <button 
+                                            style={{
+                                                padding:'6px 14px',
+                                                border:'1px solid #D1D5DB',
+                                                borderRadius:'9999px',
+                                                fontSize:'12px',
+                                                fontWeight:500,
+                                                background:'white',
+                                                color:'#374151',
+                                                cursor:'pointer',
+                                                transition:'all 0.2s'
+                                            }}
+                                            onClick={() => openEdit(row)}
+                                            onMouseEnter={(e) => {
+                                                e.target.style.background = '#F3F4F6';
+                                                e.target.style.borderColor = '#9CA3AF';
+                                            }}
+                                            onMouseLeave={(e) => {
+                                                e.target.style.background = 'white';
+                                                e.target.style.borderColor = '#D1D5DB';
+                                            }}
+                                        >Edit</button>
                                         <button onClick={() => handleArchive(row.student_id)}
                                             style={{ padding:0, border:'none', background:'transparent', color:'#6B7280', fontSize:12, cursor:'pointer' }}
                                         >Archived</button>
@@ -438,8 +1205,6 @@ export default function Students() {
                                 <td colSpan="4" style={{padding:'48px 20px',textAlign:'center',color:'#777'}}>No students found</td>
                             </tr>
                         )}
-
-            {/* Removed Add Course Modal */}
                     </tbody>
                 </table>
             </div>
@@ -455,239 +1220,6 @@ export default function Students() {
                         style={{ background:'transparent', border:'none', color: currentPage===totalPages ? '#D1D5DB' : '#374151', cursor: currentPage===totalPages ? 'not-allowed' : 'pointer' }}>›</button>
                 </div>
             )}
-
-            {/* Add Student Modal (inline, simple) */}
-            {showAddModal && (
-                <div style={{position:'fixed', inset:0, background:'rgba(0,0,0,0.2)', display:'flex', alignItems:'flex-start', justifyContent:'center', zIndex:50, overflowY:'auto'}}>
-                    <div style={{background:'#fff', borderRadius:12, width:'min(1200px, 96vw)', margin:'32px 0', padding:'32px 40px', boxShadow:'0 10px 30px rgba(0,0,0,0.2)', border:'1px solid #E5E7EB', position:'relative'}}>
-                        <button onClick={() => setShowAddModal(false)} aria-label="Close" style={{position:'absolute', right:12, top:10, background:'transparent', border:0, fontSize:20, cursor:'pointer'}}>×</button>
-                        <div style={{marginBottom:20}}>
-                            <div style={{
-                                background:'#E9D5FF',
-                                border:'1px solid #D8B4FE',
-                                borderRadius:8,
-                                padding:'12px 16px'
-                            }}>
-                                <div style={{fontSize:24, fontWeight:700, color:'#4C1D95'}}>Add New Student</div>
-                                <div style={{color:'#4C1D95'}}>Enter student details to add them to the system</div>
-                            </div>
-                        </div>
-                        <form onSubmit={async (e)=>{
-                            e.preventDefault();
-                            const errs = {};
-                            if (!form.firstName.trim()) errs.firstName = 'First name is required';
-                            if (!form.lastName.trim()) errs.lastName = 'Last name is required';
-                            if (!form.email.trim()) errs.email = 'Email is required';
-                            if (!form.departmentName) errs.departmentName = 'Department is required';
-                            setAddErrors(errs);
-                            if (Object.keys(errs).length) return;
-                            setAddLoading(true);
-                            try {
-                                const meta = document.querySelector('meta[name="csrf-token"]');
-                                const csrf = meta ? meta.getAttribute('content') : undefined;
-                                const payload = {
-                                    student_id: form.studentId || undefined,
-                                    first_name: form.firstName,
-                                    middle_name: form.middleName,
-                                    last_name: form.lastName,
-                                    suffix: form.suffix || null,
-                                    sex: form.sex || null,
-                                    email_address: form.email,
-                                    phone_number: form.phoneNumber || null,
-                                    date_of_birth: form.dateOfBirth || null,
-                                    address: form.address || null,
-                                    department_name: form.departmentName || null,
-                                    course_name: form.courseName || null,
-                                    status: (form.status || 'Active').toLowerCase(),
-                                    year_level: form.yearLevel || null
-                                };
-                                const resp = await fetch('/api/students', {
-                                    method: 'POST',
-                                    headers: {
-                                        'Content-Type': 'application/json',
-                                        ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
-                                    },
-                                    body: JSON.stringify(payload)
-                                });
-                                if (!resp.ok) throw new Error('Failed to add student');
-                                // append created student immediately (normalize response)
-                                try {
-                                    let created = null;
-                                    try {
-                                        const createdRaw = await resp.json();
-                                        created = Array.isArray(createdRaw) ? createdRaw[0] : (createdRaw?.data || createdRaw);
-                                    } catch(_) { created = null; }
-                                    const norm = normalizeStudent(created) || normalizeStudent(payload) || null;
-                                    if (norm) {
-                                        // Update UI
-                                        setStudents(prev => {
-                                            const byId = new Map(prev.map(p => [p.student_id ?? `${p.first_name}|${p.email_address}`, p]));
-                                            const key = norm.student_id ?? `${norm.first_name}|${norm.email_address}`;
-                                            byId.set(key, norm);
-                                            return Array.from(byId.values());
-                                        });
-                                        // Persist to localStorage fallback as well
-                                        try {
-                                            const local = JSON.parse(localStorage.getItem('students_local') || '[]');
-                                            const list = Array.isArray(local) ? local : [];
-                                            const key = norm.student_id ?? `${norm.first_name}|${norm.email_address}`;
-                                            const map = new Map(list.map(p => [p.student_id ?? `${p.first_name}|${p.email_address}`, p]));
-                                            map.set(key, norm);
-                                            localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
-                                        } catch(_) {}
-                                    }
-                                } catch(_) {
-                                    // fallback to fetching
-                                    await fetchStudents();
-                                }
-                                setShowAddModal(false);
-                                setShowSuccess(true);
-                                setTimeout(()=>setShowSuccess(false), 1400);
-                                // reset
-                                setForm({
-                                    studentId: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', status: '', yearLevel: ''
-                                });
-                            } catch(err){
-                                // Fallback: save to localStorage so it appears in UI immediately
-                                try {
-                                    const local = JSON.parse(localStorage.getItem('students_local') || '[]');
-                                    const nextLocal = Array.isArray(local) ? local : [];
-                                    const tmp = {
-                                        student_id: form.studentId || Date.now(),
-                                        first_name: form.firstName,
-                                        middle_name: form.middleName,
-                                        last_name: form.lastName,
-                                        suffix: form.suffix || null,
-                                        sex: form.sex || null,
-                                        email_address: form.email,
-                                        phone_number: form.phoneNumber || null,
-                                        date_of_birth: form.dateOfBirth || null,
-                                        address: form.address || null,
-                                        department_name: form.departmentName || null,
-                                        course_name: form.courseName || null,
-                                        status: (form.status || 'Active').toLowerCase(),
-                                        year_level: form.yearLevel || null
-                                    };
-                                    nextLocal.push(tmp);
-                                    localStorage.setItem('students_local', JSON.stringify(nextLocal));
-                                    setStudents(prev => [...prev, tmp]);
-                                    setShowAddModal(false);
-                                    setShowSuccess(true);
-                                    setTimeout(()=>setShowSuccess(false), 1400);
-                                    setForm({ studentId: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', status: '', yearLevel: '' });
-                                } catch(_) {
-                                    alert(err.message || 'Failed to add student');
-                                }
-                            } finally {
-                                setAddLoading(false);
-                            }
-                        }}>
-                            {/* Grid Layout per spec */}
-                            <div style={{ display:'grid', gridTemplateColumns:'repeat(12, 1fr)', gap:16 }}>
-                                {/* Row 1: Student ID (4), Department (4), Course (4) */}
-                                <div style={{ gridColumn:'span 4' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Student ID:</label>
-                                    <input value={form.studentId} onChange={(e)=>setForm({ ...form, studentId:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid #D1D5DB`, background:'#FFFFFF', borderRadius:8, fontSize:14, color:'#1A1A1A' }} />
-                                </div>
-                                <div style={{ gridColumn:'span 4' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Department:</label>
-                                    <select value={form.departmentName} onChange={(e)=>setForm({ ...form, departmentName:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid ${addErrors.departmentName ? '#EF4444' : '#D1D5DB'}`, background:'#FFFFFF', borderRadius:8, fontSize:14, color:'#1A1A1A' }}>
-                                        <option value=""></option>
-                                        {departments.filter(d=>d!=='All Department').map(d=> <option key={d} value={d}>{d}</option>)}
-                                    </select>
-                                    {addErrors.departmentName && <span style={{color:'#EF4444', fontSize:12}}>Department is required</span>}
-                                </div>
-                                <div style={{ gridColumn:'span 4' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Course:</label>
-                                    <select value={form.courseName} onChange={(e)=>setForm({ ...form, courseName:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14, color:'#1A1A1A' }}>
-                                        <option value=""></option>
-                                        {courses.filter(c=>c!=='All Course').map(c=> <option key={c} value={c}>{c}</option>)}
-                                    </select>
-                                </div>
-
-                                {/* Row 2: First (3), Middle (3), Last (3), Suffix (3-> but smaller 2) */}
-                                <div style={{ gridColumn:'span 3' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>First Name:</label>
-                                    <input value={form.firstName} onChange={(e)=>setForm({ ...form, firstName:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid ${addErrors.firstName ? '#EF4444' : '#D1D5DB'}`, background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
-                                    {addErrors.firstName && <span style={{color:'#EF4444', fontSize:12}}>First name is required</span>}
-                                </div>
-                                <div style={{ gridColumn:'span 3' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Middle Name:</label>
-                                    <input value={form.middleName} onChange={(e)=>setForm({ ...form, middleName:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
-                                </div>
-                                <div style={{ gridColumn:'span 3' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Last Name:</label>
-                                    <input value={form.lastName} onChange={(e)=>setForm({ ...form, lastName:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid ${addErrors.lastName ? '#EF4444' : '#D1D5DB'}`, background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
-                                    {addErrors.lastName && <span style={{color:'#EF4444', fontSize:12}}>Last name is required</span>}
-                                </div>
-                                <div style={{ gridColumn:'span 2' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Suffix:</label>
-                                    <input value={form.suffix} onChange={(e)=>setForm({ ...form, suffix:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
-                                </div>
-
-                                {/* Row 3: Sex (2), Email (4), Phone (3), Status (3) */}
-                                <div style={{ gridColumn:'span 2' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Sex:</label>
-                                    <select value={form.sex} onChange={(e)=>setForm({ ...form, sex:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }}>
-                                        <option value=""></option>
-                                        <option value="Male">Male</option>
-                                        <option value="Female">Female</option>
-                                    </select>
-                                </div>
-                                <div style={{ gridColumn:'span 4' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Email Address:</label>
-                                    <input type="email" value={form.email} onChange={(e)=>setForm({ ...form, email:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:`1px solid ${addErrors.email ? '#EF4444' : '#D1D5DB'}`, background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
-                                    {addErrors.email && <span style={{color:'#EF4444', fontSize:12}}>Email is required</span>}
-                                </div>
-                                <div style={{ gridColumn:'span 3' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Phone Number:</label>
-                                    <input type="tel" value={form.phoneNumber} onChange={(e)=>setForm({ ...form, phoneNumber:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
-                                </div>
-                                <div style={{ gridColumn:'span 3' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Status:</label>
-                                    <select value={form.status} onChange={(e)=>setForm({ ...form, status:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }}>
-                                        <option value=""></option>
-                                        <option value="Active">Active</option>
-                                        <option value="Archived">Archived</option>
-                                    </select>
-                                </div>
-
-                                {/* Row 4: Address (8), Date of Birth (4) */}
-                                <div style={{ gridColumn:'span 8' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Address:</label>
-                                    <input value={form.address} onChange={(e)=>setForm({ ...form, address:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
-                                </div>
-                                <div style={{ gridColumn:'span 4' }}>
-                                    <label style={{ display:'block', marginBottom:6, color:'#1A1A1A', fontWeight:500, fontSize:13 }}>Date of Birth:</label>
-                                    <input type="date" value={form.dateOfBirth} onChange={(e)=>setForm({ ...form, dateOfBirth:e.target.value })}
-                                        style={{ width:'100%', height:44, padding:'10px 12px', border:'1px solid #D1D5DB', background:'#FFFFFF', borderRadius:8, fontSize:14 }} />
-                                </div>
-                            </div>
-                            <div style={{ display:'flex', justifyContent:'flex-end', gap:12, marginTop:20 }}>
-                                <button type="button" onClick={() => setShowAddModal(false)}
-                                    style={{ padding:'12px 18px', border:'1px solid #D1D5DB', background:'#FFFFFF', color:'#374151', borderRadius:8 }}>Cancel</button>
-                                <button type="submit" disabled={addLoading}
-                                    style={{ padding:'12px 32px', border:'none', background: addLoading ? '#BDB7D6' : '#C8B6E8', color:'#1A1A1A', borderRadius:8, cursor: addLoading ? 'not-allowed' : 'pointer', boxShadow:'0 1px 2px rgba(0,0,0,0.05)' }}
-                                    onMouseOver={(e)=>{ if(!addLoading) e.currentTarget.style.background = '#BFA9E6'; }}
-                                    onMouseOut={(e)=>{ if(!addLoading) e.currentTarget.style.background = '#C8B6E8'; }}
-                                >{addLoading ? 'Submitting...' : 'Submit'}</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
             {showSuccess && (
                 <div style={{position:'fixed', inset:0, display:'flex', alignItems:'center', justifyContent:'center', zIndex:60, background:'rgba(0,0,0,0.15)'}}>
                     <div style={{background:'#fff', padding:'28px 40px', borderRadius:12, border:'1px solid #E5E7EB', boxShadow:'0 10px 30px rgba(0,0,0,0.2)', textAlign:'center'}}>
@@ -700,5 +1232,3 @@ export default function Students() {
         </div>
     );
 }
-
-
