@@ -1,5 +1,6 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import EditStudent from './EditStudent';
+import SuccessNotification from '../SuccessNotification';
 
 export default function Students() {
     const [query, setQuery] = useState('');
@@ -33,6 +34,8 @@ export default function Students() {
         yearLevel: ''
     });
     const [showSuccess, setShowSuccess] = useState(false);
+    const [successTitle, setSuccessTitle] = useState('');
+    const [successMessage, setSuccessMessage] = useState('');
     const [showArchive, setShowArchive] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
@@ -41,6 +44,12 @@ export default function Students() {
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [showAddForm, setShowAddForm] = useState(false);
     // Removed Add Course modal state
+
+    // Prevent state updates on unmounted component
+    const isMounted = useRef(true);
+    useEffect(() => {
+        return () => { isMounted.current = false; };
+    }, []);
 
     // Helpers
     const coalesce = (...vals) => {
@@ -87,6 +96,10 @@ export default function Students() {
     const handleEditSuccess = () => {
         setShowEditForm(false);
         setSelectedStudent(null);
+        setSuccessTitle('Student Updated');
+        setSuccessMessage('Changes have been saved successfully.');
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 1600);
         fetchStudents();
     };
     const coerceArray = (raw) => {
@@ -177,18 +190,43 @@ export default function Students() {
             if (Array.isArray(detail.courses)) {
                 const normalized = normalizeSettingsCourses(detail.courses);
                 setSettingsCourses(normalized);
+                // Update top filter
                 setCourses(buildCourseFilterOptions(department, normalized, courseOptions));
                 if (!buildCourseFilterOptions(department, normalized, courseOptions).includes(course)) setCourse('All Course');
+                // Update Add form course options directly from settings (id intentionally null to avoid sending fake IDs)
+                const opts = detail.courses.filter(Boolean).map((c, idx) => ({
+                    id: null,
+                    name: (c.name || c.course_name || c.code || '').toString(),
+                    departmentId: null,
+                    departmentName: (c.department || c.department_name || '').toString(),
+                    __key: `sc::${idx}`
+                })).filter(o => o.name);
+                if (opts.length) setCourseOptions(prev => (prev && prev.length ? prev : opts));
             }
-            if (Array.isArray(detail.departments)) setDepartments(pickDepartmentNames(detail.departments));
+            if (Array.isArray(detail.departments)) {
+                setDepartments(pickDepartmentNames(detail.departments));
+                const opts = detail.departments.filter(Boolean).map((d, idx) => ({
+                    id: d.id ?? d.department_id ?? (idx + 1),
+                    name: (d.name || d.department_name || d.code || '').toString()
+                })).filter(o => o.name);
+                if (opts.length) {
+                    setDeptOptions(prev => {
+                        const by = new Map((Array.isArray(prev)?prev:[]).map(o => [String((o.name||'').trim().toLowerCase()), o]));
+                        for (const o of opts) {
+                            const k = String((o.name||'').trim().toLowerCase());
+                            if (!by.has(k)) by.set(k, o);
+                        }
+                        return Array.from(by.values());
+                    });
+                }
+            }
             if (Array.isArray(detail.academicYears)) {
-                // Reconcile settings academicYears (labels) with backend yearOptions to keep IDs
-                setYearOptions(prev => {
-                    if (!prev || !prev.length) return prev; // wait until backend fetched
-                    const labels = new Set(detail.academicYears.map(a => (a.label || a.name || '').trim()));
-                    const filtered = prev.filter(y => labels.has((y.name || '').trim()));
-                    return filtered.length ? filtered : prev;
-                });
+                // Build yearOptions directly from settings if backend not available
+                const opts = detail.academicYears.filter(Boolean).map((a, idx) => ({
+                    id: a.id ?? (idx + 1),
+                    name: (a.label || a.name || '').toString()
+                })).filter(o => o.name);
+                if (opts.length) setYearOptions(prev => (prev && prev.length ? prev : opts));
                 // Prefer Active AY from settings if present
                 const active = detail.academicYears.find(a => String(a.status || '').toLowerCase() === 'active');
                 if (active) {
@@ -214,7 +252,23 @@ export default function Students() {
                     }
                 } else if (ev.key === 'settings_departments') {
                     const val = JSON.parse(ev.newValue || 'null');
-                    if (Array.isArray(val)) setDepartments(pickDepartmentNames(val));
+                    if (Array.isArray(val)) {
+                        setDepartments(pickDepartmentNames(val));
+                        const opts = val.filter(Boolean).map((d, idx) => ({
+                            id: d.id ?? d.department_id ?? (idx + 1),
+                            name: (d.name || d.department_name || d.code || '').toString()
+                        })).filter(o => o.name);
+                        if (opts.length) {
+                            setDeptOptions(prev => {
+                                const by = new Map((Array.isArray(prev)?prev:[]).map(o => [String((o.name||'').trim().toLowerCase()), o]));
+                                for (const o of opts) {
+                                    const k = String((o.name||'').trim().toLowerCase());
+                                    if (!by.has(k)) by.set(k, o);
+                                }
+                                return Array.from(by.values());
+                            });
+                        }
+                    }
                 }
             } catch(_) {}
         };
@@ -230,7 +284,23 @@ export default function Students() {
             } catch(_) {}
             try {
                 const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-                if (Array.isArray(savedDepartments)) setDepartments(pickDepartmentNames(savedDepartments));
+                if (Array.isArray(savedDepartments)) {
+                    setDepartments(pickDepartmentNames(savedDepartments));
+                    const opts = savedDepartments.filter(Boolean).map((d, idx) => ({
+                        id: d.id ?? d.department_id ?? (idx + 1),
+                        name: (d.name || d.department_name || d.code || '').toString()
+                    })).filter(o => o.name);
+                    if (opts.length) {
+                        setDeptOptions(prev => {
+                            const by = new Map((Array.isArray(prev)?prev:[]).map(o => [String((o.name||'').trim().toLowerCase()), o]));
+                            for (const o of opts) {
+                                const k = String((o.name||'').trim().toLowerCase());
+                                if (!by.has(k)) by.set(k, o);
+                            }
+                            return Array.from(by.values());
+                        });
+                    }
+                }
             } catch(_) {}
             try {
                 const savedAY = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
@@ -272,6 +342,7 @@ export default function Students() {
                 if (active) {
                     // After fetchAcademicYears we will select matching label
                     const selectActiveAfterFetch = () => {
+                        if (!isMounted.current) return;
                         setYearOptions(prev => {
                             if (!prev || !prev.length) return prev;
                             const match = prev.find(y => (y.name||'').trim() === (active.label||'').trim());
@@ -280,7 +351,7 @@ export default function Students() {
                         });
                     };
                     // Small timeout to run after initial fetchAcademicYears
-                    setTimeout(selectActiveAfterFetch, 0);
+                    var __tid = setTimeout(selectActiveAfterFetch, 0);
                 }
             }
         } catch(_) {}
@@ -288,12 +359,13 @@ export default function Students() {
             window.removeEventListener('settings-updated', handler);
             window.removeEventListener('storage', onStorage);
             window.removeEventListener('focus', onFocus);
+            try { if (typeof __tid !== 'undefined') clearTimeout(__tid); } catch(_) {}
         };
     }, []);
 
     const fetchStudents = async () => {
         try {
-            setLoading(true);
+            if (isMounted.current) setLoading(true);
             let apiList = [];
             try {
                 const response = await fetch('/api/students', {
@@ -328,12 +400,12 @@ export default function Students() {
                 const key = coalesce(norm.student_id, `${norm.first_name}|${norm.email_address}`);
                 if (!byId.has(key)) byId.set(key, norm);
             }
-            setStudents(Array.from(byId.values()));
+            if (isMounted.current) setStudents(Array.from(byId.values()));
         } catch (err) {
-            setError(err.message);
+            if (isMounted.current) setError(err.message);
             console.error('Error fetching students:', err);
         } finally {
-            setLoading(false);
+            if (isMounted.current) setLoading(false);
         }
     };
 
@@ -355,24 +427,57 @@ export default function Students() {
             const resp = await fetch('/api/courses', { credentials: 'include' });
             if (!resp.ok) throw new Error('Failed to load courses');
             const data = await resp.json();
-            const options = (Array.isArray(data) ? data : []).map(c => ({ id: c.course_id, name: c.course_name }));
-            setCourseOptions(options);
-            if (!hasLocalCourses) {
-                setCourses(buildCourseFilterOptions(department, settingsCourses, options));
+            const parsed = (Array.isArray(data) ? data : []);
+            const options = parsed.map(c => ({
+                id: c.course_id ?? c.id ?? null,
+                name: c.course_name ?? c.name ?? c.code ?? '',
+                departmentId: c.department_id ?? c.departmentId ?? null,
+                departmentName: c.department_name ?? c.department ?? c.departmentName ?? '',
+                __key: String(c.course_id ?? c.id ?? c.code ?? c.name ?? Math.random())
+            }));
+            if (options.length) {
+                if (isMounted.current) setCourseOptions(options);
+                if (!hasLocalCourses && isMounted.current) {
+                    setCourses(buildCourseFilterOptions(department, settingsCourses, options));
+                }
+            } else {
+                // Backend is reachable but empty: fallback
+                throw new Error('No courses in API');
             }
         } catch(_) {
-            setCourseOptions([]);
+            // Fallback to local settings as selectable options for the form
+            try {
+                const saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+                if (Array.isArray(saved) && saved.length) {
+                    const options = saved.filter(Boolean).map((c, idx) => ({
+                        id: c.id ?? null,
+                        name: c.name ?? c.course_name ?? c.code ?? '',
+                        departmentId: c.department_id ?? null,
+                        departmentName: c.department ?? c.department_name ?? '',
+                        __key: `name::${c.name ?? c.code ?? idx}`
+                    }));
+                    if (isMounted.current) setCourseOptions(options);
+                } else {
+                    // Final default seeds (mirror Settings.js initial values)
+                    const seed = [{ id: null, name: 'Bachelor Of Science In Information Technology', departmentName: 'Computer Studies Program', __key: 'seed:bsit' }];
+                    if (isMounted.current) setCourseOptions(seed);
+                }
+            } catch(___) {
+                // Final default seeds if parsing fails
+                const seed = [{ id: null, name: 'Bachelor Of Science In Information Technology', departmentName: 'Computer Studies Program', __key: 'seed:bsit' }];
+                if (isMounted.current) setCourseOptions(seed);
+            }
             if (!hasLocalCourses) {
                 try {
                     const saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
                     if (Array.isArray(saved) && saved.length) {
                         const normalized = normalizeSettingsCourses(saved);
-                        setSettingsCourses(normalized);
-                        setCourses(buildCourseFilterOptions(department, normalized, []));
+                        if (isMounted.current) setSettingsCourses(normalized);
+                        if (isMounted.current) setCourses(buildCourseFilterOptions(department, normalized, []));
                     }
-                    else setCourses(['All Course']);
+                    else if (isMounted.current) setCourses(buildCourseFilterOptions(department, [{ name: 'Bachelor Of Science In Information Technology', department: 'Computer Studies Program' }], []));
                 } catch(__) {
-                    setCourses(['All Course']);
+                    if (isMounted.current) setCourses(buildCourseFilterOptions(department, [{ name: 'Bachelor Of Science In Information Technology', department: 'Computer Studies Program' }], []));
                 }
             }
         }
@@ -386,18 +491,52 @@ export default function Students() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [department, settingsCourses, courseOptions]);
 
+    // Filter Course options for Add/Edit form by selected department
+    const formCourseOptions = useMemo(() => {
+        const deptId = form.departmentId;
+        const deptName = (deptOptions.find(o => o.id === deptId)?.name || '').trim().toLowerCase();
+        if (!deptId) return courseOptions;
+        return courseOptions.filter(o => {
+            const byId = (o.departmentId != null && o.departmentId === deptId);
+            const byName = ((o.departmentName || '').trim().toLowerCase() === deptName);
+            return byId || byName;
+        });
+    }, [form.departmentId, deptOptions, courseOptions]);
+
     const fetchDepartments = async () => {
         try {
             const resp = await fetch('/api/departments', { credentials: 'include' });
             if (!resp.ok) throw new Error('Failed to load departments');
             const data = await resp.json();
-            // Expecting array with department_id, department_name
-            const options = (Array.isArray(data) ? data : []).map(d => ({ id: d.department_id, name: d.department_name }));
-            setDeptOptions(options);
-            setDepartments(['All Department', ...options.map(o => o.name)]);
+            // Accept both shapes: {department_id, department_name} or {id, name}
+            const options = (Array.isArray(data) ? data : []).map((d, idx) => ({
+                id: d.department_id ?? d.id ?? (idx + 1),
+                name: d.department_name ?? d.name ?? d.code ?? ''
+            })).filter(o => o.name);
+            if (isMounted.current) setDeptOptions(options);
+            if (isMounted.current) setDepartments(['All Department', ...options.map(o => o.name)]);
         } catch(_) {
-            setDeptOptions([]);
-            setDepartments(['All Department']);
+            // Fallback to Settings stored departments
+            try {
+                const saved = JSON.parse(localStorage.getItem('settings_departments') || '[]');
+                const options = (Array.isArray(saved) ? saved : []).map((d, idx) => ({
+                    id: d.id ?? d.department_id ?? (idx + 1),
+                    name: d.name ?? d.department_name ?? ''
+                })).filter(o => o.name);
+                if (options.length) {
+                    if (isMounted.current) setDeptOptions(options);
+                    if (isMounted.current) setDepartments(['All Department', ...options.map(o => o.name)]);
+                } else {
+                    // Final default department seed
+                    const seed = [{ id: 1, name: 'Computer Studies Program' }];
+                    if (isMounted.current) setDeptOptions(seed);
+                    if (isMounted.current) setDepartments(['All Department', ...seed.map(o => o.name)]);
+                }
+            } catch(__) {
+                const seed = [{ id: 1, name: 'Computer Studies Program' }];
+                if (isMounted.current) setDeptOptions(seed);
+                if (isMounted.current) setDepartments(['All Department', ...seed.map(o => o.name)]);
+            }
         }
     };
 
@@ -406,12 +545,41 @@ export default function Students() {
             const resp = await fetch('/api/academic-years', { credentials: 'include' });
             if (!resp.ok) throw new Error('Failed to load academic years');
             const data = await resp.json();
-            const options = (Array.isArray(data) ? data : []).map(y => ({ id: y.academic_year_id, name: y.school_year }));
-            setYearOptions(options);
-            // Set default academic year if not set
-            setForm(prev => prev.academicYearId ? prev : { ...prev, academicYearId: (options[0]?.id ?? null) });
+            const parsed = (Array.isArray(data) ? data : []);
+            const options = parsed.map(y => ({
+                id: y.academic_year_id ?? y.id ?? null,
+                name: y.school_year ?? y.academic_year ?? y.label ?? y.name ?? ''
+            }));
+            if (options.length) {
+                if (isMounted.current) setYearOptions(options);
+                // Set default academic year if not set
+                if (isMounted.current) setForm(prev => prev.academicYearId ? prev : { ...prev, academicYearId: (options[0]?.id ?? null) });
+            } else {
+                // Reachable but empty -> fallback
+                throw new Error('No academic years in API');
+            }
         } catch(_) {
-            setYearOptions([]);
+            // Fallback to settings from localStorage so the UI still shows choices
+            try {
+                const savedAY = JSON.parse(localStorage.getItem('settings_academicYears') || '[]');
+                const options = (Array.isArray(savedAY) ? savedAY : []).map((a, idx) => ({
+                    id: a.id ?? idx + 1,
+                    name: a.label ?? a.name ?? ''
+                }));
+                if (options.length) {
+                    if (isMounted.current) setYearOptions(options);
+                    if (isMounted.current) setForm(prev => prev.academicYearId ? prev : { ...prev, academicYearId: (options[0]?.id ?? null) });
+                } else {
+                    // Final default AY seed
+                    const seed = [{ id: 1, name: '2025 - 2026' }];
+                    if (isMounted.current) setYearOptions(seed);
+                    if (isMounted.current) setForm(prev => prev.academicYearId ? prev : { ...prev, academicYearId: 1 });
+                }
+            } catch(__) {
+                const seed = [{ id: 1, name: '2025 - 2026' }];
+                if (isMounted.current) setYearOptions(seed);
+                if (isMounted.current) setForm(prev => prev.academicYearId ? prev : { ...prev, academicYearId: 1 });
+            }
         }
     };
 
@@ -545,7 +713,7 @@ export default function Students() {
                         if (!form.lastName.trim()) errs.lastName = 'Last name is required';
                         if (!form.email.trim()) errs.email = 'Email is required';
                         if (!form.departmentId) errs.departmentName = 'Department is required';
-                        if (!form.courseId) errs.courseName = 'Course is required';
+                        if (!form.courseId && !form.courseName) errs.courseName = 'Course is required';
                         if (!form.academicYearId) errs.academicYearId = 'Academic Year is required';
                         setAddErrors(errs);
                         if (Object.keys(errs).length) return;
@@ -565,7 +733,9 @@ export default function Students() {
                                 date_of_birth: form.dateOfBirth || null,
                                 address: form.address || null,
                                 department_id: form.departmentId,
-                                course_id: form.courseId,
+                                department_name: form.departmentName || undefined,
+                                course_id: form.courseId || undefined,
+                                course_name: form.courseName || undefined,
                                 academic_year_id: form.academicYearId,
                                 status: (form.status || 'Active').toLowerCase(),
                                 year_level: form.yearLevel || null
@@ -621,7 +791,20 @@ export default function Students() {
                                         const createdRaw = await resp.json();
                                         created = Array.isArray(createdRaw) ? createdRaw[0] : ((createdRaw && createdRaw.data) || createdRaw);
                                     } catch(_) { created = null; }
-                                    const norm = normalizeStudent(created) || null;
+                                    let norm = normalizeStudent(created) || null;
+                                    if (!norm) {
+                                        // Fallback: construct from the submitted payload when API returns no body
+                                        const fallback = { ...payload };
+                                        if (!fallback.student_id) fallback.student_id = Date.now();
+                                        fallback.first_name = payload.first_name;
+                                        fallback.middle_name = payload.middle_name;
+                                        fallback.last_name = payload.last_name;
+                                        fallback.email_address = payload.email_address;
+                                        fallback.department_name = payload.department_name || (deptOptions.find(d=>d.id===payload.department_id)?.name) || '';
+                                        fallback.course_name = payload.course_name || (courseOptions.find(c=>c.id===payload.course_id)?.name) || '';
+                                        fallback.status = payload.status || 'active';
+                                        norm = normalizeStudent(fallback);
+                                    }
                                     if (norm) {
                                         setStudents(prev => {
                                             const byId = new Map(prev.map(p => [
@@ -643,6 +826,9 @@ export default function Students() {
                                             map.set(key, norm);
                                             localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
                                         } catch(_) {}
+                                    } else {
+                                        // As a last resort, refresh from server
+                                        await fetchStudents();
                                     }
                                 } catch(_) {
                                     await fetchStudents();
@@ -650,6 +836,8 @@ export default function Students() {
                             }
                             setShowAddForm(false);
                             setEditingId(null);
+                            setSuccessTitle(editingId ? 'Student Updated' : 'New Student Added');
+                            setSuccessMessage(editingId ? 'Changes have been saved successfully.' : 'You will be directed to the list of students.');
                             setShowSuccess(true);
                             setTimeout(()=>setShowSuccess(false), 1400);
                             // reset
@@ -734,8 +922,9 @@ export default function Students() {
                                     value={form.departmentId ?? ''}
                                     onChange={(e)=>{
                                         const id = e.target.value ? parseInt(e.target.value, 10) : null;
-        const name = id ? (deptOptions.find(o=>o.id===id)?.name || '') : '';
-                                        setForm({ ...form, departmentId: id, departmentName: name });
+                                        const name = id ? (deptOptions.find(o=>o.id===id)?.name || '') : '';
+                                        // Reset course selection when department changes
+                                        setForm({ ...form, departmentId: id, departmentName: name, courseId: null, courseName: '' });
                                     }}
                                     style={{ width:'100%', padding:'10px', border:`1px solid ${addErrors.departmentName ? '#EF4444' : '#ccc'}`, background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }}>
                                     <option value=""></option>
@@ -746,16 +935,29 @@ export default function Students() {
                             <div>
                                 <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Course:</label>
                                 <select
-                                    value={form.courseId ?? ''}
+                                    value={String(form.courseId ?? form.courseName ?? '')}
                                     onChange={(e)=>{
-                                        const id = e.target.value ? parseInt(e.target.value, 10) : null;
-                                        const name = id ? (courseOptions.find(o=>o.id===id)?.name || '') : '';
+                                        const raw = e.target.value;
+                                        let found = null;
+                                        // Try match by id first
+                                        const asNum = Number(raw);
+                                        if (!Number.isNaN(asNum)) {
+                                            found = formCourseOptions.find(o => (o.id != null && String(o.id) === String(asNum)));
+                                        }
+                                        if (!found) {
+                                            found = formCourseOptions.find(o => String(o.name) === raw);
+                                        }
+                                        const id = found?.id ?? null;
+                                        const name = found?.name ?? (raw || '');
                                         setForm({ ...form, courseId: id, courseName: name });
                                     }}
                                     style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, color:'#1A1A1A', marginBottom:'20px' }}>
                                     <option value=""></option>
-                                    {courseOptions.map(o=> <option key={o.id} value={o.id}>{o.name}</option>)}
+                                    {formCourseOptions.map(o=> (
+                                        <option key={String(o.id ?? o.name)} value={String(o.id ?? o.name)}>{o.name}</option>
+                                    ))}
                                 </select>
+                                {addErrors.courseName && <span style={{color:'#EF4444', fontSize:12}}>Course is required</span>}
                             </div>
                             <div>
                                 <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Academic Year:</label>
@@ -1056,6 +1258,12 @@ export default function Students() {
     }
     return (
         <div style={{ padding: '24px' }}>
+            <SuccessNotification
+                show={showSuccess}
+                onClose={() => setShowSuccess(false)}
+                title={successTitle}
+                message={successMessage}
+            />
             {/* Header */}
             <div style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -1220,15 +1428,7 @@ export default function Students() {
                         style={{ background:'transparent', border:'none', color: currentPage===totalPages ? '#D1D5DB' : '#374151', cursor: currentPage===totalPages ? 'not-allowed' : 'pointer' }}>›</button>
                 </div>
             )}
-            {showSuccess && (
-                <div style={{position:'fixed', inset:0, display:'flex', alignItems:'center', justifyContent:'center', zIndex:60, background:'rgba(0,0,0,0.15)'}}>
-                    <div style={{background:'#fff', padding:'28px 40px', borderRadius:12, border:'1px solid #E5E7EB', boxShadow:'0 10px 30px rgba(0,0,0,0.2)', textAlign:'center'}}>
-                        <div style={{fontSize:42, color:'#22c55e', lineHeight:1}}>✓</div>
-                        <div style={{fontSize:20, fontWeight:600, marginTop:8, color:'#22c55e'}}>New Student Added</div>
-                        <div className="muted" style={{marginTop:4}}>You will be directed to the list of students.</div>
-                    </div>
-                </div>
-            )}
+            {/* Success notification handled by component above */}
         </div>
     );
 }

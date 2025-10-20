@@ -45,6 +45,17 @@ export default function Settings({ onNavigateToArchive }) {
     const CODE_NAME_MAP = {
         'BSIT': 'Bachelor Of Science In Information Technology',
     };
+    const DEFAULT_DEPARTMENTS = [
+        { code: 'THMP', name: 'TOURISM HOSPITALITY MANAGEMENT PROGRAM', head: '', archived: false },
+        { code: 'CSP',  name: 'COMPUTER STUDIES PROGRAM',              head: '', archived: false },
+        { code: 'AP',   name: 'ACCOUNTANCY PROGRAM',                   head: '', archived: false },
+        { code: 'ASP',  name: 'ARTS AND SCIENCES PROGRAM',             head: '', archived: false },
+        { code: 'TEP',  name: 'TEACHER EDUCATION PROGRAM',             head: '', archived: false },
+        { code: 'ETP',  name: 'ENGINEERING PROGRAM',                   head: '', archived: false },
+        { code: 'NP',   name: 'NURSING PROGRAM',                       head: '', archived: false },
+        { code: 'BAP',  name: 'BUSINESS ADMINISTRATION PROGRAM',       head: '', archived: false },
+        { code: 'CJEP', name: 'CRIMINAL JUSTICE EDUCATION PROGRAM',    head: '', archived: false },
+    ].map((d, idx) => ({ id: idx + 1, ...d }));
     const [activeTab, setActiveTab] = useState('course');
     const [search, setSearch] = useState('');
 
@@ -63,54 +74,270 @@ export default function Settings({ onNavigateToArchive }) {
     const [showAYModal, setShowAYModal] = useState(false);
     const [toastMsg, setToastMsg] = useState('');
 
+    // Ensure UI lists reflect the latest persisted values
+    const refreshFromStorage = () => {
+        try {
+            const sc = JSON.parse(localStorage.getItem('settings_courses') || 'null');
+            if (Array.isArray(sc)) setCourses(sc);
+        } catch(_) {}
+        try {
+            const sd = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+            if (Array.isArray(sd)) setDepartments(sd);
+        } catch(_) {}
+        try {
+            const sa = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
+            if (Array.isArray(sa)) setAcademicYears(sa);
+        } catch(_) {}
+    };
+
+    // Refetch from API and merge with current/local to keep UI authoritative
+    const refetchFromServer = async () => {
+        try {
+            const [depsRes, coursesRes, ayRes] = await Promise.allSettled([
+                fetch('/api/departments', { credentials: 'include' }),
+                fetch('/api/courses', { credentials: 'include' }),
+                fetch('/api/academic-years', { credentials: 'include' })
+            ]);
+
+            // Departments (update by name, do not add remote-only extras)
+            if (depsRes.status === 'fulfilled' && depsRes.value.ok) {
+                const list = await depsRes.value.json().catch(() => []);
+                const api = (Array.isArray(list) ? list : []).map(d => ({
+                    id: d.department_id ?? d.id ?? Date.now(),
+                    code: d.code || '',
+                    name: d.department_name ?? d.name ?? '',
+                    head: d.department_head ?? d.head ?? '',
+                    archived: !!d.archived_at
+                })).filter(x => x.name);
+                setDepartments(prev => {
+                    const byName = new Map((prev||[]).map(x => [x.name, x]));
+                    for (const d of api) {
+                        if (byName.has(d.name)) {
+                            const exist = byName.get(d.name);
+                            byName.set(d.name, {
+                                ...exist,
+                                id: exist.id ?? d.id,
+                                code: exist.code || d.code,
+                                head: exist.head || d.head,
+                                archived: exist.archived || d.archived
+                            });
+                        }
+                    }
+                    const merged = Array.from(byName.values());
+                    if (hydrated) {
+                        try { localStorage.setItem('settings_departments', JSON.stringify(merged)); } catch(_) {}
+                    }
+                    return merged;
+                });
+            }
+
+            // Courses (update by name, do not add remote-only extras)
+            if (coursesRes.status === 'fulfilled' && coursesRes.value.ok) {
+                const list = await coursesRes.value.json().catch(() => []);
+                const api = (Array.isArray(list) ? list : []).map(c => ({
+                    id: c.course_id ?? c.id ?? Date.now(),
+                    code: c.code || c.course_code || '',
+                    name: c.course_name ?? c.name ?? c.code ?? '',
+                    department: c.department_name ?? c.department ?? '',
+                    credits: c.credits ?? c.units ?? 3,
+                    archived: !!c.archived_at
+                })).filter(x => x.name);
+                setCourses(prev => {
+                    const byName = new Map((prev||[]).map(x => [x.name, x]));
+                    for (const c of api) {
+                        if (byName.has(c.name)) {
+                            const exist = byName.get(c.name);
+                            byName.set(c.name, {
+                                ...exist,
+                                id: exist.id ?? c.id,
+                                code: exist.code || c.code,
+                                department: exist.department || c.department,
+                                credits: exist.credits || c.credits,
+                                archived: exist.archived || c.archived
+                            });
+                        }
+                    }
+                    const merged = Array.from(byName.values());
+                    if (hydrated) {
+                        try { localStorage.setItem('settings_courses', JSON.stringify(merged)); } catch(_) {}
+                    }
+                    return merged;
+                });
+            }
+
+            // Academic Years (update by label, do not add remote-only extras)
+            if (ayRes.status === 'fulfilled' && ayRes.value.ok) {
+                const list = await ayRes.value.json().catch(() => []);
+                const api = (Array.isArray(list) ? list : []).map(a => ({
+                    id: a.academic_year_id ?? a.id ?? Date.now(),
+                    label: a.school_year ?? a.academic_year ?? a.label ?? a.name ?? '',
+                    start: a.start ?? '',
+                    end: a.end ?? '',
+                    status: a.status ?? 'Inactive',
+                    archived: !!a.archived_at
+                })).filter(x => x.label);
+                setAcademicYears(prev => {
+                    const byLabel = new Map((prev||[]).map(x => [x.label, x]));
+                    for (const a of api) {
+                        if (byLabel.has(a.label)) {
+                            const exist = byLabel.get(a.label);
+                            byLabel.set(a.label, {
+                                ...exist,
+                                id: exist.id ?? a.id,
+                                start: exist.start || a.start,
+                                end: exist.end || a.end,
+                                status: exist.status || a.status,
+                                archived: exist.archived || a.archived
+                            });
+                        }
+                    }
+                    const merged = Array.from(byLabel.values());
+                    if (hydrated) {
+                        try { localStorage.setItem('settings_academicYears', JSON.stringify(merged)); } catch(_) {}
+                    }
+                    return merged;
+                });
+            }
+
+            // Do not dispatch here with potentially stale closures; state/localStorage already updated above.
+        } catch(_) {}
+    };
+
     // Edit states
     const [editingCourse, setEditingCourse] = useState(null);
     const [editingDepartment, setEditingDepartment] = useState(null);
     const [editingAY, setEditingAY] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [hydrated, setHydrated] = useState(false);
 
     // Added states for showing the Archive view
     const [showArchive, setShowArchive] = useState(false);
     const [currentArchiveType, setCurrentArchiveType] = useState('department');
 
-    const filteredCourses = useMemo(() => courses.filter(c => !c.archived && (search === '' || c.name.toLowerCase().includes(search.toLowerCase()) || c.code.toLowerCase().includes(search.toLowerCase()))), [courses, search]);
-    const filteredDepartments = useMemo(() => departments.filter(d => !d.archived && (search === '' || d.name.toLowerCase().includes(search.toLowerCase()) || d.code.toLowerCase().includes(search.toLowerCase()))), [departments, search]);
-    const filteredAY = useMemo(() => academicYears.filter(a => !a.archived && (search === '' || a.label.toLowerCase().includes(search.toLowerCase()))), [academicYears, search]);
+    const filteredCourses = useMemo(() => (
+        courses.filter(c => !c.archived && (
+            search === '' ||
+            String(c.name || '').toLowerCase().includes(search.toLowerCase()) ||
+            String(c.code || '').toLowerCase().includes(search.toLowerCase())
+        ))
+    ), [courses, search]);
+    const filteredDepartments = useMemo(() => (
+        departments.filter(d => !d.archived && (
+            search === '' ||
+            String(d.name || '').toLowerCase().includes(search.toLowerCase()) ||
+            String(d.code || '').toLowerCase().includes(search.toLowerCase())
+        ))
+    ), [departments, search]);
+    const filteredAY = useMemo(() => (
+        academicYears.filter(a => !a.archived && (
+            search === '' ||
+            String(a.label || a.name || '').toLowerCase().includes(search.toLowerCase())
+        ))
+    ), [academicYears, search]);
 
     // Sync helpers: persist to localStorage and notify other modules (added academicYears)
     function syncAndNotify(nextCourses, nextDepartments, nextAcademicYears) {
         try {
+            // New keys
             localStorage.setItem('settings_courses', JSON.stringify(nextCourses));
             localStorage.setItem('settings_departments', JSON.stringify(nextDepartments));
             localStorage.setItem('settings_academicYears', JSON.stringify(nextAcademicYears));
+            // Legacy keys for compatibility with older modules/builds
+            localStorage.setItem('courses', JSON.stringify(nextCourses));
+            localStorage.setItem('departments', JSON.stringify(nextDepartments));
+            localStorage.setItem('academicYears', JSON.stringify(nextAcademicYears));
             window.dispatchEvent(new CustomEvent('settings-updated', { detail: { courses: nextCourses, departments: nextDepartments, academicYears: nextAcademicYears } }));
         } catch (_) {}
     }
 
-    // Load initial data from localStorage (added academicYears)
     useEffect(() => {
         try {
             const savedCourses = JSON.parse(localStorage.getItem('settings_courses') || 'null');
             const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
             const savedAcademicYears = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
+
+            // Courses: prefer settings_courses, else migrate from legacy 'courses'
             if (Array.isArray(savedCourses)) {
-                // One-time migration: replace legacy 'CS 101' seed with BSIT + full name
                 const migrated = savedCourses.map(c => {
                     if (c.code === 'CS 101') {
                         return { ...c, code: 'BSIT', name: CODE_NAME_MAP['BSIT'] };
                     }
-                    // normalize by mapping if name empty and code known
                     if ((!c.name || String(c.name).trim() === '') && CODE_NAME_MAP[c.code]) {
                         return { ...c, name: CODE_NAME_MAP[c.code] };
                     }
                     return c;
                 });
                 setCourses(migrated);
-                // persist migration
-                try { localStorage.setItem('settings_courses', JSON.stringify(migrated)); } catch (_) {}
+            } else {
+                try {
+                    const legacy = JSON.parse(localStorage.getItem('courses') || 'null');
+                    if (Array.isArray(legacy) && legacy.length) {
+                        const migratedLegacy = legacy.map((c, idx) => ({
+                            id: c.id ?? idx + 1,
+                            code: c.code || c.course_code || '',
+                            name: c.name || c.course_name || '',
+                            department: c.department || c.department_name || '',
+                            credits: c.credits ?? c.units ?? 3,
+                            archived: !!c.archived
+                        }));
+                        setCourses(migratedLegacy);
+                        try { localStorage.setItem('settings_courses', JSON.stringify(migratedLegacy)); } catch(_) {}
+                    }
+                } catch(_) {}
             }
-            if (Array.isArray(savedDepartments)) setDepartments(savedDepartments);
-            if (Array.isArray(savedAcademicYears)) setAcademicYears(savedAcademicYears);
+
+            // Departments: prefer settings_departments, else migrate from legacy 'departments'
+            if (Array.isArray(savedDepartments)) {
+                setDepartments(savedDepartments);
+            } else {
+                // If no saved departments, attempt legacy migration first; if still none, seed defaults
+                let seeded = false;
+                try {
+                    const legacy = JSON.parse(localStorage.getItem('departments') || 'null');
+                    if (Array.isArray(legacy) && legacy.length) {
+                        const migratedLegacy = legacy.map((d, idx) => ({
+                            id: d.id ?? d.department_id ?? idx + 1,
+                            code: d.code || '',
+                            name: d.name || d.department_name || '',
+                            head: d.head || d.department_head || '',
+                            archived: !!(d.archived || d.archived_at)
+                        }));
+                        setDepartments(migratedLegacy);
+                        try { localStorage.setItem('settings_departments', JSON.stringify(migratedLegacy)); } catch(_) {}
+                        seeded = true;
+                    }
+                } catch(_) {}
+                if (!seeded) {
+                    setDepartments(DEFAULT_DEPARTMENTS);
+                    try { localStorage.setItem('settings_departments', JSON.stringify(DEFAULT_DEPARTMENTS)); } catch(_) {}
+                    window.dispatchEvent(new CustomEvent('settings-updated', { detail: { departments: DEFAULT_DEPARTMENTS } }));
+                }
+            }
+
+            // Academic Years: prefer settings_academicYears, else migrate from legacy 'academicYears'
+            if (Array.isArray(savedAcademicYears)) {
+                setAcademicYears(savedAcademicYears);
+            } else {
+                try {
+                    const legacy = JSON.parse(localStorage.getItem('academicYears') || 'null');
+                    if (Array.isArray(legacy) && legacy.length) {
+                        const migratedLegacy = legacy.map((a, idx) => ({
+                            id: a.id ?? idx + 1,
+                            label: a.label || a.name || a.school_year || a.academic_year || '',
+                            start: a.start || '',
+                            end: a.end || '',
+                            status: a.status || 'Inactive',
+                            archived: !!a.archived
+                        }));
+                        setAcademicYears(migratedLegacy);
+                        try { localStorage.setItem('settings_academicYears', JSON.stringify(migratedLegacy)); } catch(_) {}
+                    }
+                } catch(_) {}
+            }
+
+            // Notify listeners with whatever we currently have in state
+            try { window.dispatchEvent(new CustomEvent('settings-updated', { detail: { courses, departments, academicYears } })); } catch (_) {}
+            setHydrated(true);
         } catch (_) {}
     }, []);
 
@@ -118,7 +345,7 @@ export default function Settings({ onNavigateToArchive }) {
     useEffect(() => {
         (async () => {
             try {
-                const res = await fetch('/api/departments', { headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') } });
+                const res = await fetch('/api/departments', { headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') }, credentials: 'include' });
                 if (!res.ok) return;
                 const data = await res.json();
                 const apiDepartments = (Array.isArray(data) ? data : []).map(d => ({
@@ -138,11 +365,69 @@ export default function Settings({ onNavigateToArchive }) {
                     // Persist ONLY departments to avoid clobbering courses loaded from localStorage
                     try {
                         localStorage.setItem('settings_departments', JSON.stringify(merged));
-                        window.dispatchEvent(new CustomEvent('settings-updated', { detail: { departments: merged } }));
+                        const detail = { departments: merged };
+                        window.dispatchEvent(new CustomEvent('settings-updated', { detail }));
                     } catch (_) {}
                     return merged;
                 });
             } catch (_) {}
+        })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Fetch canonical courses and academic years and sync
+    useEffect(() => {
+        (async () => {
+            // Courses
+            try {
+                const res = await fetch('/api/courses', { credentials: 'include' });
+                if (res.ok) {
+                    const data = await res.json();
+                    const apiCourses = (Array.isArray(data) ? data : []).map(c => ({
+                        id: c.course_id ?? c.id ?? Date.now(),
+                        code: c.code || c.course_code || '',
+                        name: c.course_name ?? c.name ?? c.code ?? '',
+                        department: c.department_name ?? c.department ?? '',
+                        credits: c.credits ?? c.units ?? 3,
+                        archived: !!c.archived_at
+                    }));
+                    setCourses(prev => {
+                        // merge by name
+                        const byName = new Map(prev.map(x => [x.name, x]));
+                        for (const c of apiCourses) {
+                            if (!byName.has(c.name)) byName.set(c.name, c);
+                        }
+                        const merged = Array.from(byName.values());
+                        syncAndNotify(merged, departments, academicYears);
+                        return merged;
+                    });
+                }
+            } catch(_) {}
+
+            // Academic Years
+            try {
+                const res = await fetch('/api/academic-years', { credentials: 'include' });
+                if (res.ok) {
+                    const data = await res.json();
+                    const apiAY = (Array.isArray(data) ? data : []).map(a => ({
+                        id: a.academic_year_id ?? a.id ?? Date.now(),
+                        label: a.school_year ?? a.academic_year ?? a.label ?? a.name ?? '',
+                        start: a.start ?? '',
+                        end: a.end ?? '',
+                        status: a.status ?? 'Inactive',
+                        archived: !!a.archived_at
+                    }));
+                    setAcademicYears(prev => {
+                        const byLabel = new Map(prev.map(x => [x.label, x]));
+                        for (const a of apiAY) {
+                            if (!byLabel.has(a.label)) byLabel.set(a.label, a);
+                        }
+                        const merged = Array.from(byLabel.values());
+                        syncAndNotify(courses, departments, merged);
+                        return merged;
+                    });
+                }
+            } catch(_) {}
         })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -170,7 +455,7 @@ export default function Settings({ onNavigateToArchive }) {
             nextDepartments = departments.map(i => i.id === id ? { ...i, archived: true } : i);
             setDepartments(nextDepartments);
             // Fire-and-forget API archive if id looks like a DB id
-            try { fetch(`/api/departments/${id}/archive`, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') } }); } catch(_) {}
+            try { fetch(`/api/departments/${id}/archive`, { method: 'POST', credentials: 'include', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') } }); } catch(_) {}
         } else if (type === 'ay') {
             nextAcademicYears = academicYears.map(i => i.id === id ? { ...i, archived: true } : i);
             setAcademicYears(nextAcademicYears);
@@ -180,10 +465,49 @@ export default function Settings({ onNavigateToArchive }) {
         setTimeout(() => setToastMsg(''), 1400);
     }
 
-    function addCourse(payload) {
-        const nextCourses = [...courses, { id: Date.now(), archived: false, ...payload }];
+    async function addCourse(payload) {
+        // Optimistic add
+        let created = { id: Date.now(), archived: false, ...payload };
+        try {
+            const res = await fetch('/api/courses', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    course_name: payload.name,
+                    course_code: payload.code,
+                    department_name: payload.department,
+                    credits: payload.credits ?? 3
+                })
+            });
+            if (res.ok) {
+                const d = await res.json().catch(() => null);
+                const record = (d && (d.course || d.record || d.data)) ? (d.course || d.record || d.data) : d;
+                if (record) {
+                    created = {
+                        id: record.course_id ?? record.id ?? created.id,
+                        code: record.code || record.course_code || payload.code,
+                        name: record.course_name || record.name || payload.name,
+                        department: record.department_name || record.department || payload.department,
+                        credits: record.credits ?? record.units ?? payload.credits ?? 3,
+                        archived: !!record.archived_at
+                    };
+                }
+            }
+        } catch (_) {}
+        const nextCourses = (()=>{
+            const by = new Map([...(courses||[]), created].map(x => [String((x.name||'').toLowerCase()), x]));
+            return Array.from(by.values());
+        })();
         setCourses(nextCourses);
         syncAndNotify(nextCourses, departments, academicYears);
+        refreshFromStorage();
+        refetchFromServer();
+        setSearch('');
         setShowCourseModal(false);
         setToastMsg('New course is added.');
         setTimeout(() => setToastMsg(''), 3000);
@@ -199,6 +523,7 @@ export default function Settings({ onNavigateToArchive }) {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 },
+                credentials: 'include',
                 body: JSON.stringify({
                     department_name: payload.name,
                     department_head: payload.head
@@ -209,18 +534,64 @@ export default function Settings({ onNavigateToArchive }) {
                 created = { id: d.department_id, code: payload.code || '', name: d.department_name, head: d.department_head || '', archived: false };
             }
         } catch (_) {}
-        const nextDepartments = [...departments, created];
+        const nextDepartments = (()=>{
+            const by = new Map([...(departments||[]), created].map(x => [String((x.name||'').toLowerCase()), x]));
+            return Array.from(by.values());
+        })();
         setDepartments(nextDepartments);
         syncAndNotify(courses, nextDepartments, academicYears);
+        refreshFromStorage();
+        refetchFromServer();
+        setSearch('');
         setShowDepartmentModal(false);
         setToastMsg('New department is added.');
         setTimeout(() => setToastMsg(''), 3000);
     }
 
-    function addAY(payload) {
-        const nextAcademicYears = [...academicYears, { id: Date.now(), archived: false, status: 'Inactive', ...payload }];
+    async function addAY(payload) {
+        let created = { id: Date.now(), archived: false, status: 'Inactive', ...payload };
+        try {
+            const res = await fetch('/api/academic-years', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    school_year: payload.label,
+                    academic_year: payload.label,
+                    start: payload.start,
+                    end: payload.end,
+                    status: payload.status || 'Inactive',
+                    semester: payload.semester || ''
+                })
+            });
+            if (res.ok) {
+                const d = await res.json().catch(() => null);
+                const record = (d && (d.academic_year || d.record || d.data)) ? (d.academic_year || d.record || d.data) : d;
+                if (record) {
+                    created = {
+                        id: record.academic_year_id ?? record.id ?? created.id,
+                        label: record.school_year ?? record.academic_year ?? record.label ?? created.label,
+                        start: record.start ?? created.start,
+                        end: record.end ?? created.end,
+                        status: record.status ?? created.status,
+                        archived: !!record.archived_at
+                    };
+                }
+            }
+        } catch (_) {}
+        const nextAcademicYears = (()=>{
+            const by = new Map([...(academicYears||[]), created].map(x => [String((x.label||x.name||'').toLowerCase()), x]));
+            return Array.from(by.values());
+        })();
         setAcademicYears(nextAcademicYears);
         syncAndNotify(courses, departments, nextAcademicYears);
+        refreshFromStorage();
+        refetchFromServer();
+        setSearch('');
         setShowAYModal(false);
         setToastMsg('New academic year is added.');
         setTimeout(() => setToastMsg(''), 3000);
@@ -241,18 +612,41 @@ export default function Settings({ onNavigateToArchive }) {
         setShowAYModal(true);
     }
 
-    function updateCourse(payload) {
+    async function updateCourse(payload) {
         setIsLoading(true);
-        setTimeout(() => {
-            const nextCourses = courses.map(c => c.id === editingCourse.id ? { ...c, ...payload } : c);
-            setCourses(nextCourses);
-            syncAndNotify(nextCourses, departments, academicYears);
-            setEditingCourse(null);
-            setShowCourseModal(false);
-            setIsLoading(false);
-            setToastMsg('Course is updated.');
-            setTimeout(() => setToastMsg(''), 3000);
-        }, 1000);
+        try {
+            if (editingCourse && editingCourse.id) {
+                await fetch(`/api/courses/${editingCourse.id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        course_name: payload.name,
+                        course_code: payload.code,
+                        department_name: payload.department,
+                        credits: payload.credits ?? 3
+                    })
+                });
+            }
+        } catch(_) {}
+        const dedup = courses.map(c => c.id === editingCourse.id ? { ...c, ...payload } : c);
+        const nextCourses = (()=>{
+            const by = new Map(dedup.map(x => [String((x.name||'').toLowerCase()), x]));
+            return Array.from(by.values());
+        })();
+        setCourses(nextCourses);
+        syncAndNotify(nextCourses, departments, academicYears);
+        refreshFromStorage();
+        refetchFromServer();
+        setEditingCourse(null);
+        setShowCourseModal(false);
+        setIsLoading(false);
+        setToastMsg('Course is updated.');
+        setTimeout(() => setToastMsg(''), 3000);
     }
 
     async function updateDepartment(payload) {
@@ -265,6 +659,7 @@ export default function Settings({ onNavigateToArchive }) {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
+                    credentials: 'include',
                     body: JSON.stringify({
                         department_name: payload.name,
                         department_head: payload.head
@@ -272,9 +667,15 @@ export default function Settings({ onNavigateToArchive }) {
                 });
             }
         } catch (_) {}
-        const nextDepartments = departments.map(d => d.id === editingDepartment.id ? { ...d, ...payload } : d);
+        const dedup = departments.map(d => d.id === editingDepartment.id ? { ...d, ...payload } : d);
+        const nextDepartments = (()=>{
+            const by = new Map(dedup.map(x => [String((x.name||'').toLowerCase()), x]));
+            return Array.from(by.values());
+        })();
         setDepartments(nextDepartments);
         syncAndNotify(courses, nextDepartments, academicYears);
+        refreshFromStorage();
+        refetchFromServer();
         setEditingDepartment(null);
         setShowDepartmentModal(false);
         setIsLoading(false);
@@ -282,18 +683,43 @@ export default function Settings({ onNavigateToArchive }) {
         setTimeout(() => setToastMsg(''), 3000);
     }
 
-    function updateAY(payload) {
+    async function updateAY(payload) {
         setIsLoading(true);
-        setTimeout(() => {
-            const nextAcademicYears = academicYears.map(a => a.id === editingAY.id ? { ...a, ...payload } : a);
-            setAcademicYears(nextAcademicYears);
-            syncAndNotify(courses, departments, nextAcademicYears);
-            setEditingAY(null);
-            setShowAYModal(false);
-            setIsLoading(false);
-            setToastMsg('Academic year is updated.');
-            setTimeout(() => setToastMsg(''), 3000);
-        }, 1000);
+        try {
+            if (editingAY && editingAY.id) {
+                await fetch(`/api/academic-years/${editingAY.id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        school_year: payload.label,
+                        academic_year: payload.label,
+                        start: payload.start,
+                        end: payload.end,
+                        status: payload.status ?? 'Inactive',
+                        semester: payload.semester || ''
+                    })
+                });
+            }
+        } catch(_) {}
+        const dedup = academicYears.map(a => a.id === editingAY.id ? { ...a, ...payload } : a);
+        const nextAcademicYears = (()=>{
+            const by = new Map(dedup.map(x => [String((x.label||x.name||'').toLowerCase()), x]));
+            return Array.from(by.values());
+        })();
+        setAcademicYears(nextAcademicYears);
+        syncAndNotify(courses, departments, nextAcademicYears);
+        refreshFromStorage();
+        refetchFromServer();
+        setEditingAY(null);
+        setShowAYModal(false);
+        setIsLoading(false);
+        setToastMsg('Academic year is updated.');
+        setTimeout(() => setToastMsg(''), 3000);
     }
 
     function closeModals() {
@@ -316,7 +742,7 @@ export default function Settings({ onNavigateToArchive }) {
         } else if (type === 'department') {
             nextDepartments = departments.map(i => i.id === id ? { ...i, archived: false } : i);
             setDepartments(nextDepartments);
-            try { fetch(`/api/departments/${id}/restore`, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') } }); } catch(_) {}
+            try { fetch(`/api/departments/${id}/restore`, { method: 'POST', credentials: 'include', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') } }); } catch(_) {}
         } else if (type === 'academic-year') { // Adjusted for academic-year type
             nextAcademicYears = academicYears.map(i => i.id === id ? { ...i, archived: false } : i);
             setAcademicYears(nextAcademicYears);

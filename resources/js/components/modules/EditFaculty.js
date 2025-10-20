@@ -233,7 +233,8 @@ export default function EditFaculty({ record, onBack, onSuccess }) {
               e('option', { value: '' }),
               e('option', { value: 'DEAN' }, 'DEAN'),
               e('option', { value: 'Chairperson' }, 'Chairperson'),
-              e('option', { value: 'Instructor' }, 'Instructor')
+              e('option', { value: 'Instructor' }, 'Instructor'),
+              e('option', { value: 'Part Time' }, 'Part Time')
             )
           ),
           // Status

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 export default function EditStudent({ record, onBack, onSuccess }) {
   const [formData, setFormData] = useState({
@@ -12,15 +12,33 @@ export default function EditStudent({ record, onBack, onSuccess }) {
     phoneNumber: record?.phone_number || '',
     dateOfBirth: record?.date_of_birth || '',
     address: record?.address || '',
+    departmentId: null,
     departmentName: record?.department_name || '',
+    courseId: null,
     courseName: record?.course_name || '',
+    academicYearId: null,
     status: record?.status ? (String(record.status).charAt(0).toUpperCase() + String(record.status).slice(1)) : '',
     yearLevel: record?.year_level || ''
   });
-  const [departments, setDepartments] = useState([]);
-  const [courses, setCourses] = useState([]);
+  const [deptOptions, setDeptOptions] = useState([]); // [{id,name}]
+  const [courseOptions, setCourseOptions] = useState([]); // [{id,name,departmentId,departmentName}]
+  const [yearOptions, setYearOptions] = useState([]); // [{id,name}]
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+
+  // Filter course options by selected department (ID or Name)
+  const filteredCourseOptions = useMemo(() => {
+    const depId = formData.departmentId;
+    const depName = (formData.departmentName || '').trim().toLowerCase();
+    if (!depId && !depName) return courseOptions;
+    const depNameById = (depOptions.find(d => d.id === depId)?.name || '').trim().toLowerCase();
+    const targetName = (depId ? depNameById : depName);
+    return courseOptions.filter(o => {
+      const byId = (o.departmentId != null && depId != null && o.departmentId === depId);
+      const byName = ((o.departmentName || '').trim().toLowerCase() === targetName);
+      return byId || byName;
+    });
+  }, [formData.departmentId, formData.departmentName, courseOptions, depOptions]);
 
   const pickDepartmentNames = (list) => {
     const map = new Map();
@@ -47,32 +65,101 @@ export default function EditStudent({ record, onBack, onSuccess }) {
     return Array.from(map.values());
   };
 
+  // Load option lists: Departments, Courses, Academic Years
   useEffect(() => {
-    try {
-      const savedDeps = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-      if (Array.isArray(savedDeps)) setDepartments(pickDepartmentNames(savedDeps));
-    } catch(_) {}
-    try {
-      const savedCourses = JSON.parse(localStorage.getItem('settings_courses') || 'null');
-      if (Array.isArray(savedCourses)) setCourses(pickCourseNames(savedCourses));
-    } catch(_) {}
+    // Departments
+    (async () => {
+      try {
+        const resp = await fetch('/api/departments', { credentials: 'include' });
+        if (!resp.ok) throw new Error('dep');
+        const data = await resp.json();
+        const options = (Array.isArray(data) ? data : []).map((d, idx) => ({ id: d.department_id ?? d.id ?? (idx+1), name: d.department_name ?? d.name ?? '' })).filter(o => o.name);
+        if (options.length) return setDeptOptions(options);
+        throw new Error('empty');
+      } catch(_) {
+        try {
+          const saved = JSON.parse(localStorage.getItem('settings_departments') || '[]');
+          const options = (Array.isArray(saved) ? saved : []).map((d, idx) => ({ id: d.id ?? d.department_id ?? (idx+1), name: d.name ?? d.department_name ?? '' })).filter(o => o.name);
+          if (options.length) setDeptOptions(options);
+          else setDeptOptions([{ id: 1, name: 'Computer Studies Program' }]);
+        } catch(__) { setDeptOptions([{ id: 1, name: 'Computer Studies Program' }]); }
+      }
+    })();
+
+    // Courses
+    (async () => {
+      try {
+        const resp = await fetch('/api/courses', { credentials: 'include' });
+        if (!resp.ok) throw new Error('course');
+        const data = await resp.json();
+        const options = (Array.isArray(data) ? data : []).map((c, idx) => ({
+          id: c.course_id ?? c.id ?? (idx+1),
+          name: c.course_name ?? c.name ?? c.code ?? '',
+          departmentId: c.department_id ?? c.departmentId ?? null,
+          departmentName: c.department_name ?? c.department ?? ''
+        })).filter(o => o.name);
+        if (options.length) return setCourseOptions(options);
+        throw new Error('empty');
+      } catch(_) {
+        try {
+          const saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+          const options = (Array.isArray(saved) ? saved : []).map((c, idx) => ({ id: c.id ?? null, name: c.name ?? c.course_name ?? c.code ?? '', departmentId: c.department_id ?? null, departmentName: c.department ?? c.department_name ?? ''})).filter(o => o.name);
+          if (options.length) setCourseOptions(options);
+          else setCourseOptions([{ id: null, name: 'Bachelor Of Science In Information Technology', departmentName: 'Computer Studies Program' }]);
+        } catch(__) { setCourseOptions([{ id: null, name: 'Bachelor Of Science In Information Technology', departmentName: 'Computer Studies Program' }]); }
+      }
+    })();
+
+    // Academic Years
+    (async () => {
+      try {
+        const resp = await fetch('/api/academic-years', { credentials: 'include' });
+        if (!resp.ok) throw new Error('ay');
+        const data = await resp.json();
+        const options = (Array.isArray(data) ? data : []).map((y, idx) => ({ id: y.academic_year_id ?? y.id ?? (idx+1), name: y.school_year ?? y.academic_year ?? y.label ?? y.name ?? '' })).filter(o => o.name);
+        if (options.length) return setYearOptions(options);
+        throw new Error('empty');
+      } catch(_) {
+        try {
+          const saved = JSON.parse(localStorage.getItem('settings_academicYears') || '[]');
+          const options = (Array.isArray(saved) ? saved : []).map((a, idx) => ({ id: a.id ?? (idx+1), name: a.label ?? a.name ?? '' })).filter(o => o.name);
+          if (options.length) setYearOptions(options);
+          else setYearOptions([{ id: 1, name: '2025 - 2026' }]);
+        } catch(__) { setYearOptions([{ id: 1, name: '2025 - 2026' }]); }
+      }
+    })();
   }, []);
 
-  // Attempt to fetch full record to normalize date fields
+  // Attempt to fetch full record to normalize date fields and map to IDs
   useEffect(() => {
     const id = record?.student_id;
     if (!id) return;
+    let cancelled = false;
     (async () => {
       try {
         const res = await fetch(`/api/students/${id}`, {
-          headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') }
+          headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') },
+          credentials: 'include'
         });
-        if (!res.ok) return; // fallback to provided record
+        if (!res.ok || cancelled) return;
         const s = await res.json();
+        if (cancelled) return;
         const dob = s.date_of_birth ? new Date(s.date_of_birth) : null;
         const yyyy = dob ? String(dob.getFullYear()) : '';
         const mm = dob ? String(dob.getMonth() + 1).padStart(2, '0') : '';
         const dd = dob ? String(dob.getDate()).padStart(2, '0') : '';
+
+        // Map department/course/year names to IDs when options are ready
+        const mapToIds = (prev) => {
+          const depName = (s.department_name ?? prev.departmentName ?? '').toString();
+          const crsName = (s.course_name ?? prev.courseName ?? '').toString();
+          const ayName = (s.school_year ?? s.academic_year ?? s.academic_year_name ?? '').toString();
+          const depId = deptOptions.find(d => d.name === depName)?.id ?? prev.departmentId;
+          const crsId = courseOptions.find(c => c.name === crsName)?.id ?? prev.courseId;
+          const ayId = yearOptions.find(y => y.name === ayName)?.id ?? prev.academicYearId;
+          return { depId, crsId, ayId };
+        };
+        const ids = mapToIds(formData);
         setFormData(prev => ({
           ...prev,
           studentId: s.student_id != null ? String(s.student_id) : prev.studentId,
@@ -85,14 +172,18 @@ export default function EditStudent({ record, onBack, onSuccess }) {
           phoneNumber: s.phone_number ?? prev.phoneNumber,
           dateOfBirth: dob ? `${yyyy}-${mm}-${dd}` : prev.dateOfBirth,
           address: s.address ?? prev.address,
+          departmentId: ids.depId ?? prev.departmentId,
           departmentName: s.department_name ?? prev.departmentName,
+          courseId: ids.crsId ?? prev.courseId,
           courseName: s.course_name ?? prev.courseName,
+          academicYearId: ids.ayId ?? prev.academicYearId,
           status: s.status ? (String(s.status).charAt(0).toUpperCase() + String(s.status).slice(1)) : prev.status,
           yearLevel: s.year_level ?? prev.yearLevel
         }));
       } catch (_) {}
     })();
-  }, [record?.student_id]);
+    return () => { cancelled = true; };
+  }, [record?.student_id, deptOptions, courseOptions, yearOptions]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -106,7 +197,7 @@ export default function EditStudent({ record, onBack, onSuccess }) {
     if (!formData.lastName.trim()) newErrors.lastName = 'Last Name is required';
     if (!formData.email.trim()) newErrors.email = 'Email is required';
     else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Email is invalid';
-    if (!formData.departmentName) newErrors.departmentName = 'Department is required';
+    if (!formData.departmentId && !formData.departmentName) newErrors.departmentName = 'Department is required';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -117,27 +208,39 @@ export default function EditStudent({ record, onBack, onSuccess }) {
     if (!record?.student_id) return;
     setLoading(true);
     try {
-      const status = formData.status ? String(formData.status).toLowerCase() : null;
+      const status = formData.status ? String(formData.status).toLowerCase() : undefined;
       const dob = formData.dateOfBirth ? new Date(formData.dateOfBirth) : null;
       const yyyy = dob ? String(dob.getFullYear()) : '';
       const mm = dob ? String(dob.getMonth() + 1).padStart(2, '0') : '';
       const dd = dob ? String(dob.getDate()).padStart(2, '0') : '';
 
+      // Resolve IDs from names when the id is missing
+      const resolvedDepartmentId = (formData.departmentId != null)
+        ? formData.departmentId
+        : (deptOptions.find(d => (d.name || '').trim() === (formData.departmentName || '').trim())?.id);
+      const resolvedCourseId = (formData.courseId != null)
+        ? formData.courseId
+        : (courseOptions.find(c => (c.name || '').trim() === (formData.courseName || '').trim())?.id);
+      const resolvedAYId = (formData.academicYearId != null)
+        ? formData.academicYearId
+        : (yearOptions.find(y => (y.name || '').trim() === (formData.academicYearName || '').trim())?.id);
+
+      // Only include fields the backend accepts (matches Student::$fillable)
       const payload = {
-        ...(formData.studentId ? { student_id: isNaN(Number(formData.studentId)) ? formData.studentId : Number(formData.studentId) } : {}),
         first_name: formData.firstName,
-        middle_name: formData.middleName,
+        middle_name: formData.middleName || null,
         last_name: formData.lastName,
         suffix: formData.suffix || null,
         sex: formData.sex || null,
         email_address: formData.email,
         phone_number: formData.phoneNumber || null,
         date_of_birth: dob ? `${yyyy}-${mm}-${dd}` : null,
-        address: formData.address,
-        department_name: formData.departmentName || null,
-        course_name: formData.courseName || null,
-        status,
-        year_level: formData.yearLevel || null
+        address: formData.address || null,
+        ...(resolvedDepartmentId != null ? { department_id: resolvedDepartmentId } : {}),
+        ...(resolvedCourseId != null ? { course_id: resolvedCourseId } : {}),
+        ...(resolvedAYId != null ? { academic_year_id: resolvedAYId } : {}),
+        ...(status ? { status } : {}),
+        ...(formData.yearLevel ? { year_level: formData.yearLevel } : {})
       };
 
       const response = await fetch(`/api/students/${record.student_id}`, {
@@ -147,14 +250,24 @@ export default function EditStudent({ record, onBack, onSuccess }) {
           'Accept': 'application/json',
           'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
         },
-        credentials: 'same-origin',
+        credentials: 'include',
         body: JSON.stringify(payload)
       });
       if (!response.ok) {
+        let message = 'Failed to update student';
         try {
           const err = await response.json();
-          if (err && err.message) throw new Error(err.message);
-        } catch(_) {}
+          if (err && err.errors) {
+            const firstKey = Object.keys(err.errors)[0];
+            const firstMsg = err.errors[firstKey][0];
+            message = firstMsg || message;
+          } else if (err && err.message) {
+            message = err.message;
+          }
+        } catch (_) {
+          try { message = await response.text(); } catch(__) {}
+        }
+        throw new Error(message);
       }
       if (onSuccess) onSuccess();
     } catch (err) {
@@ -174,7 +287,7 @@ export default function EditStudent({ record, onBack, onSuccess }) {
       {/* Form */}
       <form onSubmit={handleSubmit} style={{ maxWidth: '1100px', margin: '0 auto' }} autoComplete="off">
         <div className="form-container" style={{ background: '#fff', borderRadius: '12px', padding: '36px 48px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-          {/* Row 1: Student ID, Department, Course, Status */}
+          {/* Row 1: Student ID, Department, Course, Academic Year */}
           <div className="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '48px', marginBottom: '24px' }}>
             <div>
               <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Student ID:</label>
@@ -183,28 +296,53 @@ export default function EditStudent({ record, onBack, onSuccess }) {
             </div>
             <div>
               <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Department:</label>
-              <select name="departmentName" value={formData.departmentName} onChange={handleInputChange}
+              <select
+                name="departmentId"
+                value={formData.departmentId ?? ''}
+                onChange={(e)=>{
+                  const id = e.target.value ? parseInt(e.target.value,10) : null;
+                  const name = id ? (deptOptions.find(o=>o.id===id)?.name || '') : '';
+                  setFormData(prev => ({ ...prev, departmentId: id, departmentName: name, courseId: null, courseName: '' }));
+                }}
                 style={{ width: '100%', padding: '10px', border: `1px solid ${errors.departmentName ? '#EF4444' : '#ccc'}`, borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }}>
                 <option value="" />
-                {departments.map(d => (<option key={d} value={d}>{d}</option>))}
+                {deptOptions.map(d => (<option key={d.id} value={d.id}>{d.name}</option>))}
               </select>
               {errors.departmentName ? <span style={{ color: '#EF4444', fontSize: '12px' }}>{errors.departmentName}</span> : null}
             </div>
             <div>
               <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Course:</label>
-              <select name="courseName" value={formData.courseName} onChange={handleInputChange}
+              <select
+                name="courseId"
+                value={String(formData.courseId ?? formData.courseName ?? '')}
+                onChange={(e)=>{
+                  const raw = e.target.value;
+                  let found = null;
+                  const asNum = Number(raw);
+                  if (!Number.isNaN(asNum)) found = filteredCourseOptions.find(o => (o.id != null && String(o.id) === String(asNum)));
+                  if (!found) found = filteredCourseOptions.find(o => String(o.name) === raw);
+                  const id = found?.id ?? null;
+                  const name = found?.name ?? (raw || '');
+                  setFormData(prev => ({ ...prev, courseId: id, courseName: name }));
+                }}
                 style={{ width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }}>
                 <option value="" />
-                {courses.map(c => (<option key={c} value={c}>{c}</option>))}
+                {filteredCourseOptions.map(c => (<option key={String(c.id ?? c.name)} value={String(c.id ?? c.name)}>{c.name}</option>))}
               </select>
             </div>
             <div>
-              <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Status:</label>
-              <select name="status" value={formData.status} onChange={handleInputChange}
-                style={{ width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }}>
+              <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Academic Year:</label>
+              <select
+                name="academicYearId"
+                value={formData.academicYearId ?? ''}
+                onChange={(e)=>{
+                  const id = e.target.value ? parseInt(e.target.value,10) : null;
+                  setFormData(prev => ({ ...prev, academicYearId: id }));
+                }}
+                style={{ width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }}
+              >
                 <option value="" />
-                <option value="Active">Active</option>
-                <option value="Archived">Archived</option>
+                {yearOptions.map(y => (<option key={y.id} value={y.id}>{y.name}</option>))}
               </select>
             </div>
           </div>
@@ -235,36 +373,7 @@ export default function EditStudent({ record, onBack, onSuccess }) {
             </div>
           </div>
 
-          {/* Row 3 */}
-          <div className="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '48px', marginBottom: '24px' }}>
-            <div>
-              <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Sex:</label>
-              <select name="sex" value={formData.sex} onChange={handleInputChange}
-                style={{ width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }}>
-                <option value="" />
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select>
-            </div>
-            <div>
-              <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Email Address:</label>
-              <input type="email" name="email" value={formData.email} onChange={handleInputChange}
-                style={{ width: '100%', padding: '10px', border: `1px solid ${errors.email ? '#EF4444' : '#ccc'}`, borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }} />
-              {errors.email ? <span style={{ color: '#EF4444', fontSize: '12px' }}>{errors.email}</span> : null}
-            </div>
-            <div>
-              <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Phone Number:</label>
-              <input name="phoneNumber" value={formData.phoneNumber} onChange={handleInputChange}
-                style={{ width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }} />
-            </div>
-            <div>
-              <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Date of Birth:</label>
-              <input type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleInputChange}
-                style={{ width: '100%', padding: '10px', border: '1px solid #ccc', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }} />
-            </div>
-          </div>
-
-          {/* Row 4 */}
+          {/* Row 4: Address */}
           <div>
             <label style={{ fontWeight: 500, color: '#3b3561', display: 'block', marginBottom: '6px' }}>Address:</label>
             <input name="address" value={formData.address} onChange={handleInputChange}

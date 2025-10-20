@@ -6,6 +6,7 @@ import Students from './modules/Students';
 import Reporting from './modules/Reporting';
 import Settings from './modules/Settings';
 import Archive from './modules/Archive';
+import Profile from './modules/Profile';
 
 export default function Dashboard() {
     // Function to get active module from URL
@@ -16,6 +17,7 @@ export default function Dashboard() {
         if (path.startsWith('/reporting')) return 'reporting';
         if (path.startsWith('/settings')) return 'settings';
         if (path.startsWith('/archive')) return 'archive';
+        if (path.startsWith('/profile')) return 'profile';
         if (path === '/dashboard' || path === '/') return 'home';
         return 'home';
     };
@@ -80,6 +82,56 @@ export default function Dashboard() {
         }
     };
 
+    // Totals
+    const [totals, setTotals] = useState({ students: '—', faculty: '—', courses: '—', departments: '—' });
+    useEffect(() => {
+        (async () => {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const safeFetch = async (url) => {
+                try {
+                    const res = await fetch(url, { credentials: 'include', headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
+                    if (!res.ok) throw new Error('bad');
+                    const data = await res.json().catch(() => []);
+                    if (Array.isArray(data)) return data.length;
+                    if (Array.isArray(data?.data)) return data.data.length;
+                    if (Array.isArray(data?.items)) return data.items.length;
+                    if (Array.isArray(data?.records)) return data.records.length;
+                    if (Array.isArray(data?.students)) return data.students.length;
+                    if (Array.isArray(data?.faculty)) return data.faculty.length;
+                    if (Array.isArray(data?.courses)) return data.courses.length;
+                    if (Array.isArray(data?.departments)) return data.departments.length;
+                    if (typeof data?.meta?.total === 'number') return data.meta.total;
+                    if (typeof data?.total === 'number') return data.total;
+                    if (typeof data?.count === 'number') return data.count;
+                    return 0;
+                } catch(_) { return null; }
+            };
+            const tryMany = async (urls) => {
+                for (const u of urls) {
+                    const n = await safeFetch(u);
+                    if (n != null) return n;
+                }
+                return null;
+            };
+            const [sN, fN, cN, dN] = await Promise.all([
+                tryMany(['/api/students','/students','/api/student']),
+                tryMany(['/api/faculty','/faculty','/api/teachers','/api/instructors']),
+                tryMany(['/api/courses','/courses','/api/course']),
+                tryMany(['/api/departments','/departments','/api/department'])
+            ]);
+            // Fallbacks from localStorage if API not available
+            const fromLS = (key) => {
+                try { const raw = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(raw) ? raw.length : 0; } catch { return 0; }
+            };
+            setTotals({
+                students: (sN ?? fromLS('students_local')),
+                faculty: (fN ?? 0),
+                courses: (cN ?? fromLS('settings_courses')),
+                departments: (dN ?? fromLS('settings_departments'))
+            });
+        })();
+    }, []);
+
     const renderModule = () => {
         if (showArchive || active === 'archive') {
             return (
@@ -100,14 +152,15 @@ export default function Dashboard() {
             case 'students': return <Students/>;
             case 'reporting': return <Reporting/>;
             case 'settings': return <Settings onNavigateToArchive={handleNavigateToArchive} />;
-            default: return <DashboardHome totals={{}}/>;
+            case 'profile': return <Profile/>;
+            default: return <DashboardHome totals={totals}/>;
         }
     };
 
     return (
-        <div className="layout">
+        <div className="layout" style={{ background: '#FFFFFF' }}>
             {!showArchive && active !== 'archive' && <Navigation active={active} onChange={setActive} />}
-            <main className="content">{renderModule()}</main>
+            <main className="content" style={{ background: '#FFFFFF', minHeight: '100vh', borderLeft: 'none' }}>{renderModule()}</main>
         </div>
     );
 }

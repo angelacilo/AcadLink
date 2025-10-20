@@ -12,11 +12,13 @@ const normalizeStudent = (s) => {
     const course = s.course_name ?? s.courseName ?? s.course ?? (s.course && s.course.name) ?? '';
     const status = String(s.status ?? 'active').toLowerCase();
     const year = s.year_level ?? s.yearLevel ?? s.year ?? '';
+    const ay = s.academic_year ?? s.school_year ?? s.academic_year_name ?? s.academicYear ?? '';
     return {
         student_id: id,
         name: `${first} ${middle || ''} ${last}`.trim(),
         course_name: course,
         year_level: year,
+        academic_year: String(ay || ''),
         status
     };
 };
@@ -35,11 +37,13 @@ export default function Reporting() {
     const [activeTab, setActiveTab] = useState('students');
     const [course, setCourse] = useState('All Course');
     const [department, setDepartment] = useState('All Departments');
+    const [academicYear, setAcademicYear] = useState('All Academic Year');
 
     const [students, setStudents] = useState([]);
     const [faculty, setFaculty] = useState([]);
     const [courses, setCourses] = useState(['All Course']);
     const [departments, setDepartments] = useState(['All Departments']);
+    const [academicYears, setAcademicYears] = useState(['All Academic Year']);
 
     const pickCourseNames = (list) => {
         const map = new Map();
@@ -74,7 +78,7 @@ export default function Reporting() {
         // Students (API + localStorage fallback merged like Students.js)
         (async () => {
             try {
-                const res = await fetch('/api/students', { headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
+                const res = await fetch('/api/students', { headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) }, credentials: 'include' });
                 let apiList = [];
                 if (res.ok) {
                     let raw = null;
@@ -124,11 +128,34 @@ export default function Reporting() {
             } catch(_) {}
         })();
 
+        // Academic Years: API first, then Settings, then seed
+        (async () => {
+            try {
+                const res = await fetch('/api/academic-years', { credentials: 'include' });
+                if (!res.ok) throw new Error('Failed');
+                const list = await res.json().catch(() => []);
+                const names = (Array.isArray(list) ? list : []).map(a => a.school_year ?? a.academic_year ?? a.label ?? a.name).filter(Boolean);
+                if (names.length) return setAcademicYears(['All Academic Year', ...names]);
+                throw new Error('Empty');
+            } catch(_) {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
+                    const names = (Array.isArray(saved) ? saved : []).map(a => a.label ?? a.name).filter(Boolean);
+                    if (names.length) return setAcademicYears(['All Academic Year', ...names]);
+                } catch(__) {}
+                setAcademicYears(['All Academic Year', '2025 - 2026']);
+            }
+        })();
+
         // Keep in sync with Settings page updates
         const settingsHandler = (e) => {
             const detail = e.detail || {};
             if (Array.isArray(detail.courses)) setCourses(pickCourseNames(detail.courses));
             if (Array.isArray(detail.departments)) setDepartments(pickDepartmentNames(detail.departments));
+            if (Array.isArray(detail.academicYears)) {
+                const names = detail.academicYears.map(a => a.label ?? a.name).filter(Boolean);
+                if (names.length) setAcademicYears(['All Academic Year', ...names]);
+            }
         };
         window.addEventListener('settings-updated', settingsHandler);
         const onStorage = (ev) => {
@@ -152,6 +179,13 @@ export default function Reporting() {
                 const sd = JSON.parse(localStorage.getItem('settings_departments') || 'null');
                 if (Array.isArray(sd)) setDepartments(pickDepartmentNames(sd));
             } catch(_) {}
+            try {
+                const sa = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
+                if (Array.isArray(sa)) {
+                    const names = sa.map(a => a.label ?? a.name).filter(Boolean);
+                    if (names.length) setAcademicYears(['All Academic Year', ...names]);
+                }
+            } catch(_) {}
         };
         window.addEventListener('storage', onStorage);
         window.addEventListener('focus', onFocus);
@@ -165,10 +199,12 @@ export default function Reporting() {
     // Filters
     const filteredStudents = useMemo(() => {
         const ck = course.toLowerCase().trim();
+        const ayk = academicYear.toLowerCase().trim();
         return students
             .filter(r => String(r.status || '').toLowerCase() === 'active')
-            .filter(r => course === 'All Course' || (r.course_name || '').toLowerCase().trim() === ck);
-    }, [students, course]);
+            .filter(r => course === 'All Course' || (r.course_name || '').toLowerCase().trim() === ck)
+            .filter(r => academicYear === 'All Academic Year' || (String(r.academic_year || '').toLowerCase().trim() === ayk));
+    }, [students, course, academicYear]);
 
     const filteredFaculty = useMemo(() => {
         const dk = department.toLowerCase().trim();
@@ -278,15 +314,26 @@ export default function Reporting() {
                     <span style={{fontWeight:700,color:'#6b5ca5'}}>⚙</span>
                 </div>
                 {activeTab==='students' && (
-                    <div className="card" style={{padding:0}}>
-                        <select
-                            value={course}
-                            onChange={(e)=>setCourse(e.target.value)}
-                            style={{border:0,outline:0,background:'transparent',padding:'.7rem 1rem'}}
-                        >
-                            {courses.map(d => <option key={d} value={d}>{d}</option>)}
-                        </select>
-                    </div>
+                    <>
+                        <div className="card" style={{padding:0}}>
+                            <select
+                                value={course}
+                                onChange={(e)=>setCourse(e.target.value)}
+                                style={{border:0,outline:0,background:'transparent',padding:'.7rem 1rem'}}
+                            >
+                                {courses.map(d => <option key={d} value={d}>{d}</option>)}
+                            </select>
+                        </div>
+                        <div className="card" style={{padding:0}}>
+                            <select
+                                value={academicYear}
+                                onChange={(e)=>setAcademicYear(e.target.value)}
+                                style={{border:0,outline:0,background:'transparent',padding:'.7rem 1rem'}}
+                            >
+                                {academicYears.map(y => <option key={y} value={y}>{y}</option>)}
+                            </select>
+                        </div>
+                    </>
                 )}
                 {activeTab==='faculty' && (
                     <div className="card" style={{padding:0}}>

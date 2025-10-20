@@ -95,7 +95,7 @@ export default function SuccessNotification({ show, onClose, title, message, aut
                 </p>
             </div>
 
-            <style jsx>{`
+            <style>{`
                 @keyframes fadeIn {
                     from { opacity: 0; }
                     to { opacity: 1; }

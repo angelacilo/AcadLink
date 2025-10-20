@@ -31,6 +31,12 @@ class AdminAuthController extends Controller
 
         if ($attempt) {
             $request->session()->regenerate();
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'redirect' => url('/dashboard'),
+                ]);
+            }
             return redirect()->intended('/dashboard');
         }
 
