@@ -31175,59 +31175,71 @@ function Dashboard() {
     };
   }, []);
 
-  // Sample data for archive functionality
-  var _useState5 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([{
-      id: 1,
-      code: 'CS 101',
-      name: 'Introduction to Computer Science',
-      department: 'Computer Studies Program',
-      credits: 3,
-      archived: false
-    }, {
-      id: 2,
-      code: 'CS 102',
-      name: 'Data Structures',
-      department: 'Computer Studies Program',
-      credits: 3,
-      archived: true
-    }]),
+  // Settings-powered lists for Archive
+  var _useState5 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
     _useState6 = _slicedToArray(_useState5, 2),
     courses = _useState6[0],
     setCourses = _useState6[1];
-  var _useState7 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([{
-      id: 1,
-      code: 'CSP',
-      name: 'Computer Studies Program',
-      head: 'Mr. Lamberto S. Boligor',
-      archived: false
-    }, {
-      id: 2,
-      code: 'ENG',
-      name: 'English Department',
-      head: 'Ms. Jane Smith',
-      archived: true
-    }]),
+  var _useState7 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
     _useState8 = _slicedToArray(_useState7, 2),
     departments = _useState8[0],
     setDepartments = _useState8[1];
-  var _useState9 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([{
-      id: 1,
-      label: '2025 - 2026',
-      start: '8/15/2025',
-      end: '6/15/2026',
-      status: 'Inactive',
-      archived: false
-    }, {
-      id: 2,
-      label: '2024 - 2025',
-      start: '8/15/2024',
-      end: '6/15/2025',
-      status: 'Inactive',
-      archived: true
-    }]),
+  var _useState9 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
     _useState0 = _slicedToArray(_useState9, 2),
     academicYears = _useState0[0],
     setAcademicYears = _useState0[1];
+
+  // Load from localStorage and listen for Settings updates
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
+    var load = function load() {
+      try {
+        var v = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+        if (Array.isArray(v)) setCourses(v);
+      } catch (_) {}
+      try {
+        var _v = JSON.parse(localStorage.getItem('settings_departments') || '[]');
+        if (Array.isArray(_v)) setDepartments(_v);
+      } catch (_) {}
+      try {
+        var _v2 = JSON.parse(localStorage.getItem('settings_academicYears') || '[]');
+        if (Array.isArray(_v2)) setAcademicYears(_v2);
+      } catch (_) {}
+    };
+    load();
+    var onUpdate = function onUpdate(e) {
+      var d = (e === null || e === void 0 ? void 0 : e.detail) || {};
+      if (Array.isArray(d.courses)) setCourses(d.courses);
+      if (Array.isArray(d.departments)) setDepartments(d.departments);
+      if (Array.isArray(d.academicYears)) setAcademicYears(d.academicYears);
+    };
+    var onStorage = function onStorage(ev) {
+      if (!ev) return;
+      if (ev.key === 'settings_courses') {
+        try {
+          var v = JSON.parse(ev.newValue || '[]');
+          if (Array.isArray(v)) setCourses(v);
+        } catch (_) {}
+      }
+      if (ev.key === 'settings_departments') {
+        try {
+          var _v3 = JSON.parse(ev.newValue || '[]');
+          if (Array.isArray(_v3)) setDepartments(_v3);
+        } catch (_) {}
+      }
+      if (ev.key === 'settings_academicYears') {
+        try {
+          var _v4 = JSON.parse(ev.newValue || '[]');
+          if (Array.isArray(_v4)) setAcademicYears(_v4);
+        } catch (_) {}
+      }
+    };
+    window.addEventListener('settings-updated', onUpdate);
+    window.addEventListener('storage', onStorage);
+    return function () {
+      window.removeEventListener('settings-updated', onUpdate);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
   var _useState1 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)('department'),
     _useState10 = _slicedToArray(_useState1, 2),
     archiveType = _useState10[0],
@@ -31243,48 +31255,102 @@ function Dashboard() {
   var handleRestore = function handleRestore(type, id) {
     if (type === 'course') {
       setCourses(function (prev) {
-        return prev.map(function (c) {
+        var next = prev.map(function (c) {
           return c.id === id ? _objectSpread(_objectSpread({}, c), {}, {
             archived: false
           }) : c;
         });
+        try {
+          localStorage.setItem('settings_courses', JSON.stringify(next));
+        } catch (_) {}
+        window.dispatchEvent(new CustomEvent('settings-updated', {
+          detail: {
+            courses: next
+          }
+        }));
+        return next;
       });
     } else if (type === 'department') {
       setDepartments(function (prev) {
-        return prev.map(function (d) {
+        var next = prev.map(function (d) {
           return d.id === id ? _objectSpread(_objectSpread({}, d), {}, {
             archived: false
           }) : d;
         });
+        try {
+          localStorage.setItem('settings_departments', JSON.stringify(next));
+        } catch (_) {}
+        window.dispatchEvent(new CustomEvent('settings-updated', {
+          detail: {
+            departments: next
+          }
+        }));
+        return next;
       });
     } else if (type === 'academic-year') {
       setAcademicYears(function (prev) {
-        return prev.map(function (a) {
+        var next = prev.map(function (a) {
           return a.id === id ? _objectSpread(_objectSpread({}, a), {}, {
             archived: false
           }) : a;
         });
+        try {
+          localStorage.setItem('settings_academicYears', JSON.stringify(next));
+        } catch (_) {}
+        window.dispatchEvent(new CustomEvent('settings-updated', {
+          detail: {
+            academicYears: next
+          }
+        }));
+        return next;
       });
     }
   };
   var handleDelete = function handleDelete(type, id) {
     if (type === 'course') {
       setCourses(function (prev) {
-        return prev.filter(function (c) {
+        var next = prev.filter(function (c) {
           return c.id !== id;
         });
+        try {
+          localStorage.setItem('settings_courses', JSON.stringify(next));
+        } catch (_) {}
+        window.dispatchEvent(new CustomEvent('settings-updated', {
+          detail: {
+            courses: next
+          }
+        }));
+        return next;
       });
     } else if (type === 'department') {
       setDepartments(function (prev) {
-        return prev.filter(function (d) {
+        var next = prev.filter(function (d) {
           return d.id !== id;
         });
+        try {
+          localStorage.setItem('settings_departments', JSON.stringify(next));
+        } catch (_) {}
+        window.dispatchEvent(new CustomEvent('settings-updated', {
+          detail: {
+            departments: next
+          }
+        }));
+        return next;
       });
     } else if (type === 'academic-year') {
       setAcademicYears(function (prev) {
-        return prev.filter(function (a) {
+        var next = prev.filter(function (a) {
           return a.id !== id;
         });
+        try {
+          localStorage.setItem('settings_academicYears', JSON.stringify(next));
+        } catch (_) {}
+        window.dispatchEvent(new CustomEvent('settings-updated', {
+          detail: {
+            academicYears: next
+          }
+        }));
+        return next;
       });
     }
   };
@@ -32339,7 +32405,7 @@ function AddFaculty(_ref) {
   };
   var handleSubmit = /*#__PURE__*/function () {
     var _ref8 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3(e) {
-      var depId, status, dob, yyyy, mm, dd, makePayload, doRequest, response, created, message, err, firstKey, firstMsg, payloadNoStudentId, data, depName, _t, _t2, _t3;
+      var depId, status, dob, yyyy, mm, dd, makePayload, doRequest, response, created, message, err, firstKey, firstMsg, payloadNoStudentId, data, createdNormalized, depName, keyFn, list, map, _depName, _t, _t2, _t3;
       return _regenerator().w(function (_context3) {
         while (1) switch (_context3.p = _context3.n) {
           case 0:
@@ -32474,6 +32540,52 @@ function AddFaculty(_ref) {
             _t2 = _context3.v;
             created = null;
           case 16:
+            // Persist locally for real-time updates and refresh across tabs
+            try {
+              createdNormalized = created;
+              if (!createdNormalized || _typeof(createdNormalized) !== 'object') {
+                depName = (departments.find(function (d) {
+                  return String(d.id) === String(formData.departmentId);
+                }) || {}).name || '';
+                createdNormalized = {
+                  faculty_id: formData.facultyId ? parseInt(String(formData.facultyId), 10) : undefined,
+                  first_name: formData.firstName,
+                  middle_name: formData.middleName,
+                  last_name: formData.lastName,
+                  suffix: formData.suffix,
+                  sex: formData.sex,
+                  email_address: formData.email,
+                  phone_number: formData.phoneNumber,
+                  address: formData.address,
+                  department_id: formData.departmentId ? parseInt(String(formData.departmentId), 10) : undefined,
+                  department_name: depName,
+                  status: (formData.status || 'Active').toLowerCase(),
+                  archived_at: null
+                };
+              }
+              keyFn = function keyFn(r) {
+                return r && (r.faculty_id != null ? "id:".concat(r.faculty_id) : r.email_address ? "email:".concat(r.email_address.toLowerCase()) : "name:".concat(r.first_name || '').concat(r.last_name || ''));
+              };
+              list = function () {
+                try {
+                  var v = JSON.parse(localStorage.getItem('faculty_local') || '[]');
+                  return Array.isArray(v) ? v : [];
+                } catch (_unused) {
+                  return [];
+                }
+              }();
+              map = new Map(list.map(function (r) {
+                return [keyFn(r), r];
+              }));
+              map.set(keyFn(createdNormalized), createdNormalized);
+              localStorage.setItem('faculty_local', JSON.stringify(Array.from(map.values())));
+              window.dispatchEvent(new CustomEvent('faculty-updated', {
+                detail: {
+                  record: createdNormalized
+                }
+              }));
+            } catch (_) {}
+
             // Clear form
             setFormData({
               facultyId: '',
@@ -32495,7 +32607,7 @@ function AddFaculty(_ref) {
             if (onSuccess) {
               // Fallback created payload if API didn't return body
               if (!created || _typeof(created) !== 'object') {
-                depName = (departments.find(function (d) {
+                _depName = (departments.find(function (d) {
                   return String(d.id) === String(formData.departmentId);
                 }) || {}).name || '';
                 created = {
@@ -32509,7 +32621,7 @@ function AddFaculty(_ref) {
                   phone_number: formData.phoneNumber,
                   address: formData.address,
                   department_id: formData.departmentId ? parseInt(String(formData.departmentId), 10) : undefined,
-                  department_name: depName,
+                  department_name: _depName,
                   status: (formData.status || 'Active').toLowerCase(),
                   archived_at: null
                 };
@@ -33555,16 +33667,16 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
 function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
-function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
-function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
-function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t["return"] || t["return"](); } finally { if (u) throw o; } } }; }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
 function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
 function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
 function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
+function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
 function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
 function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
+function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t["return"] || t["return"](); } finally { if (u) throw o; } } }; }
 function _slicedToArray(r, e) { return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
 function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
 function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
@@ -33574,7 +33686,6 @@ function _arrayWithHoles(r) { if (Array.isArray(r)) return r; }
 
 
 function DashboardHome(_ref) {
-  var _totals$students, _totals$faculty, _totals$departments, _totals$courses;
   var totals = _ref.totals;
   var csrf = function csrf() {
     var _document$querySelect;
@@ -33588,42 +33699,123 @@ function DashboardHome(_ref) {
     _useState4 = _slicedToArray(_useState3, 2),
     facultyByDept = _useState4[0],
     setFacultyByDept = _useState4[1]; // [{name,count}]
-
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
-    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
-      var list, res, data, ls, map, _iterator, _step, s, name, fList, _res, fmap, _iterator2, _step2, f, d, _t, _t2, _t3, _t4;
+  var _useState5 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(function () {
+      var _totals$students, _totals$faculty, _totals$departments, _totals$courses;
+      var dedupCount = function dedupCount(arr, pick) {
+        var archivedKeyA = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : 'archived';
+        var archivedKeyB = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : 'archived_at';
+        var set = new Map();
+        var _iterator = _createForOfIteratorHelper(Array.isArray(arr) ? arr : []),
+          _step;
+        try {
+          for (_iterator.s(); !(_step = _iterator.n()).done;) {
+            var x = _step.value;
+            if (x && !(x[archivedKeyA] || x[archivedKeyB])) {
+              var name = pick(x);
+              if (name) set.set(String(name).trim().toLowerCase(), true);
+            }
+          }
+        } catch (err) {
+          _iterator.e(err);
+        } finally {
+          _iterator.f();
+        }
+        return set.size;
+      };
+      var get = function get(key) {
+        try {
+          var v = JSON.parse(localStorage.getItem(key) || '[]');
+          return Array.isArray(v) ? v : [];
+        } catch (_unused) {
+          return [];
+        }
+      };
+      var studentsLS = get('students_local');
+      var departmentsLS = get('settings_departments');
+      var coursesLS = get('settings_courses');
+      var activeStudents = studentsLS.filter(function (r) {
+        return String((r === null || r === void 0 ? void 0 : r.status) || 'active').toLowerCase() !== 'archived';
+      }).length;
+      var deptCount = dedupCount(departmentsLS, function (d) {
+        return d.name || d.department_name || d.code || '';
+      });
+      var courseCount = dedupCount(coursesLS, function (c) {
+        return c.name || c.course_name || c.code || '';
+      });
+      return {
+        students: activeStudents || ((_totals$students = totals === null || totals === void 0 ? void 0 : totals.students) !== null && _totals$students !== void 0 ? _totals$students : 0),
+        faculty: (_totals$faculty = totals === null || totals === void 0 ? void 0 : totals.faculty) !== null && _totals$faculty !== void 0 ? _totals$faculty : 0,
+        departments: deptCount || ((_totals$departments = totals === null || totals === void 0 ? void 0 : totals.departments) !== null && _totals$departments !== void 0 ? _totals$departments : 0),
+        courses: courseCount || ((_totals$courses = totals === null || totals === void 0 ? void 0 : totals.courses) !== null && _totals$courses !== void 0 ? _totals$courses : 0)
+      };
+    }),
+    _useState6 = _slicedToArray(_useState5, 2),
+    totalsLocal = _useState6[0],
+    setTotalsLocal = _useState6[1];
+  var mounted = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(true);
+  var intervalRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  var abortRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  var safeJson = /*#__PURE__*/function () {
+    var _ref2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee(res) {
+      var _t;
       return _regenerator().w(function (_context) {
         while (1) switch (_context.p = _context.n) {
           case 0:
-            // Students per course
+            _context.p = 0;
+            _context.n = 1;
+            return res.json();
+          case 1:
+            return _context.a(2, _context.v);
+          case 2:
+            _context.p = 2;
+            _t = _context.v;
+            return _context.a(2, []);
+        }
+      }, _callee, null, [[0, 2]]);
+    }));
+    return function safeJson(_x) {
+      return _ref2.apply(this, arguments);
+    };
+  }();
+  var asArray = function asArray(raw) {
+    return Array.isArray(raw) ? raw : Array.isArray(raw === null || raw === void 0 ? void 0 : raw.data) ? raw.data : Array.isArray(raw === null || raw === void 0 ? void 0 : raw.items) ? raw.items : Array.isArray(raw === null || raw === void 0 ? void 0 : raw.records) ? raw.records : Array.isArray(raw === null || raw === void 0 ? void 0 : raw.result) ? raw.result : Array.isArray(raw === null || raw === void 0 ? void 0 : raw.students) ? raw.students : Array.isArray(raw === null || raw === void 0 ? void 0 : raw.faculty) ? raw.faculty : Array.isArray(raw === null || raw === void 0 ? void 0 : raw.courses) ? raw.courses : Array.isArray(raw === null || raw === void 0 ? void 0 : raw.departments) ? raw.departments : [];
+  };
+  var isActive = function isActive(status) {
+    return String(status || 'active').toLowerCase() !== 'archived';
+  };
+  var refreshStudents = /*#__PURE__*/function () {
+    var _ref3 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2(signal) {
+      var list, res, data, ls, map, _iterator2, _step2, s, name, activeCount, _t2, _t3;
+      return _regenerator().w(function (_context2) {
+        while (1) switch (_context2.p = _context2.n) {
+          case 0:
             list = [];
-            _context.p = 1;
-            _context.n = 2;
+            _context2.p = 1;
+            _context2.n = 2;
             return fetch('/api/students', {
               credentials: 'include',
               headers: _objectSpread({}, csrf() ? {
                 'X-CSRF-TOKEN': csrf()
-              } : {})
+              } : {}),
+              signal: signal
             });
           case 2:
-            res = _context.v;
+            res = _context2.v;
             if (!res.ok) {
-              _context.n = 4;
+              _context2.n = 4;
               break;
             }
-            _context.n = 3;
-            return res.json()["catch"](function () {
-              return [];
-            });
+            _context2.n = 3;
+            return safeJson(res);
           case 3:
-            data = _context.v;
-            list = Array.isArray(data) ? data : Array.isArray(data === null || data === void 0 ? void 0 : data.data) ? data.data : [];
+            data = _context2.v;
+            list = asArray(data);
           case 4:
-            _context.n = 6;
+            _context2.n = 6;
             break;
           case 5:
-            _context.p = 5;
-            _t = _context.v;
+            _context2.p = 5;
+            _t2 = _context2.v;
           case 6:
             if (!list.length) {
               try {
@@ -33632,42 +33824,459 @@ function DashboardHome(_ref) {
               } catch (_) {}
             }
             map = new Map();
-            _iterator = _createForOfIteratorHelper(Array.isArray(list) ? list : []);
-            _context.p = 7;
-            _iterator.s();
+            _iterator2 = _createForOfIteratorHelper(Array.isArray(list) ? list : []);
+            _context2.p = 7;
+            _iterator2.s();
           case 8:
-            if ((_step = _iterator.n()).done) {
-              _context.n = 11;
+            if ((_step2 = _iterator2.n()).done) {
+              _context2.n = 12;
               break;
             }
-            s = _step.value;
+            s = _step2.value;
+            if (isActive(s === null || s === void 0 ? void 0 : s.status)) {
+              _context2.n = 9;
+              break;
+            }
+            return _context2.a(3, 11);
+          case 9:
             name = (s.course_name || s.course || s.course && s.course.name || '').toString().trim();
             if (name) {
-              _context.n = 9;
+              _context2.n = 10;
               break;
             }
-            return _context.a(3, 10);
-          case 9:
-            map.set(name, (map.get(name) || 0) + 1);
+            return _context2.a(3, 11);
           case 10:
-            _context.n = 8;
-            break;
+            map.set(name, (map.get(name) || 0) + 1);
           case 11:
-            _context.n = 13;
+            _context2.n = 8;
             break;
           case 12:
-            _context.p = 12;
-            _t2 = _context.v;
-            _iterator.e(_t2);
+            _context2.n = 14;
+            break;
           case 13:
-            _context.p = 13;
-            _iterator.f();
-            return _context.f(13);
+            _context2.p = 13;
+            _t3 = _context2.v;
+            _iterator2.e(_t3);
           case 14:
-            setStudentsByCourse(Array.from(map.entries()).map(function (_ref3) {
-              var _ref4 = _slicedToArray(_ref3, 2),
-                name = _ref4[0],
-                count = _ref4[1];
+            _context2.p = 14;
+            _iterator2.f();
+            return _context2.f(14);
+          case 15:
+            activeCount = (Array.isArray(list) ? list : []).filter(function (r) {
+              return isActive(r === null || r === void 0 ? void 0 : r.status);
+            }).length;
+            if (mounted.current) {
+              setStudentsByCourse(Array.from(map.entries()).map(function (_ref4) {
+                var _ref5 = _slicedToArray(_ref4, 2),
+                  name = _ref5[0],
+                  count = _ref5[1];
+                return {
+                  name: name,
+                  count: count
+                };
+              }).sort(function (a, b) {
+                return b.count - a.count;
+              }).slice(0, 5));
+              setTotalsLocal(function (prev) {
+                return _objectSpread(_objectSpread({}, prev), {}, {
+                  students: activeCount
+                });
+              });
+            }
+          case 16:
+            return _context2.a(2);
+        }
+      }, _callee2, null, [[7, 13, 14, 15], [1, 5]]);
+    }));
+    return function refreshStudents(_x2) {
+      return _ref3.apply(this, arguments);
+    };
+  }();
+  var refreshFaculty = /*#__PURE__*/function () {
+    var _ref6 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3(signal) {
+      var fList, res, data, saved, keyFn, map, _iterator3, _step3, r, allowed, _saved, act, fmap, _iterator4, _step4, f, dRaw, key, _t4, _t5;
+      return _regenerator().w(function (_context3) {
+        while (1) switch (_context3.p = _context3.n) {
+          case 0:
+            fList = [];
+            _context3.p = 1;
+            _context3.n = 2;
+            return fetch('/api/faculty', {
+              credentials: 'include',
+              headers: _objectSpread({}, csrf() ? {
+                'X-CSRF-TOKEN': csrf()
+              } : {}),
+              signal: signal
+            });
+          case 2:
+            res = _context3.v;
+            if (!res.ok) {
+              _context3.n = 4;
+              break;
+            }
+            _context3.n = 3;
+            return safeJson(res);
+          case 3:
+            data = _context3.v;
+            fList = asArray(data);
+          case 4:
+            _context3.n = 6;
+            break;
+          case 5:
+            _context3.p = 5;
+            _t4 = _context3.v;
+          case 6:
+            // Merge with local cached faculty so refreshes retain newly added rows
+            try {
+              saved = JSON.parse(localStorage.getItem('faculty_local') || '[]');
+              if (Array.isArray(saved) && saved.length) {
+                keyFn = function keyFn(r) {
+                  return r && (r.faculty_id != null ? "id:".concat(r.faculty_id) : r.email_address ? "email:".concat(String(r.email_address).toLowerCase()) : "name:".concat(r.first_name || '').concat(r.last_name || ''));
+                };
+                map = new Map((Array.isArray(fList) ? fList : []).map(function (r) {
+                  return [keyFn(r), r];
+                }));
+                _iterator3 = _createForOfIteratorHelper(saved);
+                try {
+                  for (_iterator3.s(); !(_step3 = _iterator3.n()).done;) {
+                    r = _step3.value;
+                    map.set(keyFn(r), r);
+                  }
+                } catch (err) {
+                  _iterator3.e(err);
+                } finally {
+                  _iterator3.f();
+                }
+                fList = Array.from(map.values());
+              }
+            } catch (_) {}
+            // Allowed departments from Settings
+            allowed = null;
+            try {
+              _saved = JSON.parse(localStorage.getItem('settings_departments') || '[]');
+              if (Array.isArray(_saved) && _saved.length) {
+                allowed = new Set(_saved.filter(function (x) {
+                  return !(x.archived || x.archived_at);
+                }).map(function (x) {
+                  return String((x.name || x.department_name || '').trim().toLowerCase());
+                }).filter(Boolean));
+              }
+            } catch (_) {}
+            act = (Array.isArray(fList) ? fList : []).filter(function (r) {
+              return isActive(r === null || r === void 0 ? void 0 : r.status);
+            });
+            fmap = new Map();
+            _iterator4 = _createForOfIteratorHelper(act);
+            _context3.p = 7;
+            _iterator4.s();
+          case 8:
+            if ((_step4 = _iterator4.n()).done) {
+              _context3.n = 12;
+              break;
+            }
+            f = _step4.value;
+            dRaw = (f.department_name || f.department || '').toString().trim();
+            if (dRaw) {
+              _context3.n = 9;
+              break;
+            }
+            return _context3.a(3, 11);
+          case 9:
+            key = dRaw.toLowerCase();
+            if (!(allowed && allowed.size && !allowed.has(key))) {
+              _context3.n = 10;
+              break;
+            }
+            return _context3.a(3, 11);
+          case 10:
+            fmap.set(dRaw, (fmap.get(dRaw) || 0) + 1);
+          case 11:
+            _context3.n = 8;
+            break;
+          case 12:
+            _context3.n = 14;
+            break;
+          case 13:
+            _context3.p = 13;
+            _t5 = _context3.v;
+            _iterator4.e(_t5);
+          case 14:
+            _context3.p = 14;
+            _iterator4.f();
+            return _context3.f(14);
+          case 15:
+            if (mounted.current) {
+              setFacultyByDept(Array.from(fmap.entries()).map(function (_ref7) {
+                var _ref8 = _slicedToArray(_ref7, 2),
+                  name = _ref8[0],
+                  count = _ref8[1];
+                return {
+                  name: name,
+                  count: count
+                };
+              }).sort(function (a, b) {
+                return b.count - a.count;
+              }).slice(0, 6));
+              setTotalsLocal(function (prev) {
+                return _objectSpread(_objectSpread({}, prev), {}, {
+                  faculty: act.filter(function (f) {
+                    var dRaw = (f.department_name || f.department || '').toString().trim().toLowerCase();
+                    return !allowed || !allowed.size || allowed.has(dRaw);
+                  }).length
+                });
+              });
+            }
+          case 16:
+            return _context3.a(2);
+        }
+      }, _callee3, null, [[7, 13, 14, 15], [1, 5]]);
+    }));
+    return function refreshFaculty(_x3) {
+      return _ref6.apply(this, arguments);
+    };
+  }();
+  var refreshDepartments = /*#__PURE__*/function () {
+    var _ref9 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4(signal) {
+      var dList, saved, res, data, uniq, _iterator5, _step5, d, name, _t6;
+      return _regenerator().w(function (_context4) {
+        while (1) switch (_context4.p = _context4.n) {
+          case 0:
+            dList = []; // Prefer local settings first to match Settings UI exactly
+            try {
+              saved = JSON.parse(localStorage.getItem('settings_departments') || '[]');
+              if (Array.isArray(saved)) dList = saved;
+            } catch (_) {}
+            // Fallback to API only if local is empty
+            if (!(!Array.isArray(dList) || dList.length === 0)) {
+              _context4.n = 6;
+              break;
+            }
+            _context4.p = 1;
+            _context4.n = 2;
+            return fetch('/api/departments', {
+              credentials: 'include',
+              headers: _objectSpread({}, csrf() ? {
+                'X-CSRF-TOKEN': csrf()
+              } : {}),
+              signal: signal
+            });
+          case 2:
+            res = _context4.v;
+            if (!res.ok) {
+              _context4.n = 4;
+              break;
+            }
+            _context4.n = 3;
+            return safeJson(res);
+          case 3:
+            data = _context4.v;
+            dList = asArray(data);
+          case 4:
+            _context4.n = 6;
+            break;
+          case 5:
+            _context4.p = 5;
+            _t6 = _context4.v;
+          case 6:
+            // Count unique non-archived by name
+            uniq = new Map();
+            _iterator5 = _createForOfIteratorHelper(Array.isArray(dList) ? dList : []);
+            try {
+              for (_iterator5.s(); !(_step5 = _iterator5.n()).done;) {
+                d = _step5.value;
+                if (d && !(d.archived || d.archived_at)) {
+                  name = (d.name || d.department_name || d.code || '').toString().trim();
+                  if (name) uniq.set(name.toLowerCase(), true);
+                }
+              }
+            } catch (err) {
+              _iterator5.e(err);
+            } finally {
+              _iterator5.f();
+            }
+            if (mounted.current) setTotalsLocal(function (prev) {
+              return _objectSpread(_objectSpread({}, prev), {}, {
+                departments: uniq.size
+              });
+            });
+          case 7:
+            return _context4.a(2);
+        }
+      }, _callee4, null, [[1, 5]]);
+    }));
+    return function refreshDepartments(_x4) {
+      return _ref9.apply(this, arguments);
+    };
+  }();
+  var refreshCourses = /*#__PURE__*/function () {
+    var _ref0 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(signal) {
+      var cList, saved, res, data, uniq, _iterator6, _step6, c, name, _t7;
+      return _regenerator().w(function (_context5) {
+        while (1) switch (_context5.p = _context5.n) {
+          case 0:
+            cList = []; // Prefer local settings first to match Settings UI exactly
+            try {
+              saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+              if (Array.isArray(saved)) cList = saved;
+            } catch (_) {}
+            // Fallback to API only if local is empty
+            if (!(!Array.isArray(cList) || cList.length === 0)) {
+              _context5.n = 6;
+              break;
+            }
+            _context5.p = 1;
+            _context5.n = 2;
+            return fetch('/api/courses', {
+              credentials: 'include',
+              headers: _objectSpread({}, csrf() ? {
+                'X-CSRF-TOKEN': csrf()
+              } : {}),
+              signal: signal
+            });
+          case 2:
+            res = _context5.v;
+            if (!res.ok) {
+              _context5.n = 4;
+              break;
+            }
+            _context5.n = 3;
+            return safeJson(res);
+          case 3:
+            data = _context5.v;
+            cList = asArray(data);
+          case 4:
+            _context5.n = 6;
+            break;
+          case 5:
+            _context5.p = 5;
+            _t7 = _context5.v;
+          case 6:
+            // Count unique non-archived by name
+            uniq = new Map();
+            _iterator6 = _createForOfIteratorHelper(Array.isArray(cList) ? cList : []);
+            try {
+              for (_iterator6.s(); !(_step6 = _iterator6.n()).done;) {
+                c = _step6.value;
+                if (c && !(c.archived || c.archived_at)) {
+                  name = (c.name || c.course_name || c.code || '').toString().trim();
+                  if (name) uniq.set(name.toLowerCase(), true);
+                }
+              }
+            } catch (err) {
+              _iterator6.e(err);
+            } finally {
+              _iterator6.f();
+            }
+            if (mounted.current) setTotalsLocal(function (prev) {
+              return _objectSpread(_objectSpread({}, prev), {}, {
+                courses: uniq.size
+              });
+            });
+          case 7:
+            return _context5.a(2);
+        }
+      }, _callee5, null, [[1, 5]]);
+    }));
+    return function refreshCourses(_x5) {
+      return _ref0.apply(this, arguments);
+    };
+  }();
+  var refreshAll = function refreshAll(signal) {
+    refreshStudents(signal);
+    refreshFaculty(signal);
+    refreshDepartments(signal);
+    refreshCourses(signal);
+  };
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
+    mounted.current = true;
+    abortRef.current = new AbortController();
+    refreshAll(abortRef.current.signal);
+    var onFocus = function onFocus() {
+      abortRef.current = new AbortController();
+      refreshAll(abortRef.current.signal);
+    };
+    var onVisible = function onVisible() {
+      if (document.visibilityState === 'visible') {
+        abortRef.current = new AbortController();
+        refreshAll(abortRef.current.signal);
+      }
+    };
+    var onSettings = function onSettings(e) {
+      var detail = e.detail || {};
+      if (Array.isArray(detail.departments)) {
+        var count = detail.departments.filter(function (x) {
+          return !(x.archived || x.archived_at);
+        }).length;
+        setTotalsLocal(function (prev) {
+          return _objectSpread(_objectSpread({}, prev), {}, {
+            departments: count
+          });
+        });
+        abortRef.current = new AbortController();
+        refreshFaculty(abortRef.current.signal);
+      }
+      if (Array.isArray(detail.courses)) {
+        var _count = detail.courses.filter(function (x) {
+          return !(x.archived || x.archived_at);
+        }).length;
+        setTotalsLocal(function (prev) {
+          return _objectSpread(_objectSpread({}, prev), {}, {
+            courses: _count
+          });
+        });
+      }
+    };
+    var onStorage = function onStorage(ev) {
+      if (!ev) return;
+      try {
+        if (ev.key === 'settings_courses') {
+          var v = JSON.parse(ev.newValue || '[]');
+          if (Array.isArray(v)) setTotalsLocal(function (p) {
+            return _objectSpread(_objectSpread({}, p), {}, {
+              courses: v.filter(function (x) {
+                return !(x.archived || x.archived_at);
+              }).length
+            });
+          });
+        } else if (ev.key === 'settings_departments') {
+          var _v = JSON.parse(ev.newValue || '[]');
+          if (Array.isArray(_v)) setTotalsLocal(function (p) {
+            return _objectSpread(_objectSpread({}, p), {}, {
+              departments: _v.filter(function (x) {
+                return !(x.archived || x.archived_at);
+              }).length
+            });
+          });
+          abortRef.current = new AbortController();
+          refreshFaculty(abortRef.current.signal);
+        } else if (ev.key === 'faculty_local') {
+          abortRef.current = new AbortController();
+          refreshFaculty(abortRef.current.signal);
+        } else if (ev.key === 'students_local') {
+          var _v2 = JSON.parse(ev.newValue || '[]');
+          if (Array.isArray(_v2)) {
+            var act = _v2.filter(function (r) {
+              return isActive(r === null || r === void 0 ? void 0 : r.status);
+            });
+            var map = new Map();
+            var _iterator7 = _createForOfIteratorHelper(act),
+              _step7;
+            try {
+              for (_iterator7.s(); !(_step7 = _iterator7.n()).done;) {
+                var s = _step7.value;
+                var name = (s.course_name || s.course || s.course && s.course.name || '').toString().trim();
+                if (!name) continue;
+                map.set(name, (map.get(name) || 0) + 1);
+              }
+            } catch (err) {
+              _iterator7.e(err);
+            } finally {
+              _iterator7.f();
+            }
+            setStudentsByCourse(Array.from(map.entries()).map(function (_ref1) {
+              var _ref10 = _slicedToArray(_ref1, 2),
+                name = _ref10[0],
+                count = _ref10[1];
               return {
                 name: name,
                 count: count
@@ -33675,86 +34284,42 @@ function DashboardHome(_ref) {
             }).sort(function (a, b) {
               return b.count - a.count;
             }).slice(0, 5));
-
-            // Faculty per department
-            fList = [];
-            _context.p = 15;
-            _context.n = 16;
-            return fetch('/api/faculty', {
-              credentials: 'include',
-              headers: _objectSpread({}, csrf() ? {
-                'X-CSRF-TOKEN': csrf()
-              } : {})
+            setTotalsLocal(function (prev) {
+              return _objectSpread(_objectSpread({}, prev), {}, {
+                students: act.length
+              });
             });
-          case 16:
-            _res = _context.v;
-            if (!_res.ok) {
-              _context.n = 18;
-              break;
-            }
-            _context.n = 17;
-            return _res.json()["catch"](function () {
-              return [];
-            });
-          case 17:
-            fList = _context.v;
-            if (!Array.isArray(fList)) fList = [];
-          case 18:
-            _context.n = 20;
-            break;
-          case 19:
-            _context.p = 19;
-            _t3 = _context.v;
-          case 20:
-            fmap = new Map();
-            _iterator2 = _createForOfIteratorHelper(Array.isArray(fList) ? fList : []);
-            _context.p = 21;
-            _iterator2.s();
-          case 22:
-            if ((_step2 = _iterator2.n()).done) {
-              _context.n = 25;
-              break;
-            }
-            f = _step2.value;
-            d = (f.department_name || f.department || '').toString().trim();
-            if (d) {
-              _context.n = 23;
-              break;
-            }
-            return _context.a(3, 24);
-          case 23:
-            fmap.set(d, (fmap.get(d) || 0) + 1);
-          case 24:
-            _context.n = 22;
-            break;
-          case 25:
-            _context.n = 27;
-            break;
-          case 26:
-            _context.p = 26;
-            _t4 = _context.v;
-            _iterator2.e(_t4);
-          case 27:
-            _context.p = 27;
-            _iterator2.f();
-            return _context.f(27);
-          case 28:
-            setFacultyByDept(Array.from(fmap.entries()).map(function (_ref5) {
-              var _ref6 = _slicedToArray(_ref5, 2),
-                name = _ref6[0],
-                count = _ref6[1];
-              return {
-                name: name,
-                count: count
-              };
-            }).sort(function (a, b) {
-              return b.count - a.count;
-            }).slice(0, 6));
-          case 29:
-            return _context.a(2);
+          }
         }
-      }, _callee, null, [[21, 26, 27, 28], [15, 19], [7, 12, 13, 14], [1, 5]]);
-    }))();
+      } catch (_) {}
+    };
+    var onFaculty = function onFaculty() {
+      abortRef.current = new AbortController();
+      refreshFaculty(abortRef.current.signal);
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('settings-updated', onSettings);
+    window.addEventListener('faculty-updated', onFaculty);
+    window.addEventListener('storage', onStorage);
+    intervalRef.current = setInterval(function () {
+      abortRef.current = new AbortController();
+      refreshAll(abortRef.current.signal);
+    }, 15000);
+    return function () {
+      mounted.current = false;
+      try {
+        if (intervalRef.current) clearInterval(intervalRef.current);
+      } catch (_) {}
+      try {
+        if (abortRef.current) abortRef.current.abort();
+      } catch (_) {}
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('settings-updated', onSettings);
+      window.removeEventListener('faculty-updated', onFaculty);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
   var barMax = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
     return studentsByCourse.reduce(function (m, r) {
@@ -33795,16 +34360,16 @@ function DashboardHome(_ref) {
       },
       children: [{
         label: 'Total Students',
-        value: (_totals$students = totals === null || totals === void 0 ? void 0 : totals.students) !== null && _totals$students !== void 0 ? _totals$students : '—'
+        value: totalsLocal.students
       }, {
         label: 'Total Faculty',
-        value: (_totals$faculty = totals === null || totals === void 0 ? void 0 : totals.faculty) !== null && _totals$faculty !== void 0 ? _totals$faculty : '—'
+        value: totalsLocal.faculty
       }, {
         label: 'Department',
-        value: (_totals$departments = totals === null || totals === void 0 ? void 0 : totals.departments) !== null && _totals$departments !== void 0 ? _totals$departments : '—'
+        value: totalsLocal.departments
       }, {
         label: 'Courses',
-        value: (_totals$courses = totals === null || totals === void 0 ? void 0 : totals.courses) !== null && _totals$courses !== void 0 ? _totals$courses : '—'
+        value: totalsLocal.courses
       }].map(function (c, idx) {
         return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
           className: "card",
@@ -34811,13 +35376,13 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
 function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
+function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
 function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
 function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
 function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
-function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
-function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
 function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
 function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
 function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t["return"] || t["return"](); } finally { if (u) throw o; } } }; }
@@ -34830,7 +35395,7 @@ function _arrayWithHoles(r) { if (Array.isArray(r)) return r; }
 
 
 function EditStudent(_ref) {
-  var _formData$departmentI, _ref26, _formData$courseId, _formData$academicYea;
+  var _formData$departmentI, _ref25, _formData$courseId, _formData$academicYea;
   var record = _ref.record,
     onBack = _ref.onBack,
     onSuccess = _ref.onSuccess;
@@ -34894,6 +35459,9 @@ function EditStudent(_ref) {
     });
   }, [formData.departmentId, formData.departmentName, courseOptions, depOptions]);
   var pickDepartmentNames = function pickDepartmentNames(list) {
+    var norm = function norm(s) {
+      return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/\bprograms\b/g, 'program').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+and\s+/g, ' ').replace(/\s+/g, ' ').trim();
+    };
     var map = new Map();
     var _iterator = _createForOfIteratorHelper(Array.isArray(list) ? list : []),
       _step;
@@ -34904,7 +35472,7 @@ function EditStudent(_ref) {
         var raw = (d.name || d.department_name || d.code || '').toString();
         var label = raw.trim().replace(/\s+/g, ' ');
         if (!label) continue;
-        var key = label.toLowerCase();
+        var key = norm(label);
         if (!map.has(key)) map.set(key, label);
       }
     } catch (err) {
@@ -34915,6 +35483,9 @@ function EditStudent(_ref) {
     return Array.from(map.values());
   };
   var pickCourseNames = function pickCourseNames(list) {
+    var norm = function norm(s) {
+      return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/\bprograms\b/g, 'program').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+and\s+/g, ' ').replace(/\s+/g, ' ').trim();
+    };
     var map = new Map();
     var _iterator2 = _createForOfIteratorHelper(Array.isArray(list) ? list : []),
       _step2;
@@ -34925,7 +35496,7 @@ function EditStudent(_ref) {
         var raw = (c.name || c.course_name || c.code || '').toString();
         var label = raw.trim().replace(/\s+/g, ' ');
         if (!label) continue;
-        var key = label.toLowerCase();
+        var key = norm(label);
         if (!map.has(key)) map.set(key, label);
       }
     } catch (err) {
@@ -34936,220 +35507,200 @@ function EditStudent(_ref) {
     return Array.from(map.values());
   };
 
-  // Load option lists: Departments, Courses, Academic Years
+  // Load option lists from Settings only: Departments, Courses, Academic Years
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
-    // Departments
-    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
-      var resp, data, options, saved, _options, _t;
-      return _regenerator().w(function (_context) {
-        while (1) switch (_context.p = _context.n) {
-          case 0:
-            _context.p = 0;
-            _context.n = 1;
-            return fetch('/api/departments', {
-              credentials: 'include'
-            });
-          case 1:
-            resp = _context.v;
-            if (resp.ok) {
-              _context.n = 2;
-              break;
-            }
-            throw new Error('dep');
-          case 2:
-            _context.n = 3;
-            return resp.json();
-          case 3:
-            data = _context.v;
-            options = (Array.isArray(data) ? data : []).map(function (d, idx) {
-              var _ref3, _d$department_id, _ref4, _d$department_name;
-              return {
-                id: (_ref3 = (_d$department_id = d.department_id) !== null && _d$department_id !== void 0 ? _d$department_id : d.id) !== null && _ref3 !== void 0 ? _ref3 : idx + 1,
-                name: (_ref4 = (_d$department_name = d.department_name) !== null && _d$department_name !== void 0 ? _d$department_name : d.name) !== null && _ref4 !== void 0 ? _ref4 : ''
-              };
-            }).filter(function (o) {
-              return o.name;
-            });
-            if (!options.length) {
-              _context.n = 4;
-              break;
-            }
-            return _context.a(2, setDeptOptions(options));
-          case 4:
-            throw new Error('empty');
-          case 5:
-            _context.p = 5;
-            _t = _context.v;
-            try {
-              saved = JSON.parse(localStorage.getItem('settings_departments') || '[]');
-              _options = (Array.isArray(saved) ? saved : []).map(function (d, idx) {
-                var _ref5, _d$id, _ref6, _d$name;
-                return {
-                  id: (_ref5 = (_d$id = d.id) !== null && _d$id !== void 0 ? _d$id : d.department_id) !== null && _ref5 !== void 0 ? _ref5 : idx + 1,
-                  name: (_ref6 = (_d$name = d.name) !== null && _d$name !== void 0 ? _d$name : d.department_name) !== null && _ref6 !== void 0 ? _ref6 : ''
-                };
-              }).filter(function (o) {
-                return o.name;
-              });
-              if (_options.length) setDeptOptions(_options);else setDeptOptions([{
-                id: 1,
-                name: 'Computer Studies Program'
-              }]);
-            } catch (__) {
-              setDeptOptions([{
-                id: 1,
-                name: 'Computer Studies Program'
-              }]);
-            }
-          case 6:
-            return _context.a(2);
+    try {
+      // Departments
+      var savedD = JSON.parse(localStorage.getItem('settings_departments') || '[]');
+      var dOptsRaw = (Array.isArray(savedD) ? savedD : []).map(function (d, idx) {
+        var _ref2, _d$id, _ref3, _ref4, _d$name;
+        return {
+          id: (_ref2 = (_d$id = d.id) !== null && _d$id !== void 0 ? _d$id : d.department_id) !== null && _ref2 !== void 0 ? _ref2 : idx + 1,
+          name: (_ref3 = (_ref4 = (_d$name = d.name) !== null && _d$name !== void 0 ? _d$name : d.department_name) !== null && _ref4 !== void 0 ? _ref4 : d.code) !== null && _ref3 !== void 0 ? _ref3 : ''
+        };
+      }).filter(function (o) {
+        return o.name;
+      });
+      var dMap = new Map();
+      var _iterator3 = _createForOfIteratorHelper(dOptsRaw),
+        _step3;
+      try {
+        for (_iterator3.s(); !(_step3 = _iterator3.n()).done;) {
+          var o = _step3.value;
+          var k = o.name.trim().toLowerCase().replace(/\s+/g, ' ');
+          if (!dMap.has(k)) dMap.set(k, o);
         }
-      }, _callee, null, [[0, 5]]);
-    }))();
+      } catch (err) {
+        _iterator3.e(err);
+      } finally {
+        _iterator3.f();
+      }
+      var dOpts = Array.from(dMap.values());
+      setDeptOptions(dOpts.length ? dOpts : [{
+        id: 1,
+        name: 'Computer Studies Program'
+      }]);
 
-    // Courses
-    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
-      var resp, data, options, saved, _options2, _t2;
-      return _regenerator().w(function (_context2) {
-        while (1) switch (_context2.p = _context2.n) {
-          case 0:
-            _context2.p = 0;
-            _context2.n = 1;
-            return fetch('/api/courses', {
-              credentials: 'include'
-            });
-          case 1:
-            resp = _context2.v;
-            if (resp.ok) {
-              _context2.n = 2;
-              break;
-            }
-            throw new Error('course');
-          case 2:
-            _context2.n = 3;
-            return resp.json();
-          case 3:
-            data = _context2.v;
-            options = (Array.isArray(data) ? data : []).map(function (c, idx) {
-              var _ref8, _c$course_id, _ref9, _ref0, _c$course_name, _ref1, _c$department_id, _ref10, _c$department_name;
-              return {
-                id: (_ref8 = (_c$course_id = c.course_id) !== null && _c$course_id !== void 0 ? _c$course_id : c.id) !== null && _ref8 !== void 0 ? _ref8 : idx + 1,
-                name: (_ref9 = (_ref0 = (_c$course_name = c.course_name) !== null && _c$course_name !== void 0 ? _c$course_name : c.name) !== null && _ref0 !== void 0 ? _ref0 : c.code) !== null && _ref9 !== void 0 ? _ref9 : '',
-                departmentId: (_ref1 = (_c$department_id = c.department_id) !== null && _c$department_id !== void 0 ? _c$department_id : c.departmentId) !== null && _ref1 !== void 0 ? _ref1 : null,
-                departmentName: (_ref10 = (_c$department_name = c.department_name) !== null && _c$department_name !== void 0 ? _c$department_name : c.department) !== null && _ref10 !== void 0 ? _ref10 : ''
-              };
-            }).filter(function (o) {
-              return o.name;
-            });
-            if (!options.length) {
-              _context2.n = 4;
-              break;
-            }
-            return _context2.a(2, setCourseOptions(options));
-          case 4:
-            throw new Error('empty');
-          case 5:
-            _context2.p = 5;
-            _t2 = _context2.v;
-            try {
-              saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
-              _options2 = (Array.isArray(saved) ? saved : []).map(function (c, idx) {
-                var _c$id, _ref11, _ref12, _c$name, _c$department_id2, _ref13, _c$department;
-                return {
-                  id: (_c$id = c.id) !== null && _c$id !== void 0 ? _c$id : null,
-                  name: (_ref11 = (_ref12 = (_c$name = c.name) !== null && _c$name !== void 0 ? _c$name : c.course_name) !== null && _ref12 !== void 0 ? _ref12 : c.code) !== null && _ref11 !== void 0 ? _ref11 : '',
-                  departmentId: (_c$department_id2 = c.department_id) !== null && _c$department_id2 !== void 0 ? _c$department_id2 : null,
-                  departmentName: (_ref13 = (_c$department = c.department) !== null && _c$department !== void 0 ? _c$department : c.department_name) !== null && _ref13 !== void 0 ? _ref13 : ''
-                };
-              }).filter(function (o) {
-                return o.name;
-              });
-              if (_options2.length) setCourseOptions(_options2);else setCourseOptions([{
-                id: null,
-                name: 'Bachelor Of Science In Information Technology',
-                departmentName: 'Computer Studies Program'
-              }]);
-            } catch (__) {
-              setCourseOptions([{
-                id: null,
-                name: 'Bachelor Of Science In Information Technology',
-                departmentName: 'Computer Studies Program'
-              }]);
-            }
-          case 6:
-            return _context2.a(2);
+      // Courses
+      var savedC = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+      var cOptsRaw = (Array.isArray(savedC) ? savedC : []).map(function (c, idx) {
+        var _ref5, _c$id, _ref6, _ref7, _c$name, _c$department_id, _ref8, _c$department;
+        return {
+          id: (_ref5 = (_c$id = c.id) !== null && _c$id !== void 0 ? _c$id : c.course_id) !== null && _ref5 !== void 0 ? _ref5 : idx + 1,
+          name: (_ref6 = (_ref7 = (_c$name = c.name) !== null && _c$name !== void 0 ? _c$name : c.course_name) !== null && _ref7 !== void 0 ? _ref7 : c.code) !== null && _ref6 !== void 0 ? _ref6 : '',
+          departmentId: (_c$department_id = c.department_id) !== null && _c$department_id !== void 0 ? _c$department_id : null,
+          departmentName: (_ref8 = (_c$department = c.department) !== null && _c$department !== void 0 ? _c$department : c.department_name) !== null && _ref8 !== void 0 ? _ref8 : ''
+        };
+      }).filter(function (o) {
+        return o.name;
+      });
+      var cMap = new Map();
+      var _iterator4 = _createForOfIteratorHelper(cOptsRaw),
+        _step4;
+      try {
+        for (_iterator4.s(); !(_step4 = _iterator4.n()).done;) {
+          var _o = _step4.value;
+          var _k = _o.name.trim().toLowerCase().replace(/\s+/g, ' ');
+          if (!cMap.has(_k)) cMap.set(_k, _o);
         }
-      }, _callee2, null, [[0, 5]]);
-    }))();
+      } catch (err) {
+        _iterator4.e(err);
+      } finally {
+        _iterator4.f();
+      }
+      var cOpts = Array.from(cMap.values());
+      setCourseOptions(cOpts.length ? cOpts : [{
+        id: null,
+        name: 'Bachelor Of Science In Information Technology',
+        departmentName: 'Computer Studies Program'
+      }]);
 
-    // Academic Years
-    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
-      var resp, data, options, saved, _options3, _t3;
-      return _regenerator().w(function (_context3) {
-        while (1) switch (_context3.p = _context3.n) {
-          case 0:
-            _context3.p = 0;
-            _context3.n = 1;
-            return fetch('/api/academic-years', {
-              credentials: 'include'
-            });
-          case 1:
-            resp = _context3.v;
-            if (resp.ok) {
-              _context3.n = 2;
-              break;
-            }
-            throw new Error('ay');
-          case 2:
-            _context3.n = 3;
-            return resp.json();
-          case 3:
-            data = _context3.v;
-            options = (Array.isArray(data) ? data : []).map(function (y, idx) {
-              var _ref15, _y$academic_year_id, _ref16, _ref17, _ref18, _y$school_year;
-              return {
-                id: (_ref15 = (_y$academic_year_id = y.academic_year_id) !== null && _y$academic_year_id !== void 0 ? _y$academic_year_id : y.id) !== null && _ref15 !== void 0 ? _ref15 : idx + 1,
-                name: (_ref16 = (_ref17 = (_ref18 = (_y$school_year = y.school_year) !== null && _y$school_year !== void 0 ? _y$school_year : y.academic_year) !== null && _ref18 !== void 0 ? _ref18 : y.label) !== null && _ref17 !== void 0 ? _ref17 : y.name) !== null && _ref16 !== void 0 ? _ref16 : ''
-              };
-            }).filter(function (o) {
-              return o.name;
-            });
-            if (!options.length) {
-              _context3.n = 4;
-              break;
-            }
-            return _context3.a(2, setYearOptions(options));
-          case 4:
-            throw new Error('empty');
-          case 5:
-            _context3.p = 5;
-            _t3 = _context3.v;
-            try {
-              saved = JSON.parse(localStorage.getItem('settings_academicYears') || '[]');
-              _options3 = (Array.isArray(saved) ? saved : []).map(function (a, idx) {
-                var _a$id, _ref19, _a$label;
-                return {
-                  id: (_a$id = a.id) !== null && _a$id !== void 0 ? _a$id : idx + 1,
-                  name: (_ref19 = (_a$label = a.label) !== null && _a$label !== void 0 ? _a$label : a.name) !== null && _ref19 !== void 0 ? _ref19 : ''
-                };
-              }).filter(function (o) {
-                return o.name;
-              });
-              if (_options3.length) setYearOptions(_options3);else setYearOptions([{
-                id: 1,
-                name: '2025 - 2026'
-              }]);
-            } catch (__) {
-              setYearOptions([{
-                id: 1,
-                name: '2025 - 2026'
-              }]);
-            }
-          case 6:
-            return _context3.a(2);
+      // Academic Years
+      var savedA = JSON.parse(localStorage.getItem('settings_academicYears') || '[]');
+      var aOptsRaw = (Array.isArray(savedA) ? savedA : []).map(function (a, idx) {
+        var _a$id, _ref9, _a$label;
+        return {
+          id: (_a$id = a.id) !== null && _a$id !== void 0 ? _a$id : idx + 1,
+          name: (_ref9 = (_a$label = a.label) !== null && _a$label !== void 0 ? _a$label : a.name) !== null && _ref9 !== void 0 ? _ref9 : ''
+        };
+      }).filter(function (o) {
+        return o.name;
+      });
+      var aMap = new Map();
+      var _iterator5 = _createForOfIteratorHelper(aOptsRaw),
+        _step5;
+      try {
+        for (_iterator5.s(); !(_step5 = _iterator5.n()).done;) {
+          var _o2 = _step5.value;
+          var _k2 = _o2.name.trim().toLowerCase();
+          if (!aMap.has(_k2)) aMap.set(_k2, _o2);
         }
-      }, _callee3, null, [[0, 5]]);
-    }))();
+      } catch (err) {
+        _iterator5.e(err);
+      } finally {
+        _iterator5.f();
+      }
+      var aOpts = Array.from(aMap.values());
+      setYearOptions(aOpts.length ? aOpts : [{
+        id: 1,
+        name: '2025 - 2026'
+      }]);
+    } catch (_) {
+      setDeptOptions([{
+        id: 1,
+        name: 'Computer Studies Program'
+      }]);
+      setCourseOptions([{
+        id: null,
+        name: 'Bachelor Of Science In Information Technology',
+        departmentName: 'Computer Studies Program'
+      }]);
+      setYearOptions([{
+        id: 1,
+        name: '2025 - 2026'
+      }]);
+    }
+  }, []);
+
+  // Keep options in sync with Settings updates and storage changes
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
+    var buildDeptOpts = function buildDeptOpts(list) {
+      return (Array.isArray(list) ? list : []).map(function (d, idx) {
+        var _ref0, _d$id2, _ref1, _ref10, _d$name2;
+        return {
+          id: (_ref0 = (_d$id2 = d.id) !== null && _d$id2 !== void 0 ? _d$id2 : d.department_id) !== null && _ref0 !== void 0 ? _ref0 : idx + 1,
+          name: (_ref1 = (_ref10 = (_d$name2 = d.name) !== null && _d$name2 !== void 0 ? _d$name2 : d.department_name) !== null && _ref10 !== void 0 ? _ref10 : d.code) !== null && _ref1 !== void 0 ? _ref1 : ''
+        };
+      }).filter(function (o) {
+        return o.name;
+      });
+    };
+    var buildCourseOpts = function buildCourseOpts(list) {
+      return (Array.isArray(list) ? list : []).map(function (c, idx) {
+        var _ref11, _c$id2, _ref12, _ref13, _c$name2, _c$department_id2, _ref14, _c$department2;
+        return {
+          id: (_ref11 = (_c$id2 = c.id) !== null && _c$id2 !== void 0 ? _c$id2 : c.course_id) !== null && _ref11 !== void 0 ? _ref11 : idx + 1,
+          name: (_ref12 = (_ref13 = (_c$name2 = c.name) !== null && _c$name2 !== void 0 ? _c$name2 : c.course_name) !== null && _ref13 !== void 0 ? _ref13 : c.code) !== null && _ref12 !== void 0 ? _ref12 : '',
+          departmentId: (_c$department_id2 = c.department_id) !== null && _c$department_id2 !== void 0 ? _c$department_id2 : null,
+          departmentName: (_ref14 = (_c$department2 = c.department) !== null && _c$department2 !== void 0 ? _c$department2 : c.department_name) !== null && _ref14 !== void 0 ? _ref14 : ''
+        };
+      }).filter(function (o) {
+        return o.name;
+      });
+    };
+    var buildYearOpts = function buildYearOpts(list) {
+      return (Array.isArray(list) ? list : []).map(function (a, idx) {
+        var _ref15, _a$id2, _ref16, _ref17, _ref18, _a$label2;
+        return {
+          id: (_ref15 = (_a$id2 = a.id) !== null && _a$id2 !== void 0 ? _a$id2 : a.academic_year_id) !== null && _ref15 !== void 0 ? _ref15 : idx + 1,
+          name: (_ref16 = (_ref17 = (_ref18 = (_a$label2 = a.label) !== null && _a$label2 !== void 0 ? _a$label2 : a.name) !== null && _ref18 !== void 0 ? _ref18 : a.school_year) !== null && _ref17 !== void 0 ? _ref17 : a.academic_year) !== null && _ref16 !== void 0 ? _ref16 : ''
+        };
+      }).filter(function (o) {
+        return o.name;
+      });
+    };
+    var handler = function handler(e) {
+      var detail = (e === null || e === void 0 ? void 0 : e.detail) || {};
+      if (Array.isArray(detail.departments)) setDeptOptions(buildDeptOpts(detail.departments));
+      if (Array.isArray(detail.courses)) setCourseOptions(buildCourseOpts(detail.courses));
+      if (Array.isArray(detail.academicYears)) setYearOptions(buildYearOpts(detail.academicYears));
+    };
+    var onStorage = function onStorage(ev) {
+      try {
+        if (ev.key === 'settings_departments') {
+          var v = JSON.parse(ev.newValue || '[]');
+          if (Array.isArray(v)) setDeptOptions(buildDeptOpts(v));
+        } else if (ev.key === 'settings_courses') {
+          var _v = JSON.parse(ev.newValue || '[]');
+          if (Array.isArray(_v)) setCourseOptions(buildCourseOpts(_v));
+        } else if (ev.key === 'settings_academicYears') {
+          var _v2 = JSON.parse(ev.newValue || '[]');
+          if (Array.isArray(_v2)) setYearOptions(buildYearOpts(_v2));
+        }
+      } catch (_) {}
+    };
+    var onFocus = function onFocus() {
+      try {
+        var v = JSON.parse(localStorage.getItem('settings_departments') || '[]');
+        if (Array.isArray(v)) setDeptOptions(buildDeptOpts(v));
+      } catch (_) {}
+      try {
+        var _v3 = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+        if (Array.isArray(_v3)) setCourseOptions(buildCourseOpts(_v3));
+      } catch (_) {}
+      try {
+        var _v4 = JSON.parse(localStorage.getItem('settings_academicYears') || '[]');
+        if (Array.isArray(_v4)) setYearOptions(buildYearOpts(_v4));
+      } catch (_) {}
+    };
+    window.addEventListener('settings-updated', handler);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', onFocus);
+    return function () {
+      window.removeEventListener('settings-updated', handler);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', onFocus);
+    };
   }, []);
 
   // Attempt to fetch full record to normalize date fields and map to IDs
@@ -35157,13 +35708,13 @@ function EditStudent(_ref) {
     var id = record === null || record === void 0 ? void 0 : record.student_id;
     if (!id) return;
     var cancelled = false;
-    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4() {
-      var res, s, dob, yyyy, mm, dd, mapToIds, ids, _t4;
-      return _regenerator().w(function (_context4) {
-        while (1) switch (_context4.p = _context4.n) {
+    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
+      var res, s, dob, yyyy, mm, dd, mapToIds, ids, _t;
+      return _regenerator().w(function (_context) {
+        while (1) switch (_context.p = _context.n) {
           case 0:
-            _context4.p = 0;
-            _context4.n = 1;
+            _context.p = 0;
+            _context.n = 1;
             return fetch("/api/students/".concat(id), {
               headers: {
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
@@ -35171,32 +35722,32 @@ function EditStudent(_ref) {
               credentials: 'include'
             });
           case 1:
-            res = _context4.v;
+            res = _context.v;
             if (!(!res.ok || cancelled)) {
-              _context4.n = 2;
+              _context.n = 2;
               break;
             }
-            return _context4.a(2);
+            return _context.a(2);
           case 2:
-            _context4.n = 3;
+            _context.n = 3;
             return res.json();
           case 3:
-            s = _context4.v;
+            s = _context.v;
             if (!cancelled) {
-              _context4.n = 4;
+              _context.n = 4;
               break;
             }
-            return _context4.a(2);
+            return _context.a(2);
           case 4:
             dob = s.date_of_birth ? new Date(s.date_of_birth) : null;
             yyyy = dob ? String(dob.getFullYear()) : '';
             mm = dob ? String(dob.getMonth() + 1).padStart(2, '0') : '';
             dd = dob ? String(dob.getDate()).padStart(2, '0') : ''; // Map department/course/year names to IDs when options are ready
             mapToIds = function mapToIds(prev) {
-              var _ref21, _s$department_name, _ref22, _s$course_name, _ref23, _ref24, _s$school_year, _deptOptions$find$id, _deptOptions$find, _courseOptions$find$i, _courseOptions$find, _yearOptions$find$id, _yearOptions$find;
-              var depName = ((_ref21 = (_s$department_name = s.department_name) !== null && _s$department_name !== void 0 ? _s$department_name : prev.departmentName) !== null && _ref21 !== void 0 ? _ref21 : '').toString();
-              var crsName = ((_ref22 = (_s$course_name = s.course_name) !== null && _s$course_name !== void 0 ? _s$course_name : prev.courseName) !== null && _ref22 !== void 0 ? _ref22 : '').toString();
-              var ayName = ((_ref23 = (_ref24 = (_s$school_year = s.school_year) !== null && _s$school_year !== void 0 ? _s$school_year : s.academic_year) !== null && _ref24 !== void 0 ? _ref24 : s.academic_year_name) !== null && _ref23 !== void 0 ? _ref23 : '').toString();
+              var _ref20, _s$department_name, _ref21, _s$course_name, _ref22, _ref23, _s$school_year, _deptOptions$find$id, _deptOptions$find, _courseOptions$find$i, _courseOptions$find, _yearOptions$find$id, _yearOptions$find;
+              var depName = ((_ref20 = (_s$department_name = s.department_name) !== null && _s$department_name !== void 0 ? _s$department_name : prev.departmentName) !== null && _ref20 !== void 0 ? _ref20 : '').toString();
+              var crsName = ((_ref21 = (_s$course_name = s.course_name) !== null && _s$course_name !== void 0 ? _s$course_name : prev.courseName) !== null && _ref21 !== void 0 ? _ref21 : '').toString();
+              var ayName = ((_ref22 = (_ref23 = (_s$school_year = s.school_year) !== null && _s$school_year !== void 0 ? _s$school_year : s.academic_year) !== null && _ref23 !== void 0 ? _ref23 : s.academic_year_name) !== null && _ref22 !== void 0 ? _ref22 : '').toString();
               var depId = (_deptOptions$find$id = (_deptOptions$find = deptOptions.find(function (d) {
                 return d.name === depName;
               })) === null || _deptOptions$find === void 0 ? void 0 : _deptOptions$find.id) !== null && _deptOptions$find$id !== void 0 ? _deptOptions$find$id : prev.departmentId;
@@ -35235,15 +35786,15 @@ function EditStudent(_ref) {
                 yearLevel: (_s$year_level = s.year_level) !== null && _s$year_level !== void 0 ? _s$year_level : prev.yearLevel
               });
             });
-            _context4.n = 6;
+            _context.n = 6;
             break;
           case 5:
-            _context4.p = 5;
-            _t4 = _context4.v;
+            _context.p = 5;
+            _t = _context.v;
           case 6:
-            return _context4.a(2);
+            return _context.a(2);
         }
-      }, _callee4, null, [[0, 5]]);
+      }, _callee, null, [[0, 5]]);
     }))();
     return function () {
       cancelled = true;
@@ -35270,26 +35821,26 @@ function EditStudent(_ref) {
     return Object.keys(newErrors).length === 0;
   };
   var handleSubmit = /*#__PURE__*/function () {
-    var _ref25 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(e) {
-      var _deptOptions$find2, _courseOptions$find2, _yearOptions$find2, status, dob, yyyy, mm, dd, resolvedDepartmentId, resolvedCourseId, resolvedAYId, payload, response, message, err, firstKey, firstMsg, _t5, _t6, _t7;
-      return _regenerator().w(function (_context5) {
-        while (1) switch (_context5.p = _context5.n) {
+    var _ref24 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2(e) {
+      var _deptOptions$find2, _courseOptions$find2, status, dob, yyyy, mm, dd, resolvedDepartmentId, resolvedCourseId, resolvedAYId, payload, response, message, err, firstKey, firstMsg, _t2, _t3, _t4;
+      return _regenerator().w(function (_context2) {
+        while (1) switch (_context2.p = _context2.n) {
           case 0:
             e.preventDefault();
             if (validateForm()) {
-              _context5.n = 1;
+              _context2.n = 1;
               break;
             }
-            return _context5.a(2);
+            return _context2.a(2);
           case 1:
             if (record !== null && record !== void 0 && record.student_id) {
-              _context5.n = 2;
+              _context2.n = 2;
               break;
             }
-            return _context5.a(2);
+            return _context2.a(2);
           case 2:
             setLoading(true);
-            _context5.p = 3;
+            _context2.p = 3;
             status = formData.status ? String(formData.status).toLowerCase() : undefined;
             dob = formData.dateOfBirth ? new Date(formData.dateOfBirth) : null;
             yyyy = dob ? String(dob.getFullYear()) : '';
@@ -35301,9 +35852,7 @@ function EditStudent(_ref) {
             resolvedCourseId = formData.courseId != null ? formData.courseId : (_courseOptions$find2 = courseOptions.find(function (c) {
               return (c.name || '').trim() === (formData.courseName || '').trim();
             })) === null || _courseOptions$find2 === void 0 ? void 0 : _courseOptions$find2.id;
-            resolvedAYId = formData.academicYearId != null ? formData.academicYearId : (_yearOptions$find2 = yearOptions.find(function (y) {
-              return (y.name || '').trim() === (formData.academicYearName || '').trim();
-            })) === null || _yearOptions$find2 === void 0 ? void 0 : _yearOptions$find2.id; // Only include fields the backend accepts (matches Student::$fillable)
+            resolvedAYId = formData.academicYearId != null ? formData.academicYearId : null; // Only include fields the backend accepts (matches Student::$fillable)
             payload = _objectSpread(_objectSpread(_objectSpread(_objectSpread(_objectSpread({
               first_name: formData.firstName,
               middle_name: formData.middleName || null,
@@ -35325,7 +35874,7 @@ function EditStudent(_ref) {
             } : {}), formData.yearLevel ? {
               year_level: formData.yearLevel
             } : {});
-            _context5.n = 4;
+            _context2.n = 4;
             return fetch("/api/students/".concat(record.student_id), {
               method: 'PUT',
               headers: {
@@ -35337,17 +35886,17 @@ function EditStudent(_ref) {
               body: JSON.stringify(payload)
             });
           case 4:
-            response = _context5.v;
+            response = _context2.v;
             if (response.ok) {
-              _context5.n = 12;
+              _context2.n = 12;
               break;
             }
             message = 'Failed to update student';
-            _context5.p = 5;
-            _context5.n = 6;
+            _context2.p = 5;
+            _context2.n = 6;
             return response.json();
           case 6:
-            err = _context5.v;
+            err = _context2.v;
             if (err && err.errors) {
               firstKey = Object.keys(err.errors)[0];
               firstMsg = err.errors[firstKey][0];
@@ -35355,43 +35904,43 @@ function EditStudent(_ref) {
             } else if (err && err.message) {
               message = err.message;
             }
-            _context5.n = 11;
+            _context2.n = 11;
             break;
           case 7:
-            _context5.p = 7;
-            _t5 = _context5.v;
-            _context5.p = 8;
-            _context5.n = 9;
+            _context2.p = 7;
+            _t2 = _context2.v;
+            _context2.p = 8;
+            _context2.n = 9;
             return response.text();
           case 9:
-            message = _context5.v;
-            _context5.n = 11;
+            message = _context2.v;
+            _context2.n = 11;
             break;
           case 10:
-            _context5.p = 10;
-            _t6 = _context5.v;
+            _context2.p = 10;
+            _t3 = _context2.v;
           case 11:
             throw new Error(message);
           case 12:
             if (onSuccess) onSuccess();
-            _context5.n = 14;
+            _context2.n = 14;
             break;
           case 13:
-            _context5.p = 13;
-            _t7 = _context5.v;
-            console.error('Error updating student:', _t7);
-            alert((_t7 === null || _t7 === void 0 ? void 0 : _t7.message) || 'Failed to update student');
+            _context2.p = 13;
+            _t4 = _context2.v;
+            console.error('Error updating student:', _t4);
+            alert((_t4 === null || _t4 === void 0 ? void 0 : _t4.message) || 'Failed to update student');
           case 14:
-            _context5.p = 14;
+            _context2.p = 14;
             setLoading(false);
-            return _context5.f(14);
+            return _context2.f(14);
           case 15:
-            return _context5.a(2);
+            return _context2.a(2);
         }
-      }, _callee5, null, [[8, 10], [5, 7], [3, 13, 14, 15]]);
+      }, _callee2, null, [[8, 10], [5, 7], [3, 13, 14, 15]]);
     }));
     return function handleSubmit(_x) {
-      return _ref25.apply(this, arguments);
+      return _ref24.apply(this, arguments);
     };
   }();
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
@@ -35526,7 +36075,7 @@ function EditStudent(_ref) {
               children: "Course:"
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("select", {
               name: "courseId",
-              value: String((_ref26 = (_formData$courseId = formData.courseId) !== null && _formData$courseId !== void 0 ? _formData$courseId : formData.courseName) !== null && _ref26 !== void 0 ? _ref26 : ''),
+              value: String((_ref25 = (_formData$courseId = formData.courseId) !== null && _formData$courseId !== void 0 ? _formData$courseId : formData.courseName) !== null && _ref25 !== void 0 ? _ref25 : ''),
               onChange: function onChange(e) {
                 var _found$id, _found, _found$name, _found2;
                 var raw = e.target.value;
@@ -35558,11 +36107,11 @@ function EditStudent(_ref) {
               children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("option", {
                 value: ""
               }), filteredCourseOptions.map(function (c) {
-                var _c$id2, _c$id3;
+                var _c$id3, _c$id4;
                 return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("option", {
-                  value: String((_c$id3 = c.id) !== null && _c$id3 !== void 0 ? _c$id3 : c.name),
+                  value: String((_c$id4 = c.id) !== null && _c$id4 !== void 0 ? _c$id4 : c.name),
                   children: c.name
-                }, String((_c$id2 = c.id) !== null && _c$id2 !== void 0 ? _c$id2 : c.name));
+                }, String((_c$id3 = c.id) !== null && _c$id3 !== void 0 ? _c$id3 : c.name));
               })]
             })]
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
@@ -35792,13 +36341,13 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _EditFaculty__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./EditFaculty */ "./resources/js/components/modules/EditFaculty.js");
 /* harmony import */ var _SuccessNotification__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../SuccessNotification */ "./resources/js/components/SuccessNotification.js");
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
+function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
 function _toConsumableArray(r) { return _arrayWithoutHoles(r) || _iterableToArray(r) || _unsupportedIterableToArray(r) || _nonIterableSpread(); }
 function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
 function _iterableToArray(r) { if ("undefined" != typeof Symbol && null != r[Symbol.iterator] || null != r["@@iterator"]) return Array.from(r); }
 function _arrayWithoutHoles(r) { if (Array.isArray(r)) return _arrayLikeToArray(r); }
-function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
-function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i["return"]) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
-function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
 function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
@@ -35918,6 +36467,9 @@ function Faculty() {
           var val = JSON.parse(e.newValue || 'null');
           if (Array.isArray(val)) setDepartments(pickDepartmentNames(val));
         } catch (_) {}
+      } else if (e && e.key === 'faculty_local') {
+        // Another tab or module updated local faculty cache
+        fetchFaculty();
       }
     };
     var onFocus = function onFocus() {
@@ -35925,9 +36477,15 @@ function Faculty() {
         var saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
         if (Array.isArray(saved)) setDepartments(pickDepartmentNames(saved));
       } catch (_) {}
+      // Re-sync faculty from local cache/API when window regains focus
+      fetchFaculty();
+    };
+    var onFaculty = function onFaculty() {
+      fetchFaculty();
     };
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', onFocus);
+    window.addEventListener('faculty-updated', onFaculty);
     // Prime from localStorage
     try {
       var savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
@@ -35937,6 +36495,7 @@ function Faculty() {
       window.removeEventListener('settings-updated', handler);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('faculty-updated', onFaculty);
     };
   }, []);
 
@@ -35948,7 +36507,7 @@ function Faculty() {
   };
   var fetchFaculty = /*#__PURE__*/function () {
     var _ref = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
-      var response, data, rows, nameById, saved, _iterator2, _step2, d, _d$id, id, nm, normalized, _t;
+      var response, data, rows, nameById, saved, _iterator2, _step2, d, _d$id, id, nm, fromApi, fromLocal, _saved, keyFn, map, combined, _t;
       return _regenerator().w(function (_context) {
         while (1) switch (_context.p = _context.n) {
           case 0:
@@ -35974,91 +36533,54 @@ function Faculty() {
             data = _context.v;
             rows = [];
             if (Array.isArray(data)) rows = data;else if (Array.isArray(data === null || data === void 0 ? void 0 : data.data)) rows = data.data;else if (Array.isArray(data === null || data === void 0 ? void 0 : data.records)) rows = data.records;
-
-            // If no rows, show sample data for demo
-            if (rows.length === 0) {
-              setFaculty([{
-                faculty_id: 1,
-                first_name: 'Joemer',
-                middle_name: 'G.',
-                last_name: 'Madelo',
-                suffix: '',
-                sex: 'Male',
-                email_address: 'joemer.madelo@urios.edu.ph',
-                department_name: 'Teacher Education Program',
-                status: 'active'
-              }, {
-                faculty_id: 2,
-                first_name: 'John Ray',
-                middle_name: 'S.',
-                last_name: 'Subrastas',
-                suffix: '',
-                sex: 'Male',
-                email_address: 'john.subrastas@urios.edu.ph',
-                department_name: 'Computer Studies Program',
-                status: 'active'
-              }, {
-                faculty_id: 3,
-                first_name: 'Mayjoy',
-                middle_name: 'B.',
-                last_name: 'Cillo',
-                suffix: '',
-                sex: 'Female',
-                email_address: 'mayjoy.cillo@urios.edu.ph',
-                department_name: 'Computer Studies Program',
-                status: 'active'
-              }, {
-                faculty_id: 4,
-                first_name: 'Jerry',
-                middle_name: '',
-                last_name: 'Herskovitz',
-                suffix: '',
-                sex: 'Male',
-                email_address: 'jerry.herskovitz@urios.edu.ph',
-                department_name: 'Arts & Science Program',
-                status: 'archived'
-              }, {
-                faculty_id: 5,
-                first_name: 'Jose',
-                middle_name: 'Z.',
-                last_name: 'Madelo',
-                suffix: '',
-                sex: 'Male',
-                email_address: 'jose.madelo@urios.edu.ph',
-                department_name: 'Computer Studies Program',
-                status: 'archived'
-              }]);
-            } else {
-              // Map department name using Settings when missing
-              nameById = {};
-              try {
-                saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-                if (Array.isArray(saved)) {
-                  _iterator2 = _createForOfIteratorHelper(saved);
-                  try {
-                    for (_iterator2.s(); !(_step2 = _iterator2.n()).done;) {
-                      d = _step2.value;
-                      if (d && (d.id != null || d.department_id != null)) {
-                        id = String((_d$id = d.id) !== null && _d$id !== void 0 ? _d$id : d.department_id);
-                        nm = d.name || d.department_name || d.code || '';
-                        if (id && nm) nameById[id] = nm;
-                      }
+            // Map department name using Settings when missing
+            nameById = {};
+            try {
+              saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+              if (Array.isArray(saved)) {
+                _iterator2 = _createForOfIteratorHelper(saved);
+                try {
+                  for (_iterator2.s(); !(_step2 = _iterator2.n()).done;) {
+                    d = _step2.value;
+                    if (d && (d.id != null || d.department_id != null)) {
+                      id = String((_d$id = d.id) !== null && _d$id !== void 0 ? _d$id : d.department_id);
+                      nm = d.name || d.department_name || d.code || '';
+                      if (id && nm) nameById[id] = nm;
                     }
-                  } catch (err) {
-                    _iterator2.e(err);
-                  } finally {
-                    _iterator2.f();
                   }
+                } catch (err) {
+                  _iterator2.e(err);
+                } finally {
+                  _iterator2.f();
                 }
-              } catch (_) {}
-              normalized = rows.map(function (r) {
-                return _objectSpread(_objectSpread({}, r), {}, {
-                  status: (r.status || '').toString().toLowerCase(),
-                  department_name: r.department_name || r.department || r.departmentName || (r.department_id != null ? nameById[String(r.department_id)] : '')
-                });
+              }
+            } catch (_) {}
+            fromApi = rows.map(function (r) {
+              return _objectSpread(_objectSpread({}, r), {}, {
+                status: (r.status || '').toString().toLowerCase(),
+                department_name: r.department_name || r.department || r.departmentName || (r.department_id != null ? nameById[String(r.department_id)] : '')
               });
-              setFaculty(normalized);
-            }
+            }); // Merge with local cache for persistence across refreshes
+            fromLocal = [];
+            try {
+              _saved = JSON.parse(localStorage.getItem('faculty_local') || '[]');
+              if (Array.isArray(_saved)) {
+                fromLocal = _saved.map(function (r) {
+                  return _objectSpread(_objectSpread({}, r), {}, {
+                    status: (r.status || '').toString().toLowerCase(),
+                    department_name: r.department_name || r.department || r.departmentName || (r.department_id != null ? nameById[String(r.department_id)] : '')
+                  });
+                });
+              }
+            } catch (_) {}
+            keyFn = function keyFn(r) {
+              return r && (r.faculty_id != null ? "id:".concat(r.faculty_id) : r.email_address ? "email:".concat(String(r.email_address).toLowerCase()) : "name:".concat(r.first_name || '').concat(r.last_name || ''));
+            };
+            map = new Map([].concat(_toConsumableArray(fromApi), _toConsumableArray(fromLocal)).map(function (r) {
+              return [keyFn(r), r];
+            }));
+            combined = Array.from(map.values());
+            setFaculty(combined);
             _context.n = 5;
             break;
           case 4:
@@ -36106,7 +36628,7 @@ function Faculty() {
   }();
   var handleArchive = /*#__PURE__*/function () {
     var _ref3 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3(id) {
-      var response, _t2;
+      var response, list, next, _t2;
       return _regenerator().w(function (_context3) {
         while (1) switch (_context3.p = _context3.n) {
           case 0:
@@ -36135,6 +36657,29 @@ function Faculty() {
                 }) : r;
               });
             });
+            // Sync local cache and notify
+            try {
+              list = function () {
+                try {
+                  return JSON.parse(localStorage.getItem('faculty_local') || '[]');
+                } catch (_unused) {
+                  return [];
+                }
+              }();
+              next = (Array.isArray(list) ? list : []).map(function (r) {
+                return r.faculty_id === id ? _objectSpread(_objectSpread({}, r), {}, {
+                  status: 'archived',
+                  archived_at: new Date().toISOString()
+                }) : r;
+              });
+              localStorage.setItem('faculty_local', JSON.stringify(next));
+              window.dispatchEvent(new CustomEvent('faculty-updated', {
+                detail: {
+                  id: id,
+                  action: 'archive'
+                }
+              }));
+            } catch (_) {}
             // Show success, but stay on current (Active) view
             setSuccessTitle('Archived Added');
             setSuccessMessage('The faculty has been moved to the Archived List.');
@@ -36161,7 +36706,7 @@ function Faculty() {
   }();
   var handleRestore = /*#__PURE__*/function () {
     var _ref4 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4(id) {
-      var response, _t3;
+      var response, list, next, _t3;
       return _regenerator().w(function (_context4) {
         while (1) switch (_context4.p = _context4.n) {
           case 0:
@@ -36195,6 +36740,29 @@ function Faculty() {
                 }) : r;
               });
             });
+            // Sync local cache and notify
+            try {
+              list = function () {
+                try {
+                  return JSON.parse(localStorage.getItem('faculty_local') || '[]');
+                } catch (_unused2) {
+                  return [];
+                }
+              }();
+              next = (Array.isArray(list) ? list : []).map(function (r) {
+                return r.faculty_id === id ? _objectSpread(_objectSpread({}, r), {}, {
+                  status: 'active',
+                  archived_at: null
+                }) : r;
+              });
+              localStorage.setItem('faculty_local', JSON.stringify(next));
+              window.dispatchEvent(new CustomEvent('faculty-updated', {
+                detail: {
+                  id: id,
+                  action: 'restore'
+                }
+              }));
+            } catch (_) {}
             setSuccessTitle('Faculty Restored');
             setSuccessMessage('Successfully restored to active list.');
             setShowSuccess(true);
@@ -36221,7 +36789,7 @@ function Faculty() {
   }();
   var handleDelete = /*#__PURE__*/function () {
     var _ref5 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(id) {
-      var response, _t4;
+      var response, list, next, _t4;
       return _regenerator().w(function (_context5) {
         while (1) switch (_context5.p = _context5.n) {
           case 0:
@@ -36253,6 +36821,26 @@ function Faculty() {
                 return r.faculty_id !== id;
               });
             });
+            // Remove from local cache and notify
+            try {
+              list = function () {
+                try {
+                  return JSON.parse(localStorage.getItem('faculty_local') || '[]');
+                } catch (_unused3) {
+                  return [];
+                }
+              }();
+              next = (Array.isArray(list) ? list : []).filter(function (r) {
+                return r.faculty_id !== id;
+              });
+              localStorage.setItem('faculty_local', JSON.stringify(next));
+              window.dispatchEvent(new CustomEvent('faculty-updated', {
+                detail: {
+                  id: id,
+                  action: 'delete'
+                }
+              }));
+            } catch (_) {}
             // Fallback refresh (handles true deletes if backend supports it)
             fetchFaculty();
             _context5.n = 5;
@@ -38281,7 +38869,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
 // Normalize helpers copied in-line to avoid cross-module dependency
 
 var normalizeStudent = function normalizeStudent(s) {
-  var _ref, _ref2, _ref3, _s$student_id, _ref4, _ref5, _ref6, _s$first_name, _ref7, _ref8, _ref9, _s$middle_name, _ref0, _ref1, _ref10, _s$last_name, _ref11, _ref12, _s$email_address, _ref13, _ref14, _ref15, _s$department_name, _ref16, _ref17, _ref18, _s$course_name, _s$status, _ref19, _ref20, _s$year_level, _ref21, _ref22, _ref23, _s$academic_year;
+  var _ref, _ref2, _ref3, _s$student_id, _ref4, _ref5, _ref6, _s$first_name, _ref7, _ref8, _ref9, _s$middle_name, _ref0, _ref1, _ref10, _s$last_name, _ref11, _ref12, _s$email_address, _ref13, _ref14, _ref15, _s$department_name, _ref16, _ref17, _ref18, _s$course_name, _s$status, _ref19, _ref20, _s$year_level, _ref21, _ref22, _ref23, _s$academic_year, _ref24, _ref25, _s$academic_year_id;
   if (!s || _typeof(s) !== 'object') return null;
   var id = (_ref = (_ref2 = (_ref3 = (_s$student_id = s.student_id) !== null && _s$student_id !== void 0 ? _s$student_id : s.id) !== null && _ref3 !== void 0 ? _ref3 : s.studentId) !== null && _ref2 !== void 0 ? _ref2 : s.StudentID) !== null && _ref !== void 0 ? _ref : Date.now();
   var first = (_ref4 = (_ref5 = (_ref6 = (_s$first_name = s.first_name) !== null && _s$first_name !== void 0 ? _s$first_name : s.firstName) !== null && _ref6 !== void 0 ? _ref6 : s.firstname) !== null && _ref5 !== void 0 ? _ref5 : s.fname) !== null && _ref4 !== void 0 ? _ref4 : '';
@@ -38293,12 +38881,14 @@ var normalizeStudent = function normalizeStudent(s) {
   var status = String((_s$status = s.status) !== null && _s$status !== void 0 ? _s$status : 'active').toLowerCase();
   var year = (_ref19 = (_ref20 = (_s$year_level = s.year_level) !== null && _s$year_level !== void 0 ? _s$year_level : s.yearLevel) !== null && _ref20 !== void 0 ? _ref20 : s.year) !== null && _ref19 !== void 0 ? _ref19 : '';
   var ay = (_ref21 = (_ref22 = (_ref23 = (_s$academic_year = s.academic_year) !== null && _s$academic_year !== void 0 ? _s$academic_year : s.school_year) !== null && _ref23 !== void 0 ? _ref23 : s.academic_year_name) !== null && _ref22 !== void 0 ? _ref22 : s.academicYear) !== null && _ref21 !== void 0 ? _ref21 : '';
+  var ayid = (_ref24 = (_ref25 = (_s$academic_year_id = s.academic_year_id) !== null && _s$academic_year_id !== void 0 ? _s$academic_year_id : s.academicYearId) !== null && _ref25 !== void 0 ? _ref25 : s.acYearId) !== null && _ref24 !== void 0 ? _ref24 : null;
   return {
     student_id: id,
     name: "".concat(first, " ").concat(middle || '', " ").concat(last).trim(),
     course_name: course,
     year_level: year,
     academic_year: String(ay || ''),
+    academic_year_id: ayid,
     status: status
   };
 };
@@ -38349,6 +38939,11 @@ function Reporting() {
     _useState16 = _slicedToArray(_useState15, 2),
     academicYears = _useState16[0],
     setAcademicYears = _useState16[1];
+  var ayMapRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Map());
+  var _useState17 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(0),
+    _useState18 = _slicedToArray(_useState17, 2),
+    ayTick = _useState18[0],
+    setAyTick = _useState18[1];
   var pickCourseNames = function pickCourseNames(list) {
     var map = new Map();
     var _iterator = _createForOfIteratorHelper(Array.isArray(list) ? list : []),
@@ -38399,7 +38994,7 @@ function Reporting() {
 
     // Students (API + localStorage fallback merged like Students.js)
     _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
-      var res, apiList, raw, localList, saved, byId, _iterator3, _step3, _s$student_id2, s, _iterator4, _step4, _s$student_id3, _s, key, _t, _t2;
+      var res, apiList, raw, localList, saved, byId, _iterator3, _step3, _s$student_id2, s, _iterator4, _step4, _s$student_id3, _s, key, mapped, _t, _t2;
       return _regenerator().w(function (_context) {
         while (1) switch (_context.p = _context.n) {
           case 0:
@@ -38462,7 +39057,12 @@ function Reporting() {
             } finally {
               _iterator4.f();
             }
-            setStudents(Array.from(byId.values()));
+            mapped = Array.from(byId.values()).map(function (s) {
+              return _objectSpread(_objectSpread({}, s), {}, {
+                academic_year: s.academic_year || ayMapRef.current.get(String(s.academic_year_id)) || s.academic_year
+              });
+            });
+            setStudents(mapped);
             _context.n = 8;
             break;
           case 7:
@@ -38547,66 +39147,48 @@ function Reporting() {
 
     // Academic Years: API first, then Settings, then seed
     _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5() {
-      var res, list, names, saved, _names, _t4, _t5;
+      var saved, list, labels, uniq, map, _iterator5, _step5, _a$id, _a$label2, a, id, label;
       return _regenerator().w(function (_context5) {
-        while (1) switch (_context5.p = _context5.n) {
+        while (1) switch (_context5.n) {
           case 0:
-            _context5.p = 0;
-            _context5.n = 1;
-            return fetch('/api/academic-years', {
-              credentials: 'include'
-            });
+            try {
+              saved = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
+              list = Array.isArray(saved) ? saved : [];
+              labels = list.filter(function (a) {
+                return !(a.archived || a.archived_at);
+              }).map(function (a) {
+                var _a$label;
+                return (_a$label = a.label) !== null && _a$label !== void 0 ? _a$label : a.name;
+              }).filter(Boolean);
+              uniq = Array.from(new Map(labels.map(function (l) {
+                return [l.trim().toLowerCase(), l];
+              })).values());
+              setAcademicYears(['All Academic Year'].concat(uniq));
+              map = new Map();
+              _iterator5 = _createForOfIteratorHelper(list);
+              try {
+                for (_iterator5.s(); !(_step5 = _iterator5.n()).done;) {
+                  a = _step5.value;
+                  id = (_a$id = a.id) !== null && _a$id !== void 0 ? _a$id : a.academic_year_id;
+                  label = (_a$label2 = a.label) !== null && _a$label2 !== void 0 ? _a$label2 : a.name;
+                  if (id != null && label) map.set(String(id), label);
+                }
+              } catch (err) {
+                _iterator5.e(err);
+              } finally {
+                _iterator5.f();
+              }
+              ayMapRef.current = map;
+              setAyTick(function (t) {
+                return t + 1;
+              });
+            } catch (_) {
+              setAcademicYears(['All Academic Year', '2025 - 2026']);
+            }
           case 1:
-            res = _context5.v;
-            if (res.ok) {
-              _context5.n = 2;
-              break;
-            }
-            throw new Error('Failed');
-          case 2:
-            _context5.n = 3;
-            return res.json()["catch"](function () {
-              return [];
-            });
-          case 3:
-            list = _context5.v;
-            names = (Array.isArray(list) ? list : []).map(function (a) {
-              var _ref29, _ref30, _a$school_year;
-              return (_ref29 = (_ref30 = (_a$school_year = a.school_year) !== null && _a$school_year !== void 0 ? _a$school_year : a.academic_year) !== null && _ref30 !== void 0 ? _ref30 : a.label) !== null && _ref29 !== void 0 ? _ref29 : a.name;
-            }).filter(Boolean);
-            if (!names.length) {
-              _context5.n = 4;
-              break;
-            }
-            return _context5.a(2, setAcademicYears(['All Academic Year'].concat(_toConsumableArray(names))));
-          case 4:
-            throw new Error('Empty');
-          case 5:
-            _context5.p = 5;
-            _t4 = _context5.v;
-            _context5.p = 6;
-            saved = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
-            _names = (Array.isArray(saved) ? saved : []).map(function (a) {
-              var _a$label;
-              return (_a$label = a.label) !== null && _a$label !== void 0 ? _a$label : a.name;
-            }).filter(Boolean);
-            if (!_names.length) {
-              _context5.n = 7;
-              break;
-            }
-            return _context5.a(2, setAcademicYears(['All Academic Year'].concat(_toConsumableArray(_names))));
-          case 7:
-            _context5.n = 9;
-            break;
-          case 8:
-            _context5.p = 8;
-            _t5 = _context5.v;
-          case 9:
-            setAcademicYears(['All Academic Year', '2025 - 2026']);
-          case 10:
             return _context5.a(2);
         }
-      }, _callee5, null, [[6, 8], [0, 5]]);
+      }, _callee5);
     }))();
 
     // Keep in sync with Settings page updates
@@ -38616,10 +39198,27 @@ function Reporting() {
       if (Array.isArray(detail.departments)) setDepartments(pickDepartmentNames(detail.departments));
       if (Array.isArray(detail.academicYears)) {
         var names = detail.academicYears.map(function (a) {
-          var _a$label2;
-          return (_a$label2 = a.label) !== null && _a$label2 !== void 0 ? _a$label2 : a.name;
+          var _a$label3;
+          return (_a$label3 = a.label) !== null && _a$label3 !== void 0 ? _a$label3 : a.name;
         }).filter(Boolean);
         if (names.length) setAcademicYears(['All Academic Year'].concat(_toConsumableArray(names)));
+        var map = new Map();
+        var _iterator6 = _createForOfIteratorHelper(detail.academicYears),
+          _step6;
+        try {
+          for (_iterator6.s(); !(_step6 = _iterator6.n()).done;) {
+            var _a$id2, _a$label4;
+            var a = _step6.value;
+            var id = (_a$id2 = a.id) !== null && _a$id2 !== void 0 ? _a$id2 : a.academic_year_id;
+            var label = (_a$label4 = a.label) !== null && _a$label4 !== void 0 ? _a$label4 : a.name;
+            if (id != null && label) map.set(String(id), label);
+          }
+        } catch (err) {
+          _iterator6.e(err);
+        } finally {
+          _iterator6.f();
+        }
+        ayMapRef.current = map;
       }
     };
     window.addEventListener('settings-updated', settingsHandler);
@@ -38632,6 +39231,35 @@ function Reporting() {
         } else if (ev.key === 'settings_departments') {
           var _val = JSON.parse(ev.newValue || 'null');
           if (Array.isArray(_val)) setDepartments(pickDepartmentNames(_val));
+        } else if (ev.key === 'settings_academicYears') {
+          var _val2 = JSON.parse(ev.newValue || 'null');
+          if (Array.isArray(_val2)) {
+            var names = _val2.map(function (a) {
+              var _a$label5;
+              return (_a$label5 = a.label) !== null && _a$label5 !== void 0 ? _a$label5 : a.name;
+            }).filter(Boolean);
+            if (names.length) setAcademicYears(['All Academic Year'].concat(_toConsumableArray(names)));
+            var map = new Map();
+            var _iterator7 = _createForOfIteratorHelper(_val2),
+              _step7;
+            try {
+              for (_iterator7.s(); !(_step7 = _iterator7.n()).done;) {
+                var _a$id3, _a$label6;
+                var a = _step7.value;
+                var id = (_a$id3 = a.id) !== null && _a$id3 !== void 0 ? _a$id3 : a.academic_year_id;
+                var label = (_a$label6 = a.label) !== null && _a$label6 !== void 0 ? _a$label6 : a.name;
+                if (id != null && label) map.set(String(id), label);
+              }
+            } catch (err) {
+              _iterator7.e(err);
+            } finally {
+              _iterator7.f();
+            }
+            ayMapRef.current = map;
+            setAyTick(function (t) {
+              return t + 1;
+            });
+          }
         }
       } catch (_) {}
     };
@@ -38648,10 +39276,27 @@ function Reporting() {
         var sa = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
         if (Array.isArray(sa)) {
           var names = sa.map(function (a) {
-            var _a$label3;
-            return (_a$label3 = a.label) !== null && _a$label3 !== void 0 ? _a$label3 : a.name;
+            var _a$label7;
+            return (_a$label7 = a.label) !== null && _a$label7 !== void 0 ? _a$label7 : a.name;
           }).filter(Boolean);
           if (names.length) setAcademicYears(['All Academic Year'].concat(_toConsumableArray(names)));
+          var map = new Map();
+          var _iterator8 = _createForOfIteratorHelper(sa),
+            _step8;
+          try {
+            for (_iterator8.s(); !(_step8 = _iterator8.n()).done;) {
+              var _a$id4, _a$label8;
+              var a = _step8.value;
+              var id = (_a$id4 = a.id) !== null && _a$id4 !== void 0 ? _a$id4 : a.academic_year_id;
+              var label = (_a$label8 = a.label) !== null && _a$label8 !== void 0 ? _a$label8 : a.name;
+              if (id != null && label) map.set(String(id), label);
+            }
+          } catch (err) {
+            _iterator8.e(err);
+          } finally {
+            _iterator8.f();
+          }
+          ayMapRef.current = map;
         }
       } catch (_) {}
     };
@@ -38663,6 +39308,17 @@ function Reporting() {
       window.removeEventListener('focus', onFocus);
     };
   }, []);
+
+  // When AY map changes, re-map academic_year from id for existing student rows
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
+    setStudents(function (prev) {
+      return prev.map(function (s) {
+        return _objectSpread(_objectSpread({}, s), {}, {
+          academic_year: s.academic_year || ayMapRef.current.get(String(s.academic_year_id)) || s.academic_year
+        });
+      });
+    });
+  }, [ayTick]);
 
   // Filters
   var filteredStudents = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
@@ -38710,9 +39366,9 @@ function Reporting() {
     var headers = [];
     var filename = '';
     if (activeTab === 'students') {
-      headers = ['Student ID', 'Student', 'Course', 'Year', 'Status'];
+      headers = ['Student ID', 'Student', 'Course', 'Academic Year', 'Status'];
       rows = filteredStudents.map(function (r) {
-        return [r.student_id || '', r.name || '', r.course_name || '', r.year_level || '', String(r.status || '').toUpperCase()];
+        return [r.student_id || '', r.name || '', r.course_name || '', r.academic_year || '', String(r.status || '').toUpperCase()];
       });
       filename = 'student_report_' + new Date().toISOString().slice(0, 10) + '.csv';
     } else {
@@ -38965,7 +39621,7 @@ function Reporting() {
                 padding: '14px 20px',
                 width: '16%'
               },
-              children: "Year"
+              children: "Academic Year"
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("th", {
               style: {
                 padding: '14px 20px',
@@ -38999,7 +39655,7 @@ function Reporting() {
                 style: {
                   padding: '18px 20px'
                 },
-                children: row.year_level || 'N/A'
+                children: row.academic_year || 'N/A'
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("td", {
                 style: {
                   padding: '18px 20px'
@@ -39821,7 +40477,7 @@ function Settings(_ref3) {
                 head: d.department_head || '',
                 archived: !!d.archived_at
               };
-            }); // Merge by name to avoid duplicates if local has same items
+            }); // Update existing by name; DO NOT add remote-only extras
             setDepartments(function (prev) {
               var byName = new Map(prev.map(function (x) {
                 return [x.name, x];
@@ -39831,7 +40487,16 @@ function Settings(_ref3) {
               try {
                 for (_iterator4.s(); !(_step4 = _iterator4.n()).done;) {
                   var d = _step4.value;
-                  if (!byName.has(d.name)) byName.set(d.name, d);
+                  if (byName.has(d.name)) {
+                    var _exist$id4;
+                    var exist = byName.get(d.name);
+                    byName.set(d.name, _objectSpread(_objectSpread({}, exist), {}, {
+                      id: (_exist$id4 = exist.id) !== null && _exist$id4 !== void 0 ? _exist$id4 : d.id,
+                      code: exist.code || d.code,
+                      head: exist.head || d.head,
+                      archived: exist.archived || d.archived
+                    }));
+                  }
                 }
               } catch (err) {
                 _iterator4.e(err);
@@ -39898,7 +40563,6 @@ function Settings(_ref3) {
               };
             });
             setCourses(function (prev) {
-              // merge by name
               var byName = new Map(prev.map(function (x) {
                 return [x.name, x];
               }));
@@ -39907,7 +40571,17 @@ function Settings(_ref3) {
               try {
                 for (_iterator5.s(); !(_step5 = _iterator5.n()).done;) {
                   var c = _step5.value;
-                  if (!byName.has(c.name)) byName.set(c.name, c);
+                  if (byName.has(c.name)) {
+                    var _exist$id5;
+                    var exist = byName.get(c.name);
+                    byName.set(c.name, _objectSpread(_objectSpread({}, exist), {}, {
+                      id: (_exist$id5 = exist.id) !== null && _exist$id5 !== void 0 ? _exist$id5 : c.id,
+                      code: exist.code || c.code,
+                      department: exist.department || c.department,
+                      credits: exist.credits || c.credits,
+                      archived: exist.archived || c.archived
+                    }));
+                  }
                 }
               } catch (err) {
                 _iterator5.e(err);
@@ -39915,7 +40589,15 @@ function Settings(_ref3) {
                 _iterator5.f();
               }
               var merged = Array.from(byName.values());
-              syncAndNotify(merged, departments, academicYears);
+              try {
+                localStorage.setItem('settings_courses', JSON.stringify(merged));
+                var detail = {
+                  courses: merged
+                };
+                window.dispatchEvent(new CustomEvent('settings-updated', {
+                  detail: detail
+                }));
+              } catch (_) {}
               return merged;
             });
           case 3:
@@ -39960,7 +40642,17 @@ function Settings(_ref3) {
               try {
                 for (_iterator6.s(); !(_step6 = _iterator6.n()).done;) {
                   var a = _step6.value;
-                  if (!byLabel.has(a.label)) byLabel.set(a.label, a);
+                  if (byLabel.has(a.label)) {
+                    var _exist$id6;
+                    var exist = byLabel.get(a.label);
+                    byLabel.set(a.label, _objectSpread(_objectSpread({}, exist), {}, {
+                      id: (_exist$id6 = exist.id) !== null && _exist$id6 !== void 0 ? _exist$id6 : a.id,
+                      start: exist.start || a.start,
+                      end: exist.end || a.end,
+                      status: exist.status || a.status,
+                      archived: exist.archived || a.archived
+                    }));
+                  }
                 }
               } catch (err) {
                 _iterator6.e(err);
@@ -39968,7 +40660,15 @@ function Settings(_ref3) {
                 _iterator6.f();
               }
               var merged = Array.from(byLabel.values());
-              syncAndNotify(courses, departments, merged);
+              try {
+                localStorage.setItem('settings_academicYears', JSON.stringify(merged));
+                var detail = {
+                  academicYears: merged
+                };
+                window.dispatchEvent(new CustomEvent('settings-updated', {
+                  detail: detail
+                }));
+              } catch (_) {}
               return merged;
             });
           case 8:
@@ -41670,6 +42370,9 @@ function Students() {
   };
 
   // Normalizers for filters from Settings
+  var normalizeKey = function normalizeKey(s) {
+    return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/\bprograms\b/g, 'program').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+and\s+/g, ' ').replace(/\s+/g, ' ').trim();
+  };
   var pickCourseNames = function pickCourseNames(list) {
     var map = new Map();
     var _iterator = _createForOfIteratorHelper(Array.isArray(list) ? list : []),
@@ -41681,7 +42384,7 @@ function Students() {
         var raw = (c.name || c.course_name || c.code || '').toString();
         var label = raw.trim().replace(/\s+/g, ' ');
         if (!label) continue;
-        var key = label.toLowerCase();
+        var key = normalizeKey(label);
         if (!map.has(key)) map.set(key, label);
       }
     } catch (err) {
@@ -41702,7 +42405,7 @@ function Students() {
         var raw = (d.name || d.department_name || d.code || '').toString();
         var label = raw.trim().replace(/\s+/g, ' ');
         if (!label) continue;
-        var key = label.toLowerCase();
+        var key = normalizeKey(label);
         if (!map.has(key)) map.set(key, label);
       }
     } catch (err) {
@@ -42169,126 +42872,49 @@ function Students() {
   }();
   var fetchCourses = /*#__PURE__*/function () {
     var _ref5 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
-      var hasLocalCourses, saved, normalized, resp, data, parsed, options, _saved, _options, seed, _seed, _saved2, _normalized, _t4;
+      var saved, arr, normalized, options, seed;
       return _regenerator().w(function (_context2) {
-        while (1) switch (_context2.p = _context2.n) {
+        while (1) switch (_context2.n) {
           case 0:
-            // 1) Prefer Settings.js data for the filter dropdown
-            hasLocalCourses = false;
+            // Settings-only source for filters and form options
             try {
-              saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
-              if (Array.isArray(saved) && saved.length) {
-                normalized = normalizeSettingsCourses(saved);
-                setSettingsCourses(normalized);
-                setCourses(buildCourseFilterOptions(department, normalized, []));
-                hasLocalCourses = true;
-              }
-            } catch (_) {}
-
-            // 2) Still try backend for Add Student form select (IDs), fallback-safe for filter if no local
-            _context2.p = 1;
-            _context2.n = 2;
-            return fetch('/api/courses', {
-              credentials: 'include'
-            });
-          case 2:
-            resp = _context2.v;
-            if (resp.ok) {
-              _context2.n = 3;
-              break;
-            }
-            throw new Error('Failed to load courses');
-          case 3:
-            _context2.n = 4;
-            return resp.json();
-          case 4:
-            data = _context2.v;
-            parsed = Array.isArray(data) ? data : [];
-            options = parsed.map(function (c) {
-              var _ref6, _c$course_id, _ref7, _ref8, _c$course_name, _ref9, _c$department_id, _ref0, _ref1, _c$department_name, _ref10, _ref11, _ref12, _c$course_id2;
-              return {
-                id: (_ref6 = (_c$course_id = c.course_id) !== null && _c$course_id !== void 0 ? _c$course_id : c.id) !== null && _ref6 !== void 0 ? _ref6 : null,
-                name: (_ref7 = (_ref8 = (_c$course_name = c.course_name) !== null && _c$course_name !== void 0 ? _c$course_name : c.name) !== null && _ref8 !== void 0 ? _ref8 : c.code) !== null && _ref7 !== void 0 ? _ref7 : '',
-                departmentId: (_ref9 = (_c$department_id = c.department_id) !== null && _c$department_id !== void 0 ? _c$department_id : c.departmentId) !== null && _ref9 !== void 0 ? _ref9 : null,
-                departmentName: (_ref0 = (_ref1 = (_c$department_name = c.department_name) !== null && _c$department_name !== void 0 ? _c$department_name : c.department) !== null && _ref1 !== void 0 ? _ref1 : c.departmentName) !== null && _ref0 !== void 0 ? _ref0 : '',
-                __key: String((_ref10 = (_ref11 = (_ref12 = (_c$course_id2 = c.course_id) !== null && _c$course_id2 !== void 0 ? _c$course_id2 : c.id) !== null && _ref12 !== void 0 ? _ref12 : c.code) !== null && _ref11 !== void 0 ? _ref11 : c.name) !== null && _ref10 !== void 0 ? _ref10 : Math.random())
-              };
-            });
-            if (!options.length) {
-              _context2.n = 5;
-              break;
-            }
-            if (isMounted.current) setCourseOptions(options);
-            if (!hasLocalCourses && isMounted.current) {
-              setCourses(buildCourseFilterOptions(department, settingsCourses, options));
-            }
-            _context2.n = 6;
-            break;
-          case 5:
-            throw new Error('No courses in API');
-          case 6:
-            _context2.n = 8;
-            break;
-          case 7:
-            _context2.p = 7;
-            _t4 = _context2.v;
-            // Fallback to local settings as selectable options for the form
-            try {
-              _saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
-              if (Array.isArray(_saved) && _saved.length) {
-                _options = _saved.filter(Boolean).map(function (c, idx) {
-                  var _c$id, _ref13, _ref14, _c$name, _c$department_id2, _ref15, _c$department, _ref16, _c$name2;
-                  return {
-                    id: (_c$id = c.id) !== null && _c$id !== void 0 ? _c$id : null,
-                    name: (_ref13 = (_ref14 = (_c$name = c.name) !== null && _c$name !== void 0 ? _c$name : c.course_name) !== null && _ref14 !== void 0 ? _ref14 : c.code) !== null && _ref13 !== void 0 ? _ref13 : '',
-                    departmentId: (_c$department_id2 = c.department_id) !== null && _c$department_id2 !== void 0 ? _c$department_id2 : null,
-                    departmentName: (_ref15 = (_c$department = c.department) !== null && _c$department !== void 0 ? _c$department : c.department_name) !== null && _ref15 !== void 0 ? _ref15 : '',
-                    __key: "name::".concat((_ref16 = (_c$name2 = c.name) !== null && _c$name2 !== void 0 ? _c$name2 : c.code) !== null && _ref16 !== void 0 ? _ref16 : idx)
-                  };
-                });
-                if (isMounted.current) setCourseOptions(_options);
-              } else {
-                // Final default seeds (mirror Settings.js initial values)
-                seed = [{
-                  id: null,
-                  name: 'Bachelor Of Science In Information Technology',
-                  departmentName: 'Computer Studies Program',
-                  __key: 'seed:bsit'
-                }];
-                if (isMounted.current) setCourseOptions(seed);
-              }
-            } catch (___) {
-              // Final default seeds if parsing fails
-              _seed = [{
+              saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+              arr = Array.isArray(saved) ? saved : [];
+              normalized = normalizeSettingsCourses(arr);
+              if (isMounted.current) setSettingsCourses(normalized);
+              if (isMounted.current) setCourses(buildCourseFilterOptions(department, normalized, []));
+              // Build form options from Settings as well (IDs if present in Settings)
+              options = arr.filter(Boolean).map(function (c, idx) {
+                var _ref6, _c$id, _c$department_id;
+                return {
+                  id: (_ref6 = (_c$id = c.id) !== null && _c$id !== void 0 ? _c$id : c.course_id) !== null && _ref6 !== void 0 ? _ref6 : null,
+                  name: (c.name || c.course_name || c.code || '').toString(),
+                  departmentId: (_c$department_id = c.department_id) !== null && _c$department_id !== void 0 ? _c$department_id : null,
+                  departmentName: (c.department || c.department_name || '').toString(),
+                  __key: "settings::".concat(idx)
+                };
+              }).filter(function (o) {
+                return o.name;
+              });
+              if (isMounted.current) setCourseOptions(options);
+            } catch (_) {
+              // Safe defaults
+              seed = [{
                 id: null,
                 name: 'Bachelor Of Science In Information Technology',
                 departmentName: 'Computer Studies Program',
                 __key: 'seed:bsit'
               }];
-              if (isMounted.current) setCourseOptions(_seed);
+              if (isMounted.current) setCourseOptions(seed);
+              if (isMounted.current) setCourses(buildCourseFilterOptions(department, [{
+                name: seed[0].name,
+                department: seed[0].departmentName
+              }], []));
             }
-            if (!hasLocalCourses) {
-              try {
-                _saved2 = JSON.parse(localStorage.getItem('settings_courses') || '[]');
-                if (Array.isArray(_saved2) && _saved2.length) {
-                  _normalized = normalizeSettingsCourses(_saved2);
-                  if (isMounted.current) setSettingsCourses(_normalized);
-                  if (isMounted.current) setCourses(buildCourseFilterOptions(department, _normalized, []));
-                } else if (isMounted.current) setCourses(buildCourseFilterOptions(department, [{
-                  name: 'Bachelor Of Science In Information Technology',
-                  department: 'Computer Studies Program'
-                }], []));
-              } catch (__) {
-                if (isMounted.current) setCourses(buildCourseFilterOptions(department, [{
-                  name: 'Bachelor Of Science In Information Technology',
-                  department: 'Computer Studies Program'
-                }], []));
-              }
-            }
-          case 8:
+          case 1:
             return _context2.a(2);
         }
-      }, _callee2, null, [[1, 7]]);
+      }, _callee2);
     }));
     return function fetchCourses() {
       return _ref5.apply(this, arguments);
@@ -42318,97 +42944,64 @@ function Students() {
     });
   }, [form.departmentId, deptOptions, courseOptions]);
   var fetchDepartments = /*#__PURE__*/function () {
-    var _ref17 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
-      var resp, data, options, saved, _options2, seed, _seed2, _t5;
+    var _ref7 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
+      var saved, arr, options, byKey, _iterator1, _step1, o, key, dedup, seed;
       return _regenerator().w(function (_context3) {
-        while (1) switch (_context3.p = _context3.n) {
+        while (1) switch (_context3.n) {
           case 0:
-            _context3.p = 0;
-            _context3.n = 1;
-            return fetch('/api/departments', {
-              credentials: 'include'
-            });
-          case 1:
-            resp = _context3.v;
-            if (resp.ok) {
-              _context3.n = 2;
-              break;
-            }
-            throw new Error('Failed to load departments');
-          case 2:
-            _context3.n = 3;
-            return resp.json();
-          case 3:
-            data = _context3.v;
-            // Accept both shapes: {department_id, department_name} or {id, name}
-            options = (Array.isArray(data) ? data : []).map(function (d, idx) {
-              var _ref18, _d$department_id, _ref19, _ref20, _d$department_name;
-              return {
-                id: (_ref18 = (_d$department_id = d.department_id) !== null && _d$department_id !== void 0 ? _d$department_id : d.id) !== null && _ref18 !== void 0 ? _ref18 : idx + 1,
-                name: (_ref19 = (_ref20 = (_d$department_name = d.department_name) !== null && _d$department_name !== void 0 ? _d$department_name : d.name) !== null && _ref20 !== void 0 ? _ref20 : d.code) !== null && _ref19 !== void 0 ? _ref19 : ''
-              };
-            }).filter(function (o) {
-              return o.name;
-            });
-            if (isMounted.current) setDeptOptions(options);
-            if (isMounted.current) setDepartments(['All Department'].concat(_toConsumableArray(options.map(function (o) {
-              return o.name;
-            }))));
-            _context3.n = 5;
-            break;
-          case 4:
-            _context3.p = 4;
-            _t5 = _context3.v;
-            // Fallback to Settings stored departments
+            // Settings-only source
             try {
               saved = JSON.parse(localStorage.getItem('settings_departments') || '[]');
-              _options2 = (Array.isArray(saved) ? saved : []).map(function (d, idx) {
-                var _ref21, _d$id4, _ref22, _d$name;
+              arr = Array.isArray(saved) ? saved : [];
+              options = arr.map(function (d, idx) {
+                var _ref8, _d$id4, _ref9, _ref0, _d$name;
                 return {
-                  id: (_ref21 = (_d$id4 = d.id) !== null && _d$id4 !== void 0 ? _d$id4 : d.department_id) !== null && _ref21 !== void 0 ? _ref21 : idx + 1,
-                  name: (_ref22 = (_d$name = d.name) !== null && _d$name !== void 0 ? _d$name : d.department_name) !== null && _ref22 !== void 0 ? _ref22 : ''
+                  id: (_ref8 = (_d$id4 = d.id) !== null && _d$id4 !== void 0 ? _d$id4 : d.department_id) !== null && _ref8 !== void 0 ? _ref8 : idx + 1,
+                  name: ((_ref9 = (_ref0 = (_d$name = d.name) !== null && _d$name !== void 0 ? _d$name : d.department_name) !== null && _ref0 !== void 0 ? _ref0 : d.code) !== null && _ref9 !== void 0 ? _ref9 : '').toString()
                 };
               }).filter(function (o) {
                 return o.name;
-              });
-              if (_options2.length) {
-                if (isMounted.current) setDeptOptions(_options2);
-                if (isMounted.current) setDepartments(['All Department'].concat(_toConsumableArray(_options2.map(function (o) {
-                  return o.name;
-                }))));
-              } else {
-                // Final default department seed
-                seed = [{
-                  id: 1,
-                  name: 'Computer Studies Program'
-                }];
-                if (isMounted.current) setDeptOptions(seed);
-                if (isMounted.current) setDepartments(['All Department'].concat(_toConsumableArray(seed.map(function (o) {
-                  return o.name;
-                }))));
+              }); // Dedupe by normalized label
+              byKey = new Map();
+              _iterator1 = _createForOfIteratorHelper(options);
+              try {
+                for (_iterator1.s(); !(_step1 = _iterator1.n()).done;) {
+                  o = _step1.value;
+                  key = normalizeKey(o.name);
+                  if (!byKey.has(key)) byKey.set(key, o);
+                }
+              } catch (err) {
+                _iterator1.e(err);
+              } finally {
+                _iterator1.f();
               }
-            } catch (__) {
-              _seed2 = [{
+              dedup = Array.from(byKey.values());
+              if (isMounted.current) setDeptOptions(dedup);
+              if (isMounted.current) setDepartments(['All Department'].concat(_toConsumableArray(dedup.map(function (o) {
+                return o.name;
+              }))));
+            } catch (_) {
+              seed = [{
                 id: 1,
                 name: 'Computer Studies Program'
               }];
-              if (isMounted.current) setDeptOptions(_seed2);
-              if (isMounted.current) setDepartments(['All Department'].concat(_toConsumableArray(_seed2.map(function (o) {
+              if (isMounted.current) setDeptOptions(seed);
+              if (isMounted.current) setDepartments(['All Department'].concat(_toConsumableArray(seed.map(function (o) {
                 return o.name;
               }))));
             }
-          case 5:
+          case 1:
             return _context3.a(2);
         }
-      }, _callee3, null, [[0, 4]]);
+      }, _callee3);
     }));
     return function fetchDepartments() {
-      return _ref17.apply(this, arguments);
+      return _ref7.apply(this, arguments);
     };
   }();
   var fetchAcademicYears = /*#__PURE__*/function () {
-    var _ref23 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4() {
-      var resp, data, parsed, options, savedAY, _options3, seed, _seed3, _t6;
+    var _ref1 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4() {
+      var resp, data, parsed, options, savedAY, _options, seed, _seed, _t4;
       return _regenerator().w(function (_context4) {
         while (1) switch (_context4.p = _context4.n) {
           case 0:
@@ -42431,10 +43024,10 @@ function Students() {
             data = _context4.v;
             parsed = Array.isArray(data) ? data : [];
             options = parsed.map(function (y) {
-              var _ref24, _y$academic_year_id, _ref25, _ref26, _ref27, _y$school_year;
+              var _ref10, _y$academic_year_id, _ref11, _ref12, _ref13, _y$school_year;
               return {
-                id: (_ref24 = (_y$academic_year_id = y.academic_year_id) !== null && _y$academic_year_id !== void 0 ? _y$academic_year_id : y.id) !== null && _ref24 !== void 0 ? _ref24 : null,
-                name: (_ref25 = (_ref26 = (_ref27 = (_y$school_year = y.school_year) !== null && _y$school_year !== void 0 ? _y$school_year : y.academic_year) !== null && _ref27 !== void 0 ? _ref27 : y.label) !== null && _ref26 !== void 0 ? _ref26 : y.name) !== null && _ref25 !== void 0 ? _ref25 : ''
+                id: (_ref10 = (_y$academic_year_id = y.academic_year_id) !== null && _y$academic_year_id !== void 0 ? _y$academic_year_id : y.id) !== null && _ref10 !== void 0 ? _ref10 : null,
+                name: (_ref11 = (_ref12 = (_ref13 = (_y$school_year = y.school_year) !== null && _y$school_year !== void 0 ? _y$school_year : y.academic_year) !== null && _ref13 !== void 0 ? _ref13 : y.label) !== null && _ref12 !== void 0 ? _ref12 : y.name) !== null && _ref11 !== void 0 ? _ref11 : ''
               };
             });
             if (!options.length) {
@@ -42458,23 +43051,23 @@ function Students() {
             break;
           case 6:
             _context4.p = 6;
-            _t6 = _context4.v;
+            _t4 = _context4.v;
             // Fallback to settings from localStorage so the UI still shows choices
             try {
               savedAY = JSON.parse(localStorage.getItem('settings_academicYears') || '[]');
-              _options3 = (Array.isArray(savedAY) ? savedAY : []).map(function (a, idx) {
-                var _a$id2, _ref28, _a$label;
+              _options = (Array.isArray(savedAY) ? savedAY : []).map(function (a, idx) {
+                var _a$id2, _ref14, _a$label;
                 return {
                   id: (_a$id2 = a.id) !== null && _a$id2 !== void 0 ? _a$id2 : idx + 1,
-                  name: (_ref28 = (_a$label = a.label) !== null && _a$label !== void 0 ? _a$label : a.name) !== null && _ref28 !== void 0 ? _ref28 : ''
+                  name: (_ref14 = (_a$label = a.label) !== null && _a$label !== void 0 ? _a$label : a.name) !== null && _ref14 !== void 0 ? _ref14 : ''
                 };
               });
-              if (_options3.length) {
-                if (isMounted.current) setYearOptions(_options3);
+              if (_options.length) {
+                if (isMounted.current) setYearOptions(_options);
                 if (isMounted.current) setForm(function (prev) {
-                  var _options3$0$id, _options3$;
+                  var _options$0$id2, _options$2;
                   return prev.academicYearId ? prev : _objectSpread(_objectSpread({}, prev), {}, {
-                    academicYearId: (_options3$0$id = (_options3$ = _options3[0]) === null || _options3$ === void 0 ? void 0 : _options3$.id) !== null && _options3$0$id !== void 0 ? _options3$0$id : null
+                    academicYearId: (_options$0$id2 = (_options$2 = _options[0]) === null || _options$2 === void 0 ? void 0 : _options$2.id) !== null && _options$0$id2 !== void 0 ? _options$0$id2 : null
                   });
                 });
               } else {
@@ -42491,11 +43084,11 @@ function Students() {
                 });
               }
             } catch (__) {
-              _seed3 = [{
+              _seed = [{
                 id: 1,
                 name: '2025 - 2026'
               }];
-              if (isMounted.current) setYearOptions(_seed3);
+              if (isMounted.current) setYearOptions(_seed);
               if (isMounted.current) setForm(function (prev) {
                 return prev.academicYearId ? prev : _objectSpread(_objectSpread({}, prev), {}, {
                   academicYearId: 1
@@ -42508,12 +43101,12 @@ function Students() {
       }, _callee4, null, [[0, 6]]);
     }));
     return function fetchAcademicYears() {
-      return _ref23.apply(this, arguments);
+      return _ref1.apply(this, arguments);
     };
   }();
   var handleArchive = /*#__PURE__*/function () {
-    var _ref29 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(id) {
-      var local, list, map, _iterator1, _step1, _step1$value, k, v, response, _t7, _t8, _t9;
+    var _ref15 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(id) {
+      var local, list, map, _iterator10, _step10, _step10$value, k, v, response, _t5, _t6, _t7;
       return _regenerator().w(function (_context5) {
         while (1) switch (_context5.p = _context5.n) {
           case 0:
@@ -42531,15 +43124,15 @@ function Students() {
             map = new Map(list.map(function (p) {
               return [p.student_id !== null && p.student_id !== undefined ? p.student_id : "".concat(p.first_name, "|").concat(p.email_address), p];
             }));
-            _iterator1 = _createForOfIteratorHelper(map);
+            _iterator10 = _createForOfIteratorHelper(map);
             _context5.p = 2;
-            _iterator1.s();
+            _iterator10.s();
           case 3:
-            if ((_step1 = _iterator1.n()).done) {
+            if ((_step10 = _iterator10.n()).done) {
               _context5.n = 5;
               break;
             }
-            _step1$value = _slicedToArray(_step1.value, 2), k = _step1$value[0], v = _step1$value[1];
+            _step10$value = _slicedToArray(_step10.value, 2), k = _step10$value[0], v = _step10$value[1];
             if (!(v.student_id === id)) {
               _context5.n = 4;
               break;
@@ -42556,11 +43149,11 @@ function Students() {
             break;
           case 6:
             _context5.p = 6;
-            _t7 = _context5.v;
-            _iterator1.e(_t7);
+            _t5 = _context5.v;
+            _iterator10.e(_t5);
           case 7:
             _context5.p = 7;
-            _iterator1.f();
+            _iterator10.f();
             return _context5.f(7);
           case 8:
             localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
@@ -42568,7 +43161,7 @@ function Students() {
             break;
           case 9:
             _context5.p = 9;
-            _t8 = _context5.v;
+            _t6 = _context5.v;
           case 10:
             _context5.p = 10;
             _context5.n = 11;
@@ -42592,20 +43185,20 @@ function Students() {
             break;
           case 13:
             _context5.p = 13;
-            _t9 = _context5.v;
-            console.warn('Archive API failed; kept local archived state:', _t9);
+            _t7 = _context5.v;
+            console.warn('Archive API failed; kept local archived state:', _t7);
           case 14:
             return _context5.a(2);
         }
       }, _callee5, null, [[10, 13], [2, 6, 7, 8], [1, 9]]);
     }));
     return function handleArchive(_x) {
-      return _ref29.apply(this, arguments);
+      return _ref15.apply(this, arguments);
     };
   }();
   var handleRestore = /*#__PURE__*/function () {
-    var _ref30 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6(id) {
-      var local, list, map, _iterator10, _step10, _step10$value, k, v, response, _t0, _t1, _t10;
+    var _ref16 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6(id) {
+      var local, list, map, _iterator11, _step11, _step11$value, k, v, response, _t8, _t9, _t0;
       return _regenerator().w(function (_context6) {
         while (1) switch (_context6.p = _context6.n) {
           case 0:
@@ -42623,15 +43216,15 @@ function Students() {
             map = new Map(list.map(function (p) {
               return [p.student_id !== null && p.student_id !== undefined ? p.student_id : "".concat(p.first_name, "|").concat(p.email_address), p];
             }));
-            _iterator10 = _createForOfIteratorHelper(map);
+            _iterator11 = _createForOfIteratorHelper(map);
             _context6.p = 2;
-            _iterator10.s();
+            _iterator11.s();
           case 3:
-            if ((_step10 = _iterator10.n()).done) {
+            if ((_step11 = _iterator11.n()).done) {
               _context6.n = 5;
               break;
             }
-            _step10$value = _slicedToArray(_step10.value, 2), k = _step10$value[0], v = _step10$value[1];
+            _step11$value = _slicedToArray(_step11.value, 2), k = _step11$value[0], v = _step11$value[1];
             if (!(v.student_id === id)) {
               _context6.n = 4;
               break;
@@ -42648,11 +43241,11 @@ function Students() {
             break;
           case 6:
             _context6.p = 6;
-            _t0 = _context6.v;
-            _iterator10.e(_t0);
+            _t8 = _context6.v;
+            _iterator11.e(_t8);
           case 7:
             _context6.p = 7;
-            _iterator10.f();
+            _iterator11.f();
             return _context6.f(7);
           case 8:
             localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
@@ -42660,7 +43253,7 @@ function Students() {
             break;
           case 9:
             _context6.p = 9;
-            _t1 = _context6.v;
+            _t9 = _context6.v;
           case 10:
             setShowArchive(false);
             // Fire API in background
@@ -42686,15 +43279,15 @@ function Students() {
             break;
           case 14:
             _context6.p = 14;
-            _t10 = _context6.v;
-            console.warn('Restore API failed; kept local restored state:', _t10);
+            _t0 = _context6.v;
+            console.warn('Restore API failed; kept local restored state:', _t0);
           case 15:
             return _context6.a(2);
         }
       }, _callee6, null, [[11, 14], [2, 6, 7, 8], [1, 9]]);
     }));
     return function handleRestore(_x2) {
-      return _ref30.apply(this, arguments);
+      return _ref16.apply(this, arguments);
     };
   }();
   var filtered = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
@@ -42719,8 +43312,8 @@ function Students() {
       return (course === 'All Course' || (r.course_name || '').toLowerCase().trim() === courseKey) && (department === 'All Department' || (r.department_name || '').toLowerCase().trim() === depKey);
     });
   }, [archivedList, course, department]);
-  var StatusPill = function StatusPill(_ref31) {
-    var value = _ref31.value;
+  var StatusPill = function StatusPill(_ref17) {
+    var value = _ref17.value;
     var v = String(value || '').toLowerCase();
     var label = 'Active';
     var color = '#10B981'; // green
@@ -42763,7 +43356,7 @@ function Students() {
 
   // Dedicated Add Student page (match Faculty pattern)
   if (showAddForm) {
-    var _form$departmentId, _ref33, _form$courseId, _form$academicYearId;
+    var _form$departmentId, _ref19, _form$courseId, _form$academicYearId;
     return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
       style: {
         padding: '40px 64px',
@@ -42802,8 +43395,8 @@ function Students() {
         },
         children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("form", {
           onSubmit: (/*#__PURE__*/function () {
-            var _ref32 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(e) {
-              var errs, _yearOptions$0$id, _yearOptions$, meta, csrf, payload, resp, updated, updatedRaw, norm, local, list, map, _resp, created, createdRaw, _norm, _deptOptions$find2, _courseOptions$find, fallback, _local, _list, key, _map, _yearOptions$0$id2, _yearOptions$2, _local2, _list2, _map2, tmp, _tmp, _t11, _t12, _t13, _t14, _t15;
+            var _ref18 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(e) {
+              var errs, _yearOptions$0$id, _yearOptions$, meta, csrf, payload, resp, updated, updatedRaw, norm, local, list, map, _resp, created, createdRaw, _norm, _deptOptions$find2, _courseOptions$find, fallback, _local, _list, key, _map, _yearOptions$0$id2, _yearOptions$2, _local2, _list2, _map2, tmp, _tmp, _t1, _t10, _t11, _t12, _t13;
               return _regenerator().w(function (_context7) {
                 while (1) switch (_context7.p = _context7.n) {
                   case 0:
@@ -42880,7 +43473,7 @@ function Students() {
                     break;
                   case 7:
                     _context7.p = 7;
-                    _t11 = _context7.v;
+                    _t1 = _context7.v;
                     updated = null;
                   case 8:
                     norm = normalizeStudent(updated) || normalizeStudent(_objectSpread(_objectSpread({}, payload), {}, {
@@ -42906,7 +43499,7 @@ function Students() {
                     break;
                   case 9:
                     _context7.p = 9;
-                    _t12 = _context7.v;
+                    _t10 = _context7.v;
                     _context7.n = 10;
                     return fetchStudents();
                   case 10:
@@ -42944,7 +43537,7 @@ function Students() {
                     break;
                   case 16:
                     _context7.p = 16;
-                    _t13 = _context7.v;
+                    _t11 = _context7.v;
                     created = null;
                   case 17:
                     _norm = normalizeStudent(created) || null;
@@ -42997,7 +43590,7 @@ function Students() {
                     break;
                   case 20:
                     _context7.p = 20;
-                    _t14 = _context7.v;
+                    _t12 = _context7.v;
                     _context7.n = 21;
                     return fetchStudents();
                   case 21:
@@ -43033,7 +43626,7 @@ function Students() {
                     break;
                   case 22:
                     _context7.p = 22;
-                    _t15 = _context7.v;
+                    _t13 = _context7.v;
                     try {
                       _local2 = JSON.parse(localStorage.getItem('students_local') || '[]');
                       _list2 = Array.isArray(_local2) ? _local2 : [];
@@ -43118,7 +43711,7 @@ function Students() {
                         yearLevel: ''
                       });
                     } catch (_) {
-                      alert(_t15.message || (editingId ? 'Failed to update student' : 'Failed to add student'));
+                      alert(_t13.message || (editingId ? 'Failed to update student' : 'Failed to add student'));
                     }
                   case 23:
                     _context7.p = 23;
@@ -43130,7 +43723,7 @@ function Students() {
               }, _callee7, null, [[14, 16], [13, 20], [5, 7], [4, 9], [2, 22, 23, 24]]);
             }));
             return function (_x3) {
-              return _ref32.apply(this, arguments);
+              return _ref18.apply(this, arguments);
             };
           }()),
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
@@ -43238,7 +43831,7 @@ function Students() {
                   },
                   children: "Course:"
                 }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("select", {
-                  value: String((_ref33 = (_form$courseId = form.courseId) !== null && _form$courseId !== void 0 ? _form$courseId : form.courseName) !== null && _ref33 !== void 0 ? _ref33 : ''),
+                  value: String((_ref19 = (_form$courseId = form.courseId) !== null && _form$courseId !== void 0 ? _form$courseId : form.courseName) !== null && _ref19 !== void 0 ? _ref19 : ''),
                   onChange: function onChange(e) {
                     var _found$id, _found, _found$name, _found2;
                     var raw = e.target.value;

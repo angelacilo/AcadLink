@@ -37,19 +37,35 @@ export default function Dashboard() {
         return () => window.removeEventListener('popstate', handlePopState);
     }, []);
 
-    // Sample data for archive functionality
-    const [courses, setCourses] = useState([
-        { id: 1, code: 'CS 101', name: 'Introduction to Computer Science', department: 'Computer Studies Program', credits: 3, archived: false },
-        { id: 2, code: 'CS 102', name: 'Data Structures', department: 'Computer Studies Program', credits: 3, archived: true },
-    ]);
-    const [departments, setDepartments] = useState([
-        { id: 1, code: 'CSP', name: 'Computer Studies Program', head: 'Mr. Lamberto S. Boligor', archived: false },
-        { id: 2, code: 'ENG', name: 'English Department', head: 'Ms. Jane Smith', archived: true },
-    ]);
-    const [academicYears, setAcademicYears] = useState([
-        { id: 1, label: '2025 - 2026', start: '8/15/2025', end: '6/15/2026', status: 'Inactive', archived: false },
-        { id: 2, label: '2024 - 2025', start: '8/15/2024', end: '6/15/2025', status: 'Inactive', archived: true },
-    ]);
+    // Settings-powered lists for Archive
+    const [courses, setCourses] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [academicYears, setAcademicYears] = useState([]);
+
+    // Load from localStorage and listen for Settings updates
+    useEffect(() => {
+        const load = () => {
+            try { const v = JSON.parse(localStorage.getItem('settings_courses') || '[]'); if (Array.isArray(v)) setCourses(v); } catch(_) {}
+            try { const v = JSON.parse(localStorage.getItem('settings_departments') || '[]'); if (Array.isArray(v)) setDepartments(v); } catch(_) {}
+            try { const v = JSON.parse(localStorage.getItem('settings_academicYears') || '[]'); if (Array.isArray(v)) setAcademicYears(v); } catch(_) {}
+        };
+        load();
+        const onUpdate = (e) => {
+            const d = e?.detail || {};
+            if (Array.isArray(d.courses)) setCourses(d.courses);
+            if (Array.isArray(d.departments)) setDepartments(d.departments);
+            if (Array.isArray(d.academicYears)) setAcademicYears(d.academicYears);
+        };
+        const onStorage = (ev) => {
+            if (!ev) return;
+            if (ev.key === 'settings_courses') { try { const v = JSON.parse(ev.newValue || '[]'); if (Array.isArray(v)) setCourses(v); } catch(_) {} }
+            if (ev.key === 'settings_departments') { try { const v = JSON.parse(ev.newValue || '[]'); if (Array.isArray(v)) setDepartments(v); } catch(_) {} }
+            if (ev.key === 'settings_academicYears') { try { const v = JSON.parse(ev.newValue || '[]'); if (Array.isArray(v)) setAcademicYears(v); } catch(_) {} }
+        };
+        window.addEventListener('settings-updated', onUpdate);
+        window.addEventListener('storage', onStorage);
+        return () => { window.removeEventListener('settings-updated', onUpdate); window.removeEventListener('storage', onStorage); };
+    }, []);
 
     const [archiveType, setArchiveType] = useState('department');
 
@@ -64,21 +80,51 @@ export default function Dashboard() {
 
     const handleRestore = (type, id) => {
         if (type === 'course') {
-            setCourses(prev => prev.map(c => c.id === id ? { ...c, archived: false } : c));
+            setCourses(prev => {
+                const next = prev.map(c => c.id === id ? { ...c, archived: false } : c);
+                try { localStorage.setItem('settings_courses', JSON.stringify(next)); } catch(_) {}
+                window.dispatchEvent(new CustomEvent('settings-updated', { detail: { courses: next } }));
+                return next;
+            });
         } else if (type === 'department') {
-            setDepartments(prev => prev.map(d => d.id === id ? { ...d, archived: false } : d));
+            setDepartments(prev => {
+                const next = prev.map(d => d.id === id ? { ...d, archived: false } : d);
+                try { localStorage.setItem('settings_departments', JSON.stringify(next)); } catch(_) {}
+                window.dispatchEvent(new CustomEvent('settings-updated', { detail: { departments: next } }));
+                return next;
+            });
         } else if (type === 'academic-year') {
-            setAcademicYears(prev => prev.map(a => a.id === id ? { ...a, archived: false } : a));
+            setAcademicYears(prev => {
+                const next = prev.map(a => a.id === id ? { ...a, archived: false } : a);
+                try { localStorage.setItem('settings_academicYears', JSON.stringify(next)); } catch(_) {}
+                window.dispatchEvent(new CustomEvent('settings-updated', { detail: { academicYears: next } }));
+                return next;
+            });
         }
     };
 
     const handleDelete = (type, id) => {
         if (type === 'course') {
-            setCourses(prev => prev.filter(c => c.id !== id));
+            setCourses(prev => {
+                const next = prev.filter(c => c.id !== id);
+                try { localStorage.setItem('settings_courses', JSON.stringify(next)); } catch(_) {}
+                window.dispatchEvent(new CustomEvent('settings-updated', { detail: { courses: next } }));
+                return next;
+            });
         } else if (type === 'department') {
-            setDepartments(prev => prev.filter(d => d.id !== id));
+            setDepartments(prev => {
+                const next = prev.filter(d => d.id !== id);
+                try { localStorage.setItem('settings_departments', JSON.stringify(next)); } catch(_) {}
+                window.dispatchEvent(new CustomEvent('settings-updated', { detail: { departments: next } }));
+                return next;
+            });
         } else if (type === 'academic-year') {
-            setAcademicYears(prev => prev.filter(a => a.id !== id));
+            setAcademicYears(prev => {
+                const next = prev.filter(a => a.id !== id);
+                try { localStorage.setItem('settings_academicYears', JSON.stringify(next)); } catch(_) {}
+                window.dispatchEvent(new CustomEvent('settings-updated', { detail: { academicYears: next } }));
+                return next;
+            });
         }
     };
 

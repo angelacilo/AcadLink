@@ -120,6 +120,16 @@ export default function Students() {
     };
 
     // Normalizers for filters from Settings
+    const normalizeKey = (s) => {
+        return String(s || '')
+            .toLowerCase()
+            .replace(/&/g, ' and ')
+            .replace(/\bprograms\b/g, 'program')
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/\s+and\s+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    };
     const pickCourseNames = (list) => {
         const map = new Map();
         for (const c of (Array.isArray(list) ? list : [])) {
@@ -127,7 +137,7 @@ export default function Students() {
             const raw = (c.name || c.course_name || c.code || '').toString();
             const label = raw.trim().replace(/\s+/g, ' ');
             if (!label) continue;
-            const key = label.toLowerCase();
+            const key = normalizeKey(label);
             if (!map.has(key)) map.set(key, label);
         }
         return ['All Course', ...Array.from(map.values())];
@@ -139,7 +149,7 @@ export default function Students() {
             const raw = (d.name || d.department_name || d.code || '').toString();
             const label = raw.trim().replace(/\s+/g, ' ');
             if (!label) continue;
-            const key = label.toLowerCase();
+            const key = normalizeKey(label);
             if (!map.has(key)) map.set(key, label);
         }
         return ['All Department', ...Array.from(map.values())];
@@ -410,76 +420,27 @@ export default function Students() {
     };
 
     const fetchCourses = async () => {
-        // 1) Prefer Settings.js data for the filter dropdown
-        let hasLocalCourses = false;
+        // Settings-only source for filters and form options
         try {
-            const saved = JSON.parse(localStorage.getItem('settings_courses') || 'null');
-            if (Array.isArray(saved) && saved.length) {
-                const normalized = normalizeSettingsCourses(saved);
-                setSettingsCourses(normalized);
-                setCourses(buildCourseFilterOptions(department, normalized, []));
-                hasLocalCourses = true;
-            }
-        } catch(_) {}
-
-        // 2) Still try backend for Add Student form select (IDs), fallback-safe for filter if no local
-        try {
-            const resp = await fetch('/api/courses', { credentials: 'include' });
-            if (!resp.ok) throw new Error('Failed to load courses');
-            const data = await resp.json();
-            const parsed = (Array.isArray(data) ? data : []);
-            const options = parsed.map(c => ({
-                id: c.course_id ?? c.id ?? null,
-                name: c.course_name ?? c.name ?? c.code ?? '',
-                departmentId: c.department_id ?? c.departmentId ?? null,
-                departmentName: c.department_name ?? c.department ?? c.departmentName ?? '',
-                __key: String(c.course_id ?? c.id ?? c.code ?? c.name ?? Math.random())
-            }));
-            if (options.length) {
-                if (isMounted.current) setCourseOptions(options);
-                if (!hasLocalCourses && isMounted.current) {
-                    setCourses(buildCourseFilterOptions(department, settingsCourses, options));
-                }
-            } else {
-                // Backend is reachable but empty: fallback
-                throw new Error('No courses in API');
-            }
+            const saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+            const arr = Array.isArray(saved) ? saved : [];
+            const normalized = normalizeSettingsCourses(arr);
+            if (isMounted.current) setSettingsCourses(normalized);
+            if (isMounted.current) setCourses(buildCourseFilterOptions(department, normalized, []));
+            // Build form options from Settings as well (IDs if present in Settings)
+            const options = arr.filter(Boolean).map((c, idx) => ({
+                id: c.id ?? c.course_id ?? null,
+                name: (c.name || c.course_name || c.code || '').toString(),
+                departmentId: c.department_id ?? null,
+                departmentName: (c.department || c.department_name || '').toString(),
+                __key: `settings::${idx}`
+            })).filter(o => o.name);
+            if (isMounted.current) setCourseOptions(options);
         } catch(_) {
-            // Fallback to local settings as selectable options for the form
-            try {
-                const saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
-                if (Array.isArray(saved) && saved.length) {
-                    const options = saved.filter(Boolean).map((c, idx) => ({
-                        id: c.id ?? null,
-                        name: c.name ?? c.course_name ?? c.code ?? '',
-                        departmentId: c.department_id ?? null,
-                        departmentName: c.department ?? c.department_name ?? '',
-                        __key: `name::${c.name ?? c.code ?? idx}`
-                    }));
-                    if (isMounted.current) setCourseOptions(options);
-                } else {
-                    // Final default seeds (mirror Settings.js initial values)
-                    const seed = [{ id: null, name: 'Bachelor Of Science In Information Technology', departmentName: 'Computer Studies Program', __key: 'seed:bsit' }];
-                    if (isMounted.current) setCourseOptions(seed);
-                }
-            } catch(___) {
-                // Final default seeds if parsing fails
-                const seed = [{ id: null, name: 'Bachelor Of Science In Information Technology', departmentName: 'Computer Studies Program', __key: 'seed:bsit' }];
-                if (isMounted.current) setCourseOptions(seed);
-            }
-            if (!hasLocalCourses) {
-                try {
-                    const saved = JSON.parse(localStorage.getItem('settings_courses') || '[]');
-                    if (Array.isArray(saved) && saved.length) {
-                        const normalized = normalizeSettingsCourses(saved);
-                        if (isMounted.current) setSettingsCourses(normalized);
-                        if (isMounted.current) setCourses(buildCourseFilterOptions(department, normalized, []));
-                    }
-                    else if (isMounted.current) setCourses(buildCourseFilterOptions(department, [{ name: 'Bachelor Of Science In Information Technology', department: 'Computer Studies Program' }], []));
-                } catch(__) {
-                    if (isMounted.current) setCourses(buildCourseFilterOptions(department, [{ name: 'Bachelor Of Science In Information Technology', department: 'Computer Studies Program' }], []));
-                }
-            }
+            // Safe defaults
+            const seed = [{ id: null, name: 'Bachelor Of Science In Information Technology', departmentName: 'Computer Studies Program', __key: 'seed:bsit' }];
+            if (isMounted.current) setCourseOptions(seed);
+            if (isMounted.current) setCourses(buildCourseFilterOptions(department, [{ name: seed[0].name, department: seed[0].departmentName }], []));
         }
     };
 
@@ -504,39 +465,27 @@ export default function Students() {
     }, [form.departmentId, deptOptions, courseOptions]);
 
     const fetchDepartments = async () => {
+        // Settings-only source
         try {
-            const resp = await fetch('/api/departments', { credentials: 'include' });
-            if (!resp.ok) throw new Error('Failed to load departments');
-            const data = await resp.json();
-            // Accept both shapes: {department_id, department_name} or {id, name}
-            const options = (Array.isArray(data) ? data : []).map((d, idx) => ({
-                id: d.department_id ?? d.id ?? (idx + 1),
-                name: d.department_name ?? d.name ?? d.code ?? ''
+            const saved = JSON.parse(localStorage.getItem('settings_departments') || '[]');
+            const arr = Array.isArray(saved) ? saved : [];
+            const options = arr.map((d, idx) => ({
+                id: d.id ?? d.department_id ?? (idx + 1),
+                name: (d.name ?? d.department_name ?? d.code ?? '').toString()
             })).filter(o => o.name);
-            if (isMounted.current) setDeptOptions(options);
-            if (isMounted.current) setDepartments(['All Department', ...options.map(o => o.name)]);
-        } catch(_) {
-            // Fallback to Settings stored departments
-            try {
-                const saved = JSON.parse(localStorage.getItem('settings_departments') || '[]');
-                const options = (Array.isArray(saved) ? saved : []).map((d, idx) => ({
-                    id: d.id ?? d.department_id ?? (idx + 1),
-                    name: d.name ?? d.department_name ?? ''
-                })).filter(o => o.name);
-                if (options.length) {
-                    if (isMounted.current) setDeptOptions(options);
-                    if (isMounted.current) setDepartments(['All Department', ...options.map(o => o.name)]);
-                } else {
-                    // Final default department seed
-                    const seed = [{ id: 1, name: 'Computer Studies Program' }];
-                    if (isMounted.current) setDeptOptions(seed);
-                    if (isMounted.current) setDepartments(['All Department', ...seed.map(o => o.name)]);
-                }
-            } catch(__) {
-                const seed = [{ id: 1, name: 'Computer Studies Program' }];
-                if (isMounted.current) setDeptOptions(seed);
-                if (isMounted.current) setDepartments(['All Department', ...seed.map(o => o.name)]);
+            // Dedupe by normalized label
+            const byKey = new Map();
+            for (const o of options) {
+                const key = normalizeKey(o.name);
+                if (!byKey.has(key)) byKey.set(key, o);
             }
+            const dedup = Array.from(byKey.values());
+            if (isMounted.current) setDeptOptions(dedup);
+            if (isMounted.current) setDepartments(['All Department', ...dedup.map(o => o.name)]);
+        } catch(_) {
+            const seed = [{ id: 1, name: 'Computer Studies Program' }];
+            if (isMounted.current) setDeptOptions(seed);
+            if (isMounted.current) setDepartments(['All Department', ...seed.map(o => o.name)]);
         }
     };
 

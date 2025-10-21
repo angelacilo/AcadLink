@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 // Normalize helpers copied in-line to avoid cross-module dependency
 const normalizeStudent = (s) => {
@@ -13,12 +13,14 @@ const normalizeStudent = (s) => {
     const status = String(s.status ?? 'active').toLowerCase();
     const year = s.year_level ?? s.yearLevel ?? s.year ?? '';
     const ay = s.academic_year ?? s.school_year ?? s.academic_year_name ?? s.academicYear ?? '';
+    const ayid = s.academic_year_id ?? s.academicYearId ?? s.acYearId ?? null;
     return {
         student_id: id,
         name: `${first} ${middle || ''} ${last}`.trim(),
         course_name: course,
         year_level: year,
         academic_year: String(ay || ''),
+        academic_year_id: ayid,
         status
     };
 };
@@ -44,6 +46,8 @@ export default function Reporting() {
     const [courses, setCourses] = useState(['All Course']);
     const [departments, setDepartments] = useState(['All Departments']);
     const [academicYears, setAcademicYears] = useState(['All Academic Year']);
+    const ayMapRef = useRef(new Map());
+    const [ayTick, setAyTick] = useState(0);
 
     const pickCourseNames = (list) => {
         const map = new Map();
@@ -96,7 +100,11 @@ export default function Reporting() {
                     const key = s.student_id ?? `${s.name}|${s.course_name}`;
                     if (!byId.has(key)) byId.set(key, s);
                 }
-                setStudents(Array.from(byId.values()));
+                const mapped = Array.from(byId.values()).map(s => ({
+                    ...s,
+                    academic_year: s.academic_year || (ayMapRef.current.get(String(s.academic_year_id)) || s.academic_year)
+                }));
+                setStudents(mapped);
             } catch(_) {}
         })();
 
@@ -131,18 +139,20 @@ export default function Reporting() {
         // Academic Years: API first, then Settings, then seed
         (async () => {
             try {
-                const res = await fetch('/api/academic-years', { credentials: 'include' });
-                if (!res.ok) throw new Error('Failed');
-                const list = await res.json().catch(() => []);
-                const names = (Array.isArray(list) ? list : []).map(a => a.school_year ?? a.academic_year ?? a.label ?? a.name).filter(Boolean);
-                if (names.length) return setAcademicYears(['All Academic Year', ...names]);
-                throw new Error('Empty');
+                const saved = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
+                const list = Array.isArray(saved) ? saved : [];
+                const labels = list.filter(a => !(a.archived || a.archived_at)).map(a => a.label ?? a.name).filter(Boolean);
+                const uniq = Array.from(new Map(labels.map(l => [l.trim().toLowerCase(), l])).values());
+                setAcademicYears(['All Academic Year', ...uniq]);
+                const map = new Map();
+                for (const a of list) {
+                    const id = a.id ?? a.academic_year_id;
+                    const label = a.label ?? a.name;
+                    if (id != null && label) map.set(String(id), label);
+                }
+                ayMapRef.current = map;
+                setAyTick(t => t + 1);
             } catch(_) {
-                try {
-                    const saved = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
-                    const names = (Array.isArray(saved) ? saved : []).map(a => a.label ?? a.name).filter(Boolean);
-                    if (names.length) return setAcademicYears(['All Academic Year', ...names]);
-                } catch(__) {}
                 setAcademicYears(['All Academic Year', '2025 - 2026']);
             }
         })();
@@ -155,6 +165,13 @@ export default function Reporting() {
             if (Array.isArray(detail.academicYears)) {
                 const names = detail.academicYears.map(a => a.label ?? a.name).filter(Boolean);
                 if (names.length) setAcademicYears(['All Academic Year', ...names]);
+                const map = new Map();
+                for (const a of detail.academicYears) {
+                    const id = a.id ?? a.academic_year_id;
+                    const label = a.label ?? a.name;
+                    if (id != null && label) map.set(String(id), label);
+                }
+                ayMapRef.current = map;
             }
         };
         window.addEventListener('settings-updated', settingsHandler);
@@ -167,6 +184,20 @@ export default function Reporting() {
                 } else if (ev.key === 'settings_departments') {
                     const val = JSON.parse(ev.newValue || 'null');
                     if (Array.isArray(val)) setDepartments(pickDepartmentNames(val));
+                } else if (ev.key === 'settings_academicYears') {
+                    const val = JSON.parse(ev.newValue || 'null');
+                    if (Array.isArray(val)) {
+                        const names = val.map(a => a.label ?? a.name).filter(Boolean);
+                        if (names.length) setAcademicYears(['All Academic Year', ...names]);
+                        const map = new Map();
+                        for (const a of val) {
+                            const id = a.id ?? a.academic_year_id;
+                            const label = a.label ?? a.name;
+                            if (id != null && label) map.set(String(id), label);
+                        }
+                        ayMapRef.current = map;
+                        setAyTick(t => t + 1);
+                    }
                 }
             } catch(_) {}
         };
@@ -184,6 +215,13 @@ export default function Reporting() {
                 if (Array.isArray(sa)) {
                     const names = sa.map(a => a.label ?? a.name).filter(Boolean);
                     if (names.length) setAcademicYears(['All Academic Year', ...names]);
+                    const map = new Map();
+                    for (const a of sa) {
+                        const id = a.id ?? a.academic_year_id;
+                        const label = a.label ?? a.name;
+                        if (id != null && label) map.set(String(id), label);
+                    }
+                    ayMapRef.current = map;
                 }
             } catch(_) {}
         };
@@ -195,6 +233,14 @@ export default function Reporting() {
             window.removeEventListener('focus', onFocus);
         };
     }, []);
+
+    // When AY map changes, re-map academic_year from id for existing student rows
+    useEffect(() => {
+        setStudents(prev => prev.map(s => ({
+            ...s,
+            academic_year: s.academic_year || (ayMapRef.current.get(String(s.academic_year_id)) || s.academic_year)
+        })));
+    }, [ayTick]);
 
     // Filters
     const filteredStudents = useMemo(() => {
@@ -228,12 +274,12 @@ export default function Reporting() {
         let headers = [];
         let filename = '';
         if (activeTab === 'students') {
-            headers = ['Student ID','Student','Course','Year','Status'];
+            headers = ['Student ID','Student','Course','Academic Year','Status'];
             rows = filteredStudents.map(r => [
                 r.student_id || '',
                 r.name || '',
                 r.course_name || '',
-                r.year_level || '',
+                r.academic_year || '',
                 String(r.status || '').toUpperCase()
             ]);
             filename = 'student_report_' + new Date().toISOString().slice(0,10) + '.csv';
@@ -360,7 +406,7 @@ export default function Reporting() {
                                 <th style={{padding:'14px 20px',width:'22%'}}>Student ID</th>
                                 <th style={{padding:'14px 20px',width:'32%'}}>Student</th>
                                 <th style={{padding:'14px 20px',width:'16%'}}>Course</th>
-                                <th style={{padding:'14px 20px',width:'16%'}}>Year</th>
+                                <th style={{padding:'14px 20px',width:'16%'}}>Academic Year</th>
                                 <th style={{padding:'14px 20px',width:'14%'}}>Status</th>
                             </tr>
                         </thead>
@@ -370,7 +416,7 @@ export default function Reporting() {
                                     <td style={{padding:'18px 20px'}}>{row.student_id}</td>
                                     <td style={{padding:'18px 20px'}}>{row.name}</td>
                                     <td style={{padding:'18px 20px'}}>{row.course_name}</td>
-                                    <td style={{padding:'18px 20px'}}>{row.year_level || 'N/A'}</td>
+                                    <td style={{padding:'18px 20px'}}>{row.academic_year || 'N/A'}</td>
                                     <td style={{padding:'18px 20px'}}><StatusPill value={row.status} /></td>
                                 </tr>
                             ))}

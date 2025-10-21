@@ -197,6 +197,35 @@ export default function AddFaculty({ onBack, onSuccess }) {
                 }
             }
             
+            // Persist locally for real-time updates and refresh across tabs
+            try {
+                let createdNormalized = created;
+                if (!createdNormalized || typeof createdNormalized !== 'object') {
+                    const depName = (departments.find(d => String(d.id) === String(formData.departmentId)) || {}).name || '';
+                    createdNormalized = {
+                        faculty_id: formData.facultyId ? parseInt(String(formData.facultyId), 10) : undefined,
+                        first_name: formData.firstName,
+                        middle_name: formData.middleName,
+                        last_name: formData.lastName,
+                        suffix: formData.suffix,
+                        sex: formData.sex,
+                        email_address: formData.email,
+                        phone_number: formData.phoneNumber,
+                        address: formData.address,
+                        department_id: formData.departmentId ? parseInt(String(formData.departmentId), 10) : undefined,
+                        department_name: depName,
+                        status: (formData.status || 'Active').toLowerCase(),
+                        archived_at: null
+                    };
+                }
+                const keyFn = (r) => (r && (r.faculty_id != null ? `id:${r.faculty_id}` : (r.email_address ? `email:${r.email_address.toLowerCase()}` : `name:${(r.first_name||'')}${(r.last_name||'')}`)));
+                const list = (()=>{ try { const v = JSON.parse(localStorage.getItem('faculty_local')||'[]'); return Array.isArray(v)? v: []; } catch { return []; } })();
+                const map = new Map(list.map(r => [keyFn(r), r]));
+                map.set(keyFn(createdNormalized), createdNormalized);
+                localStorage.setItem('faculty_local', JSON.stringify(Array.from(map.values())));
+                window.dispatchEvent(new CustomEvent('faculty-updated', { detail: { record: createdNormalized } }));
+            } catch(_) {}
+
             // Clear form
             setFormData({
                 facultyId: '',

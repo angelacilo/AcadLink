@@ -355,11 +355,20 @@ export default function Settings({ onNavigateToArchive }) {
                     head: d.department_head || '',
                     archived: !!d.archived_at,
                 }));
-                // Merge by name to avoid duplicates if local has same items
+                // Update existing by name; DO NOT add remote-only extras
                 setDepartments(prev => {
                     const byName = new Map(prev.map(x => [x.name, x]));
                     for (const d of apiDepartments) {
-                        if (!byName.has(d.name)) byName.set(d.name, d);
+                        if (byName.has(d.name)) {
+                            const exist = byName.get(d.name);
+                            byName.set(d.name, {
+                                ...exist,
+                                id: exist.id ?? d.id,
+                                code: exist.code || d.code,
+                                head: exist.head || d.head,
+                                archived: exist.archived || d.archived
+                            });
+                        }
                     }
                     const merged = Array.from(byName.values());
                     // Persist ONLY departments to avoid clobbering courses loaded from localStorage
@@ -378,7 +387,7 @@ export default function Settings({ onNavigateToArchive }) {
     // Fetch canonical courses and academic years and sync
     useEffect(() => {
         (async () => {
-            // Courses
+            // Courses (update-only by name; do not add remote-only extras)
             try {
                 const res = await fetch('/api/courses', { credentials: 'include' });
                 if (res.ok) {
@@ -392,19 +401,32 @@ export default function Settings({ onNavigateToArchive }) {
                         archived: !!c.archived_at
                     }));
                     setCourses(prev => {
-                        // merge by name
                         const byName = new Map(prev.map(x => [x.name, x]));
                         for (const c of apiCourses) {
-                            if (!byName.has(c.name)) byName.set(c.name, c);
+                            if (byName.has(c.name)) {
+                                const exist = byName.get(c.name);
+                                byName.set(c.name, {
+                                    ...exist,
+                                    id: exist.id ?? c.id,
+                                    code: exist.code || c.code,
+                                    department: exist.department || c.department,
+                                    credits: exist.credits || c.credits,
+                                    archived: exist.archived || c.archived
+                                });
+                            }
                         }
                         const merged = Array.from(byName.values());
-                        syncAndNotify(merged, departments, academicYears);
+                        try {
+                            localStorage.setItem('settings_courses', JSON.stringify(merged));
+                            const detail = { courses: merged };
+                            window.dispatchEvent(new CustomEvent('settings-updated', { detail }));
+                        } catch(_) {}
                         return merged;
                     });
                 }
             } catch(_) {}
 
-            // Academic Years
+            // Academic Years (update-only by label; do not add remote-only extras)
             try {
                 const res = await fetch('/api/academic-years', { credentials: 'include' });
                 if (res.ok) {
@@ -420,10 +442,24 @@ export default function Settings({ onNavigateToArchive }) {
                     setAcademicYears(prev => {
                         const byLabel = new Map(prev.map(x => [x.label, x]));
                         for (const a of apiAY) {
-                            if (!byLabel.has(a.label)) byLabel.set(a.label, a);
+                            if (byLabel.has(a.label)) {
+                                const exist = byLabel.get(a.label);
+                                byLabel.set(a.label, {
+                                    ...exist,
+                                    id: exist.id ?? a.id,
+                                    start: exist.start || a.start,
+                                    end: exist.end || a.end,
+                                    status: exist.status || a.status,
+                                    archived: exist.archived || a.archived
+                                });
+                            }
                         }
                         const merged = Array.from(byLabel.values());
-                        syncAndNotify(courses, departments, merged);
+                        try {
+                            localStorage.setItem('settings_academicYears', JSON.stringify(merged));
+                            const detail = { academicYears: merged };
+                            window.dispatchEvent(new CustomEvent('settings-updated', { detail }));
+                        } catch(_) {}
                         return merged;
                     });
                 }

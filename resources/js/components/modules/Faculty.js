@@ -51,6 +51,9 @@ export default function Faculty() {
                     const val = JSON.parse(e.newValue || 'null');
                     if (Array.isArray(val)) setDepartments(pickDepartmentNames(val));
                 } catch(_) {}
+            } else if (e && e.key === 'faculty_local') {
+                // Another tab or module updated local faculty cache
+                fetchFaculty();
             }
         };
         const onFocus = () => {
@@ -58,9 +61,13 @@ export default function Faculty() {
                 const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
                 if (Array.isArray(saved)) setDepartments(pickDepartmentNames(saved));
             } catch(_) {}
+            // Re-sync faculty from local cache/API when window regains focus
+            fetchFaculty();
         };
+        const onFaculty = () => { fetchFaculty(); };
         window.addEventListener('storage', onStorage);
         window.addEventListener('focus', onFocus);
+        window.addEventListener('faculty-updated', onFaculty);
         // Prime from localStorage
         try {
             const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
@@ -70,6 +77,7 @@ export default function Faculty() {
             window.removeEventListener('settings-updated', handler);
             window.removeEventListener('storage', onStorage);
             window.removeEventListener('focus', onFocus);
+            window.removeEventListener('faculty-updated', onFaculty);
         };
     }, []);
 
@@ -96,88 +104,41 @@ export default function Faculty() {
             if (Array.isArray(data)) rows = data;
             else if (Array.isArray(data?.data)) rows = data.data;
             else if (Array.isArray(data?.records)) rows = data.records;
-
-            // If no rows, show sample data for demo
-            if (rows.length === 0) {
-                setFaculty([
-                    {
-                        faculty_id: 1,
-                        first_name: 'Joemer',
-                        middle_name: 'G.',
-                        last_name: 'Madelo',
-                        suffix: '',
-                        sex: 'Male',
-                        email_address: 'joemer.madelo@urios.edu.ph',
-                        department_name: 'Teacher Education Program',
-                        status: 'active'
-                    },
-                    {
-                        faculty_id: 2,
-                        first_name: 'John Ray',
-                        middle_name: 'S.',
-                        last_name: 'Subrastas',
-                        suffix: '',
-                        sex: 'Male',
-                        email_address: 'john.subrastas@urios.edu.ph',
-                        department_name: 'Computer Studies Program',
-                        status: 'active'
-                    },
-                    {
-                        faculty_id: 3,
-                        first_name: 'Mayjoy',
-                        middle_name: 'B.',
-                        last_name: 'Cillo',
-                        suffix: '',
-                        sex: 'Female',
-                        email_address: 'mayjoy.cillo@urios.edu.ph',
-                        department_name: 'Computer Studies Program',
-                        status: 'active'
-                    },
-                    {
-                        faculty_id: 4,
-                        first_name: 'Jerry',
-                        middle_name: '',
-                        last_name: 'Herskovitz',
-                        suffix: '',
-                        sex: 'Male',
-                        email_address: 'jerry.herskovitz@urios.edu.ph',
-                        department_name: 'Arts & Science Program',
-                        status: 'archived'
-                    },
-                    {
-                        faculty_id: 5,
-                        first_name: 'Jose',
-                        middle_name: 'Z.',
-                        last_name: 'Madelo',
-                        suffix: '',
-                        sex: 'Male',
-                        email_address: 'jose.madelo@urios.edu.ph',
-                        department_name: 'Computer Studies Program',
-                        status: 'archived'
-                    }
-                ]);
-            } else {
-                // Map department name using Settings when missing
-                let nameById = {};
-                try {
-                    const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-                    if (Array.isArray(saved)) {
-                        for (const d of saved) {
-                            if (d && (d.id != null || d.department_id != null)) {
-                                const id = String(d.id ?? d.department_id);
-                                const nm = d.name || d.department_name || d.code || '';
-                                if (id && nm) nameById[id] = nm;
-                            }
+            // Map department name using Settings when missing
+            let nameById = {};
+            try {
+                const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                if (Array.isArray(saved)) {
+                    for (const d of saved) {
+                        if (d && (d.id != null || d.department_id != null)) {
+                            const id = String(d.id ?? d.department_id);
+                            const nm = d.name || d.department_name || d.code || '';
+                            if (id && nm) nameById[id] = nm;
                         }
                     }
-                } catch(_) {}
-                const normalized = rows.map(r => ({
-                    ...r,
-                    status: (r.status || '').toString().toLowerCase(),
-                    department_name: r.department_name || r.department || r.departmentName || (r.department_id != null ? nameById[String(r.department_id)] : '')
-                }));
-                setFaculty(normalized);
-            }
+                }
+            } catch(_) {}
+            const fromApi = rows.map(r => ({
+                ...r,
+                status: (r.status || '').toString().toLowerCase(),
+                department_name: r.department_name || r.department || r.departmentName || (r.department_id != null ? nameById[String(r.department_id)] : '')
+            }));
+            // Merge with local cache for persistence across refreshes
+            let fromLocal = [];
+            try {
+                const saved = JSON.parse(localStorage.getItem('faculty_local') || '[]');
+                if (Array.isArray(saved)) {
+                    fromLocal = saved.map(r => ({
+                        ...r,
+                        status: (r.status || '').toString().toLowerCase(),
+                        department_name: r.department_name || r.department || r.departmentName || (r.department_id != null ? nameById[String(r.department_id)] : '')
+                    }));
+                }
+            } catch(_) {}
+            const keyFn = (r) => (r && (r.faculty_id != null ? `id:${r.faculty_id}` : (r.email_address ? `email:${String(r.email_address).toLowerCase()}` : `name:${(r.first_name||'')}${(r.last_name||'')}`)));
+            const map = new Map([...fromApi, ...fromLocal].map(r => [keyFn(r), r]));
+            const combined = Array.from(map.values());
+            setFaculty(combined);
         } catch (err) {
             setError(err.message);
             console.error('Error fetching faculty:', err);
@@ -211,6 +172,13 @@ export default function Faculty() {
             if (!response.ok) throw new Error('Failed to archive faculty');
             // Optimistically update local state
             setFaculty(prev => prev.map(r => r.faculty_id === id ? { ...r, status: 'archived', archived_at: new Date().toISOString() } : r));
+            // Sync local cache and notify
+            try {
+                const list = (()=>{ try { return JSON.parse(localStorage.getItem('faculty_local')||'[]'); } catch { return []; } })();
+                const next = (Array.isArray(list)? list: []).map(r => r.faculty_id === id ? { ...r, status: 'archived', archived_at: new Date().toISOString() } : r);
+                localStorage.setItem('faculty_local', JSON.stringify(next));
+                window.dispatchEvent(new CustomEvent('faculty-updated', { detail: { id, action: 'archive' } }));
+            } catch(_) {}
             // Show success, but stay on current (Active) view
             setSuccessTitle('Archived Added');
             setSuccessMessage('The faculty has been moved to the Archived List.');
@@ -236,6 +204,13 @@ export default function Faculty() {
             if (!response.ok) throw new Error('Failed to restore faculty');
             // Optimistically update local state
             setFaculty(prev => prev.map(r => r.faculty_id === id ? { ...r, status: 'active', archived_at: null } : r));
+            // Sync local cache and notify
+            try {
+                const list = (()=>{ try { return JSON.parse(localStorage.getItem('faculty_local')||'[]'); } catch { return []; } })();
+                const next = (Array.isArray(list)? list: []).map(r => r.faculty_id === id ? { ...r, status: 'active', archived_at: null } : r);
+                localStorage.setItem('faculty_local', JSON.stringify(next));
+                window.dispatchEvent(new CustomEvent('faculty-updated', { detail: { id, action: 'restore' } }));
+            } catch(_) {}
             setSuccessTitle('Faculty Restored');
             setSuccessMessage('Successfully restored to active list.');
             setShowSuccess(true);
@@ -260,6 +235,13 @@ export default function Faculty() {
             if (!response.ok) throw new Error('Failed to delete faculty');
             // Remove from UI immediately
             setFaculty(prev => prev.filter(r => r.faculty_id !== id));
+            // Remove from local cache and notify
+            try {
+                const list = (()=>{ try { return JSON.parse(localStorage.getItem('faculty_local')||'[]'); } catch { return []; } })();
+                const next = (Array.isArray(list)? list: []).filter(r => r.faculty_id !== id);
+                localStorage.setItem('faculty_local', JSON.stringify(next));
+                window.dispatchEvent(new CustomEvent('faculty-updated', { detail: { id, action: 'delete' } }));
+            } catch(_) {}
             // Fallback refresh (handles true deletes if backend supports it)
             fetchFaculty();
         } catch (err) {
