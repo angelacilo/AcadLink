@@ -32081,20 +32081,235 @@ function Navigation(_ref) {
       style: {
         padding: '12px'
       },
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
-        onClick: handleLogout,
-        style: {
-          width: '100%',
-          background: 'transparent',
-          border: 'none',
-          color: '#1E1E1E',
-          textAlign: 'left',
-          cursor: 'pointer',
-          padding: '10px 8px',
-          borderRadius: 8
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(ProfileCard, {
+        user: user,
+        onNavigate: function onNavigate(path) {
+          window.history.pushState({}, '', path);
+          onChange(path.replace('/', '') || 'home');
         },
-        children: "Sign out"
+        onLogout: handleLogout
       })
+    })]
+  });
+}
+function ProfileCard(_ref4) {
+  var user = _ref4.user,
+    onNavigate = _ref4.onNavigate,
+    onLogout = _ref4.onLogout;
+  var _React$useState = react__WEBPACK_IMPORTED_MODULE_0__.useState(false),
+    _React$useState2 = _slicedToArray(_React$useState, 2),
+    open = _React$useState2[0],
+    setOpen = _React$useState2[1];
+  var _React$useState3 = react__WEBPACK_IMPORTED_MODULE_0__.useState(null),
+    _React$useState4 = _slicedToArray(_React$useState3, 2),
+    avatar = _React$useState4[0],
+    setAvatar = _React$useState4[1];
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
+    try {
+      var stored = localStorage.getItem('profile_avatar');
+      if (stored) setAvatar(stored);
+    } catch (_) {}
+  }, []);
+  var handleFile = function handleFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        localStorage.setItem('profile_avatar', e.target.result);
+      } catch (_) {}
+      setAvatar(e.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
+  var removeAvatar = function removeAvatar() {
+    try {
+      localStorage.removeItem('profile_avatar');
+    } catch (_) {}
+    setAvatar(null);
+  };
+  var initials = user && user.name ? user.name.split(' ').slice(0, 2).map(function (n) {
+    var _n$;
+    return (_n$ = n[0]) === null || _n$ === void 0 ? void 0 : _n$.toUpperCase();
+  }).join('') : 'AU';
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 8
+    },
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12
+      },
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+        style: {
+          width: 48,
+          height: 48,
+          borderRadius: 999,
+          background: '#fff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+          border: '1px solid #E6E6F2'
+        },
+        children: avatar ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("img", {
+          src: avatar,
+          alt: "avatar",
+          style: {
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover'
+          }
+        }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+          style: {
+            fontWeight: 700,
+            color: '#4B2FAE'
+          },
+          children: initials
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+        style: {
+          flex: 1,
+          minWidth: 0
+        },
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+          style: {
+            fontSize: 14,
+            fontWeight: 700,
+            color: '#1E1E1E',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          },
+          children: user.name
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+          style: {
+            fontSize: 12,
+            color: '#6B7280',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          },
+          children: user.email
+        })]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+        style: {
+          display: 'flex',
+          gap: 8
+        },
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("label", {
+          style: {
+            cursor: 'pointer',
+            padding: 6,
+            borderRadius: 8,
+            background: 'white',
+            border: '1px solid #D1D5DB'
+          },
+          title: "Change photo",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("input", {
+            type: "file",
+            accept: "image/*",
+            style: {
+              display: 'none'
+            },
+            onChange: function onChange(e) {
+              var f = e.target.files && e.target.files[0];
+              if (f) handleFile(f);
+            }
+          }), "\u270E"]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+          onClick: function onClick() {
+            return setOpen(function (o) {
+              return !o;
+            });
+          },
+          style: {
+            padding: 6,
+            borderRadius: 8,
+            border: '1px solid #D1D5DB',
+            background: 'white',
+            cursor: 'pointer'
+          },
+          children: open ? '▴' : '▾'
+        })]
+      })]
+    }), open && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+      style: {
+        background: 'white',
+        border: '1px solid #E6E6F2',
+        borderRadius: 8,
+        padding: 8,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8
+      },
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+        onClick: function onClick() {
+          onNavigate('/profile');
+          setOpen(false);
+        },
+        style: {
+          textAlign: 'left',
+          padding: '8px',
+          border: 'none',
+          background: 'transparent',
+          cursor: 'pointer',
+          borderRadius: 6
+        },
+        children: "My Profile"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+        onClick: function onClick() {
+          onNavigate('/settings');
+          setOpen(false);
+        },
+        style: {
+          textAlign: 'left',
+          padding: '8px',
+          border: 'none',
+          background: 'transparent',
+          cursor: 'pointer',
+          borderRadius: 6
+        },
+        children: "Settings"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+        style: {
+          height: 1,
+          background: '#F3F4F6',
+          margin: '4px 0'
+        }
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+        style: {
+          display: 'flex',
+          gap: 8
+        },
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+          onClick: removeAvatar,
+          style: {
+            flex: 1,
+            padding: '8px',
+            border: '1px solid #E5E7EB',
+            borderRadius: 6,
+            background: '#fff',
+            cursor: 'pointer'
+          },
+          children: "Remove photo"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("button", {
+          onClick: onLogout,
+          style: {
+            flex: 1,
+            padding: '8px',
+            border: 'none',
+            borderRadius: 6,
+            background: '#ef4444',
+            color: '#fff',
+            cursor: 'pointer'
+          },
+          children: "Sign out"
+        })]
+      })]
     })]
   });
 }
@@ -36427,6 +36642,14 @@ function Faculty() {
     _useState28 = _slicedToArray(_useState27, 2),
     showArchived = _useState28[0],
     setShowArchived = _useState28[1];
+  var _useState29 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(new Set()),
+    _useState30 = _slicedToArray(_useState29, 2),
+    selectedActiveIds = _useState30[0],
+    setSelectedActiveIds = _useState30[1];
+  var _useState31 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(new Set()),
+    _useState32 = _slicedToArray(_useState31, 2),
+    selectedArchivedIds = _useState32[0],
+    setSelectedArchivedIds = _useState32[1];
   var pickDepartmentNames = function pickDepartmentNames(list) {
     var map = new Map(); // key: normalized lowercased trimmed, value: original label
     var _iterator = _createForOfIteratorHelper(Array.isArray(list) ? list : []),
@@ -36793,7 +37016,7 @@ function Faculty() {
       return _regenerator().w(function (_context5) {
         while (1) switch (_context5.p = _context5.n) {
           case 0:
-            if (confirm('Delete this archived faculty permanently?')) {
+            if (confirm('Delete this faculty permanently?')) {
               _context5.n = 1;
               break;
             }
@@ -36859,18 +37082,224 @@ function Faculty() {
       return _ref5.apply(this, arguments);
     };
   }();
+
+  // Multi-select helpers
+  var toggleSelectActive = function toggleSelectActive(id) {
+    return setSelectedActiveIds(function (prev) {
+      var n = new Set(prev);
+      n.has(id) ? n["delete"](id) : n.add(id);
+      return n;
+    });
+  };
+  var selectAllActive = function selectAllActive(rows) {
+    return setSelectedActiveIds(function (prev) {
+      var n = new Set(prev);
+      var _iterator3 = _createForOfIteratorHelper(rows),
+        _step3;
+      try {
+        for (_iterator3.s(); !(_step3 = _iterator3.n()).done;) {
+          var r = _step3.value;
+          n.add(r.faculty_id);
+        }
+      } catch (err) {
+        _iterator3.e(err);
+      } finally {
+        _iterator3.f();
+      }
+      return n;
+    });
+  };
+  var clearActiveSelection = function clearActiveSelection() {
+    return setSelectedActiveIds(new Set());
+  };
+  var toggleSelectArchived = function toggleSelectArchived(id) {
+    return setSelectedArchivedIds(function (prev) {
+      var n = new Set(prev);
+      n.has(id) ? n["delete"](id) : n.add(id);
+      return n;
+    });
+  };
+  var selectAllArchived = function selectAllArchived(rows) {
+    return setSelectedArchivedIds(function (prev) {
+      var n = new Set(prev);
+      var _iterator4 = _createForOfIteratorHelper(rows),
+        _step4;
+      try {
+        for (_iterator4.s(); !(_step4 = _iterator4.n()).done;) {
+          var r = _step4.value;
+          n.add(r.faculty_id);
+        }
+      } catch (err) {
+        _iterator4.e(err);
+      } finally {
+        _iterator4.f();
+      }
+      return n;
+    });
+  };
+  var clearArchivedSelection = function clearArchivedSelection() {
+    return setSelectedArchivedIds(new Set());
+  };
+  var bulkArchiveSelected = /*#__PURE__*/function () {
+    var _ref6 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6(ids) {
+      var arr, _i, _arr, id;
+      return _regenerator().w(function (_context6) {
+        while (1) switch (_context6.n) {
+          case 0:
+            arr = Array.from(ids || selectedActiveIds);
+            if (arr.length) {
+              _context6.n = 1;
+              break;
+            }
+            return _context6.a(2);
+          case 1:
+            _i = 0, _arr = arr;
+          case 2:
+            if (!(_i < _arr.length)) {
+              _context6.n = 4;
+              break;
+            }
+            id = _arr[_i];
+            _context6.n = 3;
+            return handleArchive(id);
+          case 3:
+            _i++;
+            _context6.n = 2;
+            break;
+          case 4:
+            setSelectedActiveIds(new Set());
+          case 5:
+            return _context6.a(2);
+        }
+      }, _callee6);
+    }));
+    return function bulkArchiveSelected(_x4) {
+      return _ref6.apply(this, arguments);
+    };
+  }();
+  var bulkRestoreSelected = /*#__PURE__*/function () {
+    var _ref7 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(ids) {
+      var arr, _i2, _arr2, id;
+      return _regenerator().w(function (_context7) {
+        while (1) switch (_context7.n) {
+          case 0:
+            arr = Array.from(ids || selectedArchivedIds);
+            if (arr.length) {
+              _context7.n = 1;
+              break;
+            }
+            return _context7.a(2);
+          case 1:
+            _i2 = 0, _arr2 = arr;
+          case 2:
+            if (!(_i2 < _arr2.length)) {
+              _context7.n = 4;
+              break;
+            }
+            id = _arr2[_i2];
+            _context7.n = 3;
+            return handleRestore(id);
+          case 3:
+            _i2++;
+            _context7.n = 2;
+            break;
+          case 4:
+            setSelectedArchivedIds(new Set());
+          case 5:
+            return _context7.a(2);
+        }
+      }, _callee7);
+    }));
+    return function bulkRestoreSelected(_x5) {
+      return _ref7.apply(this, arguments);
+    };
+  }();
+  var bulkDeleteSelectedActive = /*#__PURE__*/function () {
+    var _ref8 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
+      var arr, _i3, _arr3, id;
+      return _regenerator().w(function (_context8) {
+        while (1) switch (_context8.n) {
+          case 0:
+            arr = Array.from(selectedActiveIds);
+            if (arr.length) {
+              _context8.n = 1;
+              break;
+            }
+            return _context8.a(2);
+          case 1:
+            _i3 = 0, _arr3 = arr;
+          case 2:
+            if (!(_i3 < _arr3.length)) {
+              _context8.n = 4;
+              break;
+            }
+            id = _arr3[_i3];
+            _context8.n = 3;
+            return handleDelete(id);
+          case 3:
+            _i3++;
+            _context8.n = 2;
+            break;
+          case 4:
+            setSelectedActiveIds(new Set());
+          case 5:
+            return _context8.a(2);
+        }
+      }, _callee8);
+    }));
+    return function bulkDeleteSelectedActive() {
+      return _ref8.apply(this, arguments);
+    };
+  }();
+  var bulkDeleteSelectedArchived = /*#__PURE__*/function () {
+    var _ref9 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
+      var arr, _i4, _arr4, id;
+      return _regenerator().w(function (_context9) {
+        while (1) switch (_context9.n) {
+          case 0:
+            arr = Array.from(selectedArchivedIds);
+            if (arr.length) {
+              _context9.n = 1;
+              break;
+            }
+            return _context9.a(2);
+          case 1:
+            _i4 = 0, _arr4 = arr;
+          case 2:
+            if (!(_i4 < _arr4.length)) {
+              _context9.n = 4;
+              break;
+            }
+            id = _arr4[_i4];
+            _context9.n = 3;
+            return handleDelete(id);
+          case 3:
+            _i4++;
+            _context9.n = 2;
+            break;
+          case 4:
+            setSelectedArchivedIds(new Set());
+          case 5:
+            return _context9.a(2);
+        }
+      }, _callee9);
+    }));
+    return function bulkDeleteSelectedArchived() {
+      return _ref9.apply(this, arguments);
+    };
+  }();
   var normalizeFacultyRow = function normalizeFacultyRow(r) {
-    var _ref6, _r$faculty_id, _ref7, _r$first_name, _ref8, _r$middle_name, _ref9, _r$last_name, _r$suffix, _r$sex, _ref0, _r$email_address, _r$archived_at;
-    var id = (_ref6 = (_r$faculty_id = r === null || r === void 0 ? void 0 : r.faculty_id) !== null && _r$faculty_id !== void 0 ? _r$faculty_id : r === null || r === void 0 ? void 0 : r.id) !== null && _ref6 !== void 0 ? _ref6 : r === null || r === void 0 ? void 0 : r.facultyId;
+    var _ref0, _r$faculty_id, _ref1, _r$first_name, _ref10, _r$middle_name, _ref11, _r$last_name, _r$suffix, _r$sex, _ref12, _r$email_address, _r$archived_at;
+    var id = (_ref0 = (_r$faculty_id = r === null || r === void 0 ? void 0 : r.faculty_id) !== null && _r$faculty_id !== void 0 ? _r$faculty_id : r === null || r === void 0 ? void 0 : r.id) !== null && _ref0 !== void 0 ? _ref0 : r === null || r === void 0 ? void 0 : r.facultyId;
     var depName = (r === null || r === void 0 ? void 0 : r.department_name) || (r === null || r === void 0 ? void 0 : r.department) || (r === null || r === void 0 ? void 0 : r.departmentName) || '';
     return {
       faculty_id: id,
-      first_name: (_ref7 = (_r$first_name = r === null || r === void 0 ? void 0 : r.first_name) !== null && _r$first_name !== void 0 ? _r$first_name : r === null || r === void 0 ? void 0 : r.firstName) !== null && _ref7 !== void 0 ? _ref7 : '',
-      middle_name: (_ref8 = (_r$middle_name = r === null || r === void 0 ? void 0 : r.middle_name) !== null && _r$middle_name !== void 0 ? _r$middle_name : r === null || r === void 0 ? void 0 : r.middleName) !== null && _ref8 !== void 0 ? _ref8 : '',
-      last_name: (_ref9 = (_r$last_name = r === null || r === void 0 ? void 0 : r.last_name) !== null && _r$last_name !== void 0 ? _r$last_name : r === null || r === void 0 ? void 0 : r.lastName) !== null && _ref9 !== void 0 ? _ref9 : '',
+      first_name: (_ref1 = (_r$first_name = r === null || r === void 0 ? void 0 : r.first_name) !== null && _r$first_name !== void 0 ? _r$first_name : r === null || r === void 0 ? void 0 : r.firstName) !== null && _ref1 !== void 0 ? _ref1 : '',
+      middle_name: (_ref10 = (_r$middle_name = r === null || r === void 0 ? void 0 : r.middle_name) !== null && _r$middle_name !== void 0 ? _r$middle_name : r === null || r === void 0 ? void 0 : r.middleName) !== null && _ref10 !== void 0 ? _ref10 : '',
+      last_name: (_ref11 = (_r$last_name = r === null || r === void 0 ? void 0 : r.last_name) !== null && _r$last_name !== void 0 ? _r$last_name : r === null || r === void 0 ? void 0 : r.lastName) !== null && _ref11 !== void 0 ? _ref11 : '',
       suffix: (_r$suffix = r === null || r === void 0 ? void 0 : r.suffix) !== null && _r$suffix !== void 0 ? _r$suffix : '',
       sex: (_r$sex = r === null || r === void 0 ? void 0 : r.sex) !== null && _r$sex !== void 0 ? _r$sex : '',
-      email_address: (_ref0 = (_r$email_address = r === null || r === void 0 ? void 0 : r.email_address) !== null && _r$email_address !== void 0 ? _r$email_address : r === null || r === void 0 ? void 0 : r.email) !== null && _ref0 !== void 0 ? _ref0 : '',
+      email_address: (_ref12 = (_r$email_address = r === null || r === void 0 ? void 0 : r.email_address) !== null && _r$email_address !== void 0 ? _r$email_address : r === null || r === void 0 ? void 0 : r.email) !== null && _ref12 !== void 0 ? _ref12 : '',
       department_name: depName,
       status: ((r === null || r === void 0 ? void 0 : r.status) || 'active').toString().toLowerCase(),
       archived_at: (_r$archived_at = r === null || r === void 0 ? void 0 : r.archived_at) !== null && _r$archived_at !== void 0 ? _r$archived_at : null
@@ -36935,8 +37364,8 @@ function Faculty() {
       return department === 'All Department' || (r.department_name || '').toLowerCase().trim() === depKey;
     });
   }, [archivedList, department]);
-  var StatusPill = function StatusPill(_ref1) {
-    var value = _ref1.value;
+  var StatusPill = function StatusPill(_ref13) {
+    var value = _ref13.value;
     var isActive = value === 'active';
     var isArchived = value === 'archived';
     return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
@@ -36946,6 +37375,218 @@ function Faculty() {
         fontSize: '14px'
       },
       children: isArchived ? 'Archived' : isActive ? 'Active' : 'On Leave'
+    });
+  };
+
+  // Shared layout & style tokens for consistent spacing and colors
+  var layout = {
+    container: {
+      maxWidth: 1200,
+      margin: '0 auto',
+      padding: '0 20px'
+    },
+    pagePadding: {
+      background: '#ffffff',
+      padding: '48px 0'
+    },
+    card: {
+      background: 'white',
+      borderRadius: 12,
+      border: '1px solid #E6E6F2',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+      overflow: 'hidden'
+    },
+    headerTitle: {
+      fontSize: 28,
+      fontWeight: 700,
+      color: '#4C1D95',
+      margin: 0
+    },
+    subtitle: {
+      color: '#6B7280',
+      marginTop: 6
+    },
+    controlRow: {
+      display: 'flex',
+      gap: 12,
+      marginBottom: 20,
+      alignItems: 'center',
+      flexWrap: 'wrap'
+    },
+    input: {
+      height: 42,
+      padding: '10px 14px',
+      border: '1px solid #D1D5DB',
+      borderRadius: 10,
+      fontSize: 14,
+      outline: 'none',
+      boxSizing: 'border-box'
+    },
+    actionBtn: {
+      height: 42,
+      padding: '8px 14px',
+      borderRadius: 10,
+      border: '1px solid #D1D5DB',
+      background: 'white',
+      cursor: 'pointer',
+      fontSize: 14,
+      transition: 'all 0.12s ease'
+    },
+    primaryBtn: {
+      height: 42,
+      padding: '8px 14px',
+      borderRadius: 10,
+      border: 'none',
+      background: '#4C1D95',
+      color: '#fff',
+      cursor: 'pointer',
+      fontSize: 14,
+      transition: 'all 0.12s ease'
+    },
+    tableCell: {
+      padding: '18px 20px',
+      verticalAlign: 'middle'
+    }
+  };
+
+  // monochrome SVG icons (simple design)
+  var IconSearch = function IconSearch(_ref14) {
+    var _ref14$size = _ref14.size,
+      size = _ref14$size === void 0 ? 16 : _ref14$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      style: {
+        display: 'block'
+      },
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M21 21l-4.35-4.35",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("circle", {
+        cx: "11",
+        cy: "11",
+        r: "6",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      })]
+    });
+  };
+  var IconPencil = function IconPencil(_ref15) {
+    var _ref15$size = _ref15.size,
+      size = _ref15$size === void 0 ? 16 : _ref15$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M3 21v-3.75L15.81 4.44a1 1 0 0 1 1.41 0l2.34 2.34a1 1 0 0 1 0 1.41L6.75 21H3z",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        fill: "none",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      })
+    });
+  };
+  var IconArchive = function IconArchive(_ref16) {
+    var _ref16$size = _ref16.size,
+      size = _ref16$size === void 0 ? 16 : _ref16$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M3 7h18",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("rect", {
+        x: "3",
+        y: "7",
+        width: "18",
+        height: "11",
+        rx: "2",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        fill: "none"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M9 11h6",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      })]
+    });
+  };
+  var IconTrash = function IconTrash(_ref17) {
+    var _ref17$size = _ref17.size,
+      size = _ref17$size === void 0 ? 16 : _ref17$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M3 6h18",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M8 6v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        fill: "none"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M10 11v6",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M14 11v6",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      })]
+    });
+  };
+  var IconRestore = function IconRestore(_ref18) {
+    var _ref18$size = _ref18.size,
+      size = _ref18$size === void 0 ? 16 : _ref18$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M21 12a9 9 0 1 0-2.64 6.02",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        fill: "none"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("path", {
+        d: "M21 7v5h-5",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        fill: "none"
+      })]
     });
   };
   var formatName = function formatName(faculty) {
@@ -37037,7 +37678,7 @@ function Faculty() {
           style: {
             color: 'white',
             margin: 0,
-            fontSize: '24px',
+            fontSize: '28px',
             fontWeight: '600'
           },
           children: "Archive"
@@ -37081,21 +37722,6 @@ function Faculty() {
                 value: d,
                 children: d
               }, d);
-            })
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("select", {
-            value: "Faculty",
-            disabled: true,
-            style: {
-              padding: '8px 16px',
-              border: '1px solid #D1D5DB',
-              borderRadius: '6px',
-              background: 'white',
-              fontSize: '14px',
-              minWidth: '120px',
-              color: '#111827'
-            },
-            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("option", {
-              children: "Faculty"
             })
           })]
         }), !archivedFiltered.length ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
@@ -37147,16 +37773,13 @@ function Faculty() {
           })]
         }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
           style: {
-            background: 'white',
-            borderRadius: '12px',
-            border: '1px solid #e6e6f2',
-            overflow: 'hidden',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+            background: 'white'
           },
           children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("table", {
             style: {
               width: '100%',
-              borderCollapse: 'collapse'
+              borderCollapse: 'separate',
+              tableLayout: 'fixed'
             },
             children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("thead", {
               children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("tr", {
@@ -37165,18 +37788,96 @@ function Faculty() {
                 },
                 children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
                   style: {
-                    padding: '16px 20px',
+                    padding: '12px 16px',
                     textAlign: 'left',
                     color: '#666',
-                    fontWeight: '600'
+                    fontWeight: '600',
+                    width: 220
                   },
-                  children: "Faculty"
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+                    style: {
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8
+                    },
+                    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
+                      type: "checkbox",
+                      checked: archivedFiltered.length > 0 && archivedFiltered.every(function (r) {
+                        return selectedArchivedIds.has(r.faculty_id);
+                      }),
+                      onChange: function onChange(e) {
+                        if (e.target.checked) selectAllArchived(archivedFiltered);else clearArchivedSelection();
+                      },
+                      "aria-label": "Toggle select all"
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                      onClick: function onClick() {
+                        return selectAllArchived(archivedFiltered);
+                      },
+                      style: {
+                        padding: '6px 10px',
+                        border: '1px solid #D1D5DB',
+                        borderRadius: 6,
+                        background: 'white',
+                        cursor: 'pointer',
+                        fontSize: 12
+                      },
+                      children: "Select All"
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                      onClick: clearArchivedSelection,
+                      disabled: selectedArchivedIds.size === 0,
+                      style: {
+                        padding: '6px 10px',
+                        border: '1px solid #D1D5DB',
+                        borderRadius: 6,
+                        background: selectedArchivedIds.size ? 'white' : '#F3F4F6',
+                        color: selectedArchivedIds.size ? '#374151' : '#9CA3AF',
+                        cursor: selectedArchivedIds.size ? 'pointer' : 'not-allowed',
+                        fontSize: 12
+                      },
+                      children: "Clear"
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                      onClick: function onClick() {
+                        return bulkRestoreSelected();
+                      },
+                      disabled: selectedArchivedIds.size === 0,
+                      title: "Restore Selected",
+                      style: {
+                        padding: '6px 10px',
+                        border: 'none',
+                        borderRadius: 6,
+                        background: selectedArchivedIds.size ? '#22c55e' : '#9CA3AF',
+                        color: '#fff',
+                        cursor: selectedArchivedIds.size ? 'pointer' : 'not-allowed',
+                        fontSize: 12
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconRestore, {
+                        size: 14
+                      })
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                      onClick: bulkDeleteSelectedArchived,
+                      disabled: selectedArchivedIds.size === 0,
+                      title: "Delete Selected",
+                      style: {
+                        padding: '6px 10px',
+                        border: 'none',
+                        borderRadius: 6,
+                        background: selectedArchivedIds.size ? '#ef4444' : '#9CA3AF',
+                        color: '#fff',
+                        cursor: selectedArchivedIds.size ? 'pointer' : 'not-allowed',
+                        fontSize: 12
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconTrash, {
+                        size: 14
+                      })
+                    })]
+                  })
                 }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
                   style: {
                     padding: '16px 20px',
                     textAlign: 'left',
                     color: '#666',
-                    fontWeight: '600'
+                    fontWeight: '600',
+                    width: '48%'
                   },
                   children: "Department Name"
                 }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
@@ -37184,7 +37885,8 @@ function Faculty() {
                     padding: '16px 20px',
                     textAlign: 'left',
                     color: '#666',
-                    fontWeight: '600'
+                    fontWeight: '600',
+                    width: '16%'
                   },
                   children: "Status"
                 }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
@@ -37192,9 +37894,10 @@ function Faculty() {
                     padding: '16px 20px',
                     textAlign: 'left',
                     color: '#666',
-                    fontWeight: '600'
+                    fontWeight: '600',
+                    width: '16%'
                   },
-                  children: "Actions"
+                  children: "Action"
                 })]
               })
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("tbody", {
@@ -37203,22 +37906,35 @@ function Faculty() {
                   style: {
                     borderTop: '1px solid #e6e6ef'
                   },
-                  children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("td", {
+                  children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
                     style: {
-                      padding: '18px 20px'
+                      padding: '18px 20px',
+                      verticalAlign: 'middle'
                     },
-                    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+                    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
                       style: {
-                        fontWeight: 600
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12
                       },
-                      children: "".concat(row.sex === 'Male' ? 'Mr.' : 'Ms.', " ").concat(row.first_name, " ").concat(row.middle_name || '', " ").concat(row.last_name).trim()
-                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-                      style: {
-                        fontSize: '14px',
-                        color: '#666'
-                      },
-                      children: row.email_address
-                    })]
+                      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
+                        type: "checkbox",
+                        checked: selectedArchivedIds.has(row.faculty_id),
+                        onChange: function onChange() {
+                          return toggleSelectArchived(row.faculty_id);
+                        }
+                      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+                        style: {
+                          fontWeight: 600,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          maxWidth: '100%',
+                          textTransform: 'uppercase'
+                        },
+                        children: "".concat(row.sex === 'Male' ? 'Mr.' : 'Ms.', " ").concat(row.first_name, " ").concat(row.middle_name || '', " ").concat(row.last_name).trim()
+                      })]
+                    })
                   }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
                     style: {
                       padding: '18px 20px'
@@ -37231,26 +37947,44 @@ function Faculty() {
                     children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(StatusPill, {
                       value: row.status
                     })
-                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
+                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("td", {
                     style: {
                       padding: '18px 20px'
                     },
-                    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
                       onClick: function onClick() {
                         return handleRestore(row.faculty_id);
                       },
+                      title: "Restore",
                       style: {
-                        padding: '8px 16px',
-                        background: '#22c55e',
-                        color: 'white',
+                        padding: 0,
                         border: 'none',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        fontWeight: '500'
+                        background: 'transparent',
+                        color: '#22c55e',
+                        fontSize: 16,
+                        cursor: 'pointer'
                       },
-                      children: "Restore"
-                    })
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconRestore, {
+                        size: 14
+                      })
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                      onClick: function onClick() {
+                        return handleDelete(row.faculty_id);
+                      },
+                      title: "Delete",
+                      style: {
+                        padding: 0,
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#ef4444',
+                        fontSize: 16,
+                        cursor: 'pointer',
+                        marginLeft: 8
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconTrash, {
+                        size: 14
+                      })
+                    })]
                   })]
                 }, row.faculty_id);
               })
@@ -37260,65 +37994,136 @@ function Faculty() {
       })]
     });
   }
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
     style: {
-      background: 'white',
-      minHeight: '100vh',
-      padding: '24px'
+      background: layout.pagePadding.background,
+      padding: '24px 0'
     },
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_SuccessNotification__WEBPACK_IMPORTED_MODULE_3__["default"], {
-      show: showSuccess,
-      onClose: function onClose() {
-        return setShowSuccess(false);
-      },
-      title: successTitle,
-      message: successMessage
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-      style: {
-        marginBottom: '16px'
-      },
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+      style: layout.container,
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_SuccessNotification__WEBPACK_IMPORTED_MODULE_3__["default"], {
+        show: showSuccess,
+        onClose: function onClose() {
+          return setShowSuccess(false);
+        },
+        title: successTitle,
+        message: successMessage
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+        style: {
+          marginBottom: '8px'
+        },
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12
+          },
+          children: [showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+            onClick: goBackToActive,
+            "aria-label": "Back",
+            style: {
+              width: 32,
+              height: 32,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              border: '1px solid #C4B5FD',
+              background: 'white',
+              color: '#4C1D95',
+              borderRadius: '9999px',
+              cursor: 'pointer'
+            },
+            children: "\u2190"
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("h1", {
+              style: {
+                fontSize: 28,
+                fontWeight: 700,
+                color: '#4C1D95',
+                margin: 0
+              },
+              children: showArchived ? 'Archive' : 'Faculty'
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+              className: "muted",
+              style: {
+                marginTop: 6,
+                color: '#6B7280'
+              },
+              children: "Manage faculty record and informations"
+            })]
+          }), !showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+            onClick: function onClick() {
+              return setShowAddForm(true);
+            },
+            style: {
+              padding: '10px 16px',
+              border: '1px solid #D1D5DB',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: 500,
+              background: 'white',
+              color: '#374151',
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+            },
+            children: "+ Add Faculty"
+          })]
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
         style: {
           display: 'flex',
+          gap: 12,
+          marginBottom: 16,
           alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12
+          flexWrap: 'wrap'
         },
-        children: [showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
-          onClick: goBackToActive,
-          "aria-label": "Back",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
           style: {
-            width: 32,
-            height: 32,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: '1px solid #C4B5FD',
-            background: 'white',
-            color: '#4C1D95',
-            borderRadius: '9999px',
-            cursor: 'pointer'
+            flex: '1 1 420px',
+            position: 'relative'
           },
-          children: "\u2190"
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("h1", {
+          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
             style: {
-              fontSize: 28,
-              fontWeight: 700,
-              color: '#4C1D95',
-              margin: 0
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center'
             },
-            children: showArchived ? 'Archive' : 'Faculty'
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-            className: "muted",
-            style: {
-              marginTop: 4
-            },
-            children: "Manage faculty record and informations"
-          })]
-        }), !showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+              style: {
+                position: 'absolute',
+                left: '12px',
+                color: '#9CA3AF',
+                fontSize: 14,
+                display: 'flex',
+                alignItems: 'center'
+              },
+              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconSearch, {
+                size: 16
+              })
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
+              type: "text",
+              placeholder: "Search",
+              value: query,
+              onChange: function onChange(e) {
+                return setQuery(e.target.value);
+              },
+              style: {
+                width: '100%',
+                padding: '10px 16px 10px 40px',
+                border: '1px solid #D1D5DB',
+                borderRadius: '8px',
+                fontSize: '14px',
+                background: 'white',
+                outline: 'none',
+                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)'
+              }
+            })]
+          })
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+          disabled: showArchived,
           onClick: function onClick() {
-            return setShowAddForm(true);
+            if (!showArchived) setShowArchived(true);
           },
           style: {
             padding: '10px 16px',
@@ -37326,360 +38131,408 @@ function Faculty() {
             borderRadius: '8px',
             fontSize: '14px',
             fontWeight: 500,
-            background: 'white',
-            color: '#374151',
-            cursor: 'pointer',
+            background: showArchived ? '#F3F4F6' : 'white',
+            color: showArchived ? '#9CA3AF' : '#374151',
+            cursor: showArchived ? 'not-allowed' : 'pointer',
+            whiteSpace: 'nowrap',
             boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
           },
-          children: "+ Add Faculty"
-        })]
-      })
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
-      style: {
-        display: 'flex',
-        gap: 12,
-        marginBottom: 16,
-        alignItems: 'center',
-        flexWrap: 'wrap'
-      },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-        style: {
-          flex: '1 1 420px',
-          position: 'relative'
-        },
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+          children: "Archived List"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
           style: {
-            position: 'relative',
+            flex: '0 0 auto',
             display: 'flex',
-            alignItems: 'center'
+            gap: 12
           },
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-            style: {
-              position: 'absolute',
-              left: '12px',
-              color: '#9CA3AF',
-              fontSize: '16px'
-            },
-            children: "\uD83D\uDD0D"
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
-            type: "text",
-            placeholder: "Search",
-            value: query,
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("select", {
+            value: department,
             onChange: function onChange(e) {
-              return setQuery(e.target.value);
+              return setDepartment(e.target.value);
             },
             style: {
-              width: '100%',
-              padding: '10px 16px 10px 40px',
+              padding: '10px 16px',
               border: '1px solid #D1D5DB',
               borderRadius: '8px',
               fontSize: '14px',
               background: 'white',
+              minWidth: 180,
               outline: 'none',
-              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)'
-            }
-          })]
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
-        disabled: showArchived,
-        onClick: function onClick() {
-          if (!showArchived) setShowArchived(true);
-        },
-        style: {
-          padding: '10px 16px',
-          border: '1px solid #D1D5DB',
-          borderRadius: '8px',
-          fontSize: '14px',
-          fontWeight: 500,
-          background: showArchived ? '#F3F4F6' : 'white',
-          color: showArchived ? '#9CA3AF' : '#374151',
-          cursor: showArchived ? 'not-allowed' : 'pointer',
-          whiteSpace: 'nowrap',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-        },
-        children: "Archived List"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
-        style: {
-          flex: '0 0 auto',
-          display: 'flex',
-          gap: 12
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("select", {
-          value: department,
-          onChange: function onChange(e) {
-            return setDepartment(e.target.value);
-          },
-          style: {
-            padding: '10px 16px',
-            border: '1px solid #D1D5DB',
-            borderRadius: '8px',
-            fontSize: '14px',
-            background: 'white',
-            minWidth: 180,
-            outline: 'none',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-            cursor: 'pointer'
-          },
-          children: departments.map(function (d) {
-            return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("option", {
-              value: d,
-              children: d
-            }, d);
-          })
-        }), showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("select", {
-          disabled: true,
-          style: {
-            padding: '10px 16px',
-            border: '1px solid #D1D5DB',
-            borderRadius: '8px',
-            fontSize: '14px',
-            background: 'white',
-            minWidth: 140,
-            outline: 'none',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-          },
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("option", {
-            children: "Faculty"
-          })
-        })]
-      })]
-    }), showArchived && paginatedFaculty.length === 0 ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
-      style: {
-        background: 'white',
-        borderRadius: 12,
-        border: '1px solid #E5E7EB',
-        padding: 48,
-        textAlign: 'center'
-      },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-        style: {
-          fontSize: 72
-        },
-        children: "\u2B07\uFE0F"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-        style: {
-          marginTop: 12,
-          fontWeight: 700,
-          fontSize: 20,
-          color: '#4C1D95'
-        },
-        children: "Welcome to your Archive!"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-        className: "muted",
-        style: {
-          marginTop: 8
-        },
-        children: "No archived items yet. Start archiving to keep your important files organized."
-      })]
-    }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-      style: {
-        background: 'white',
-        borderRadius: 8,
-        border: '1px solid #E5E7EB',
-        overflow: 'hidden'
-      },
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("table", {
-        style: {
-          width: '100%',
-          borderCollapse: 'separate',
-          borderSpacing: 0
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("thead", {
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("tr", {
-            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
-              style: {
-                padding: '14px 20px',
-                textAlign: 'left',
-                color: '#374151',
-                fontWeight: 600,
-                fontSize: 14
-              },
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+              cursor: 'pointer'
+            },
+            children: departments.map(function (d) {
+              return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("option", {
+                value: d,
+                children: d
+              }, d);
+            })
+          }), showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("select", {
+            disabled: true,
+            style: {
+              padding: '10px 16px',
+              border: '1px solid #D1D5DB',
+              borderRadius: '8px',
+              fontSize: '14px',
+              background: 'white',
+              minWidth: 140,
+              outline: 'none',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+            },
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("option", {
               children: "Faculty"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
-              style: {
-                padding: '14px 20px',
-                textAlign: 'left',
-                color: '#374151',
-                fontWeight: 600,
-                fontSize: 14
-              },
-              children: "Department Name"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
-              style: {
-                padding: '14px 20px',
-                textAlign: 'left',
-                color: '#374151',
-                fontWeight: 600,
-                fontSize: 14
-              },
-              children: "Status"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
-              style: {
-                padding: '14px 20px',
-                textAlign: 'left',
-                color: '#374151',
-                fontWeight: 600,
-                fontSize: 14
-              },
-              children: "Action"
-            })]
-          })
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("tbody", {
-          children: [paginatedFaculty.map(function (row) {
-            return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("tr", {
-              style: {
-                borderTop: '2px solid #E5E7EB'
-              },
-              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
-                  style: {
-                    fontWeight: '500',
-                    fontSize: '14px',
-                    color: '#111827'
-                  },
-                  children: formatName(row)
-                })
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
-                style: {
-                  padding: '16px 20px',
-                  fontSize: '14px',
-                  color: '#374151'
-                },
-                children: row.department_name
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(StatusPill, {
-                  value: row.status
-                })
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
-                  style: {
-                    display: 'flex',
-                    gap: '16px',
-                    alignItems: 'center'
-                  },
-                  children: [!showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
-                    style: {
-                      padding: '6px 14px',
-                      border: '1px solid #D1D5DB',
-                      borderRadius: '9999px',
-                      fontSize: '12px',
-                      fontWeight: 500,
-                      background: 'white',
-                      color: '#374151',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    },
-                    onClick: function onClick() {
-                      setSelectedFaculty(row);
-                      setShowEditForm(true);
-                    },
-                    onMouseEnter: function onMouseEnter(e) {
-                      e.target.style.background = '#F3F4F6';
-                      e.target.style.borderColor = '#9CA3AF';
-                    },
-                    onMouseLeave: function onMouseLeave(e) {
-                      e.target.style.background = 'white';
-                      e.target.style.borderColor = '#D1D5DB';
-                    },
-                    children: "Edit"
-                  }), showArchived ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
-                    onClick: function onClick() {
-                      return handleRestore(row.faculty_id);
-                    },
-                    style: {
-                      padding: '6px 14px',
-                      border: '1px solid #D1D5DB',
-                      borderRadius: '9999px',
-                      fontSize: 12,
-                      background: 'white',
-                      color: '#374151'
-                    },
-                    children: "Restore"
-                  }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
-                    onClick: function onClick() {
-                      return handleArchive(row.faculty_id);
-                    },
-                    style: {
-                      padding: '0',
-                      border: 'none',
-                      background: 'transparent',
-                      color: '#6B7280',
-                      fontSize: 12,
-                      cursor: 'pointer'
-                    },
-                    children: "Archived"
-                  })]
-                })
-              })]
-            }, row.faculty_id);
-          }), paginatedFaculty.length === 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("tr", {
-            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
-              colSpan: "5",
-              style: {
-                padding: '48px 20px',
-                textAlign: 'center',
-                color: '#6B7280',
-                fontSize: '16px'
-              },
-              children: "No faculty found"
+            })
+          })]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+          style: {
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center'
+          },
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+            onClick: function onClick() {
+              return selectAllActive(filtered);
+            },
+            style: {
+              padding: '6px 10px',
+              border: '1px solid #D1D5DB',
+              borderRadius: 6,
+              background: 'white',
+              cursor: 'pointer',
+              fontSize: 12
+            },
+            children: "Select All"
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+            onClick: clearActiveSelection,
+            disabled: selectedActiveIds.size === 0,
+            style: {
+              padding: '6px 10px',
+              border: '1px solid #D1D5DB',
+              borderRadius: 6,
+              background: selectedActiveIds.size ? 'white' : '#F3F4F6',
+              color: selectedActiveIds.size ? '#374151' : '#9CA3AF',
+              cursor: selectedActiveIds.size ? 'pointer' : 'not-allowed',
+              fontSize: 12
+            },
+            children: "Clear"
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+            onClick: function onClick() {
+              return bulkArchiveSelected();
+            },
+            disabled: selectedActiveIds.size === 0,
+            title: "Archive Selected",
+            style: {
+              padding: '6px 10px',
+              border: 'none',
+              borderRadius: 6,
+              background: selectedActiveIds.size ? '#f97316' : '#9CA3AF',
+              color: '#fff',
+              cursor: selectedActiveIds.size ? 'pointer' : 'not-allowed',
+              fontSize: 12
+            },
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconArchive, {
+              size: 14
+            })
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+            onClick: bulkDeleteSelectedActive,
+            disabled: selectedActiveIds.size === 0,
+            title: "Delete Selected",
+            style: {
+              padding: '6px 10px',
+              border: 'none',
+              borderRadius: 6,
+              background: selectedActiveIds.size ? '#ef4444' : '#9CA3AF',
+              color: '#fff',
+              cursor: selectedActiveIds.size ? 'pointer' : 'not-allowed',
+              fontSize: 12
+            },
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconTrash, {
+              size: 14
             })
           })]
         })]
-      })
-    }), filtered.length > 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
-      style: {
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: 'center',
-        marginTop: 12,
-        gap: 10
-      },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
-        onClick: function onClick() {
-          return setCurrentPage(function (prev) {
-            return Math.max(prev - 1, 1);
-          });
-        },
-        disabled: currentPage === 1,
+      }), showArchived && paginatedFaculty.length === 0 ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
         style: {
-          background: 'transparent',
-          border: 'none',
-          color: currentPage === 1 ? '#D1D5DB' : '#374151',
-          cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
-        },
-        children: "\u2039"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("span", {
-        className: "muted",
-        style: {
-          minWidth: 200,
+          background: 'white',
+          borderRadius: 12,
+          border: '1px solid #E5E7EB',
+          padding: 48,
           textAlign: 'center'
         },
-        children: ["Showing ", paginatedFaculty.length, " of ", filtered.length, " faculty"]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
-        onClick: function onClick() {
-          return setCurrentPage(function (prev) {
-            return Math.min(prev + 1, totalPages);
-          });
-        },
-        disabled: currentPage === totalPages,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+          style: {
+            fontSize: 72
+          },
+          children: "\u2B07\uFE0F"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+          style: {
+            marginTop: 12,
+            fontWeight: 700,
+            fontSize: 20,
+            color: '#4C1D95'
+          },
+          children: "Welcome to your Archive!"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+          className: "muted",
+          style: {
+            marginTop: 8
+          },
+          children: "No archived items yet. Start archiving to keep your important files organized."
+        })]
+      }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
         style: {
-          background: 'transparent',
-          border: 'none',
-          color: currentPage === totalPages ? '#D1D5DB' : '#374151',
-          cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
+          background: 'white',
+          borderRadius: 8,
+          border: '1px solid #E5E7EB',
+          overflow: 'hidden'
         },
-        children: "\u203A"
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("table", {
+          style: {
+            width: '100%',
+            borderCollapse: 'separate',
+            borderSpacing: 0,
+            tableLayout: 'fixed'
+          },
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("thead", {
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("tr", {
+              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
+                style: {
+                  padding: '12px 16px',
+                  textAlign: 'left',
+                  color: '#374151',
+                  fontWeight: 600,
+                  fontSize: 14,
+                  width: 220
+                },
+                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
+                    type: "checkbox",
+                    checked: paginatedFaculty.length > 0 && paginatedFaculty.every(function (r) {
+                      return selectedActiveIds.has(r.faculty_id);
+                    }),
+                    onChange: function onChange(e) {
+                      if (e.target.checked) selectAllActive(paginatedFaculty);else clearActiveSelection();
+                    },
+                    "aria-label": "Toggle select page"
+                  })
+                })
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
+                style: {
+                  padding: '14px 20px',
+                  textAlign: 'left',
+                  color: '#374151',
+                  fontWeight: 600,
+                  fontSize: 14
+                },
+                children: "Department Name"
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
+                style: {
+                  padding: '14px 20px',
+                  textAlign: 'left',
+                  color: '#374151',
+                  fontWeight: 600,
+                  fontSize: 14
+                },
+                children: "Status"
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("th", {
+                style: {
+                  padding: '14px 20px',
+                  textAlign: 'left',
+                  color: '#374151',
+                  fontWeight: 600,
+                  fontSize: 14
+                },
+                children: "Action"
+              })]
+            })
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("tbody", {
+            children: [paginatedFaculty.map(function (row) {
+              return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("tr", {
+                style: {
+                  borderTop: '2px solid #E5E7EB'
+                },
+                children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px'
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+                    style: {
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12
+                    },
+                    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
+                      type: "checkbox",
+                      checked: selectedActiveIds.has(row.faculty_id),
+                      onChange: function onChange() {
+                        return toggleSelectActive(row.faculty_id);
+                      }
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+                      style: {
+                        fontWeight: '500',
+                        fontSize: '14px',
+                        color: '#111827',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        maxWidth: '100%',
+                        textTransform: 'uppercase'
+                      },
+                      children: formatName(row)
+                    })]
+                  })
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px',
+                    fontSize: '14px',
+                    color: '#374151'
+                  },
+                  children: row.department_name
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px'
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(StatusPill, {
+                    value: row.status
+                  })
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px'
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+                    style: {
+                      display: 'flex',
+                      gap: '16px',
+                      alignItems: 'center'
+                    },
+                    children: [!showArchived && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                      title: "Edit",
+                      style: {
+                        padding: 4,
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#374151',
+                        fontSize: 14,
+                        cursor: 'pointer'
+                      },
+                      onClick: function onClick() {
+                        setSelectedFaculty(row);
+                        setShowEditForm(true);
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconPencil, {
+                        size: 14
+                      })
+                    }), showArchived ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                      onClick: function onClick() {
+                        return handleRestore(row.faculty_id);
+                      },
+                      title: "Restore",
+                      style: {
+                        padding: 4,
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#22c55e',
+                        fontSize: 14,
+                        cursor: 'pointer'
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconRestore, {
+                        size: 14
+                      })
+                    }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                      onClick: function onClick() {
+                        return handleArchive(row.faculty_id);
+                      },
+                      title: "Archive",
+                      style: {
+                        padding: 4,
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#6B7280',
+                        fontSize: 14,
+                        cursor: 'pointer'
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconArchive, {
+                        size: 14
+                      })
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+                      onClick: function onClick() {
+                        return handleDelete(row.faculty_id);
+                      },
+                      title: "Delete",
+                      style: {
+                        padding: 4,
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#ef4444',
+                        fontSize: 14,
+                        cursor: 'pointer'
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(IconTrash, {
+                        size: 14
+                      })
+                    })]
+                  })
+                })]
+              }, row.faculty_id);
+            }), paginatedFaculty.length === 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("tr", {
+              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("td", {
+                colSpan: "5",
+                style: {
+                  padding: '48px 20px',
+                  textAlign: 'center',
+                  color: '#6B7280',
+                  fontSize: '16px'
+                },
+                children: "No faculty found"
+              })
+            })]
+          })]
+        })
+      }), filtered.length > 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+        style: {
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          marginTop: 12,
+          gap: 10
+        },
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+          onClick: function onClick() {
+            return setCurrentPage(function (prev) {
+              return Math.max(prev - 1, 1);
+            });
+          },
+          disabled: currentPage === 1,
+          style: {
+            background: 'transparent',
+            border: 'none',
+            color: currentPage === 1 ? '#D1D5DB' : '#374151',
+            cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
+          },
+          children: "\u2039"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("span", {
+          className: "muted",
+          style: {
+            minWidth: 200,
+            textAlign: 'center'
+          },
+          children: ["Showing ", paginatedFaculty.length, " of ", filtered.length, " faculty"]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+          onClick: function onClick() {
+            return setCurrentPage(function (prev) {
+              return Math.min(prev + 1, totalPages);
+            });
+          },
+          disabled: currentPage === totalPages,
+          style: {
+            background: 'transparent',
+            border: 'none',
+            color: currentPage === totalPages ? '#D1D5DB' : '#374151',
+            cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
+          },
+          children: "\u203A"
+        })]
       })]
-    })]
+    })
   });
 }
 
@@ -39074,44 +39927,116 @@ function Reporting() {
       }, _callee, null, [[2, 4], [0, 7]]);
     }))();
 
-    // Faculty
-    _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
-      var res, list, rows, _t3;
-      return _regenerator().w(function (_context2) {
-        while (1) switch (_context2.p = _context2.n) {
-          case 0:
-            _context2.p = 0;
-            _context2.n = 1;
-            return fetch('/api/faculty', {
-              headers: _objectSpread({}, csrf ? {
-                'X-CSRF-TOKEN': csrf
-              } : {})
-            });
-          case 1:
-            res = _context2.v;
-            if (!res.ok) {
-              _context2.n = 3;
+    // Faculty: API + localStorage merge with normalization
+    var loadFaculty = /*#__PURE__*/function () {
+      var _ref27 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
+        var res, apiRows, nameById, saved, _iterator5, _step5, _d$id, _ref28, _d$name, d, id, nm, norm, fromApi, fromLocal, _saved, keyFn, map, _t3, _t4, _t5;
+        return _regenerator().w(function (_context2) {
+          while (1) switch (_context2.p = _context2.n) {
+            case 0:
+              _context2.p = 0;
+              _context2.n = 1;
+              return fetch('/api/faculty', {
+                headers: _objectSpread({}, csrf ? {
+                  'X-CSRF-TOKEN': csrf
+                } : {})
+              });
+            case 1:
+              res = _context2.v;
+              apiRows = [];
+              if (!res.ok) {
+                _context2.n = 3;
+                break;
+              }
+              _context2.n = 2;
+              return res.json()["catch"](function () {
+                return [];
+              });
+            case 2:
+              apiRows = _context2.v;
+              if (!Array.isArray(apiRows)) apiRows = [];
+            case 3:
+              // Build department name map from Settings for missing names
+              nameById = {};
+              _context2.p = 4;
+              saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+              if (!Array.isArray(saved)) {
+                _context2.n = 12;
+                break;
+              }
+              _iterator5 = _createForOfIteratorHelper(saved);
+              _context2.p = 5;
+              _iterator5.s();
+            case 6:
+              if ((_step5 = _iterator5.n()).done) {
+                _context2.n = 9;
+                break;
+              }
+              d = _step5.value;
+              if (d) {
+                _context2.n = 7;
+                break;
+              }
+              return _context2.a(3, 8);
+            case 7:
+              id = (_d$id = d.id) !== null && _d$id !== void 0 ? _d$id : d.department_id;
+              nm = (_ref28 = (_d$name = d.name) !== null && _d$name !== void 0 ? _d$name : d.department_name) !== null && _ref28 !== void 0 ? _ref28 : d.code;
+              if (id != null && nm) nameById[String(id)] = String(nm);
+            case 8:
+              _context2.n = 6;
               break;
-            }
-            _context2.n = 2;
-            return res.json()["catch"](function () {
-              return [];
-            });
-          case 2:
-            list = _context2.v;
-            rows = Array.isArray(list) ? list : [];
-            setFaculty(rows);
-          case 3:
-            _context2.n = 5;
-            break;
-          case 4:
-            _context2.p = 4;
-            _t3 = _context2.v;
-          case 5:
-            return _context2.a(2);
-        }
-      }, _callee2, null, [[0, 4]]);
-    }))();
+            case 9:
+              _context2.n = 11;
+              break;
+            case 10:
+              _context2.p = 10;
+              _t3 = _context2.v;
+              _iterator5.e(_t3);
+            case 11:
+              _context2.p = 11;
+              _iterator5.f();
+              return _context2.f(11);
+            case 12:
+              _context2.n = 14;
+              break;
+            case 13:
+              _context2.p = 13;
+              _t4 = _context2.v;
+            case 14:
+              norm = function norm(r) {
+                return _objectSpread(_objectSpread({}, r), {}, {
+                  status: String((r === null || r === void 0 ? void 0 : r.status) || 'active').toLowerCase(),
+                  department_name: (r === null || r === void 0 ? void 0 : r.department_name) || (r === null || r === void 0 ? void 0 : r.department) || (r === null || r === void 0 ? void 0 : r.departmentName) || ((r === null || r === void 0 ? void 0 : r.department_id) != null ? nameById[String(r.department_id)] : '')
+                });
+              };
+              fromApi = (Array.isArray(apiRows) ? apiRows : []).map(norm);
+              fromLocal = [];
+              try {
+                _saved = JSON.parse(localStorage.getItem('faculty_local') || '[]');
+                if (Array.isArray(_saved)) fromLocal = _saved.map(norm);
+              } catch (_) {}
+              keyFn = function keyFn(r) {
+                return r && (r.faculty_id != null ? "id:".concat(r.faculty_id) : r.email_address ? "email:".concat(String(r.email_address).toLowerCase()) : "name:".concat(r.first_name || '').concat(r.last_name || ''));
+              };
+              map = new Map([].concat(_toConsumableArray(fromApi), _toConsumableArray(fromLocal)).map(function (r) {
+                return [keyFn(r), r];
+              }));
+              setFaculty(Array.from(map.values()));
+              _context2.n = 16;
+              break;
+            case 15:
+              _context2.p = 15;
+              _t5 = _context2.v;
+            case 16:
+              return _context2.a(2);
+          }
+        }, _callee2, null, [[5, 10, 11, 12], [4, 13], [0, 15]]);
+      }));
+      return function loadFaculty() {
+        return _ref27.apply(this, arguments);
+      };
+    }();
+    loadFaculty();
 
     // Courses from Settings
     _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
@@ -39147,7 +40072,7 @@ function Reporting() {
 
     // Academic Years: API first, then Settings, then seed
     _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5() {
-      var saved, list, labels, uniq, map, _iterator5, _step5, _a$id, _a$label2, a, id, label;
+      var saved, list, labels, uniq, map, _iterator6, _step6, _a$id, _a$label2, a, id, label;
       return _regenerator().w(function (_context5) {
         while (1) switch (_context5.n) {
           case 0:
@@ -39165,18 +40090,18 @@ function Reporting() {
               })).values());
               setAcademicYears(['All Academic Year'].concat(uniq));
               map = new Map();
-              _iterator5 = _createForOfIteratorHelper(list);
+              _iterator6 = _createForOfIteratorHelper(list);
               try {
-                for (_iterator5.s(); !(_step5 = _iterator5.n()).done;) {
-                  a = _step5.value;
+                for (_iterator6.s(); !(_step6 = _iterator6.n()).done;) {
+                  a = _step6.value;
                   id = (_a$id = a.id) !== null && _a$id !== void 0 ? _a$id : a.academic_year_id;
                   label = (_a$label2 = a.label) !== null && _a$label2 !== void 0 ? _a$label2 : a.name;
                   if (id != null && label) map.set(String(id), label);
                 }
               } catch (err) {
-                _iterator5.e(err);
+                _iterator6.e(err);
               } finally {
-                _iterator5.f();
+                _iterator6.f();
               }
               ayMapRef.current = map;
               setAyTick(function (t) {
@@ -39203,25 +40128,29 @@ function Reporting() {
         }).filter(Boolean);
         if (names.length) setAcademicYears(['All Academic Year'].concat(_toConsumableArray(names)));
         var map = new Map();
-        var _iterator6 = _createForOfIteratorHelper(detail.academicYears),
-          _step6;
+        var _iterator7 = _createForOfIteratorHelper(detail.academicYears),
+          _step7;
         try {
-          for (_iterator6.s(); !(_step6 = _iterator6.n()).done;) {
+          for (_iterator7.s(); !(_step7 = _iterator7.n()).done;) {
             var _a$id2, _a$label4;
-            var a = _step6.value;
+            var a = _step7.value;
             var id = (_a$id2 = a.id) !== null && _a$id2 !== void 0 ? _a$id2 : a.academic_year_id;
             var label = (_a$label4 = a.label) !== null && _a$label4 !== void 0 ? _a$label4 : a.name;
             if (id != null && label) map.set(String(id), label);
           }
         } catch (err) {
-          _iterator6.e(err);
+          _iterator7.e(err);
         } finally {
-          _iterator6.f();
+          _iterator7.f();
         }
         ayMapRef.current = map;
       }
     };
     window.addEventListener('settings-updated', settingsHandler);
+    var onFacultyUpdated = function onFacultyUpdated() {
+      loadFaculty();
+    };
+    window.addEventListener('faculty-updated', onFacultyUpdated);
     var onStorage = function onStorage(ev) {
       if (!ev) return;
       try {
@@ -39240,26 +40169,28 @@ function Reporting() {
             }).filter(Boolean);
             if (names.length) setAcademicYears(['All Academic Year'].concat(_toConsumableArray(names)));
             var map = new Map();
-            var _iterator7 = _createForOfIteratorHelper(_val2),
-              _step7;
+            var _iterator8 = _createForOfIteratorHelper(_val2),
+              _step8;
             try {
-              for (_iterator7.s(); !(_step7 = _iterator7.n()).done;) {
+              for (_iterator8.s(); !(_step8 = _iterator8.n()).done;) {
                 var _a$id3, _a$label6;
-                var a = _step7.value;
+                var a = _step8.value;
                 var id = (_a$id3 = a.id) !== null && _a$id3 !== void 0 ? _a$id3 : a.academic_year_id;
                 var label = (_a$label6 = a.label) !== null && _a$label6 !== void 0 ? _a$label6 : a.name;
                 if (id != null && label) map.set(String(id), label);
               }
             } catch (err) {
-              _iterator7.e(err);
+              _iterator8.e(err);
             } finally {
-              _iterator7.f();
+              _iterator8.f();
             }
             ayMapRef.current = map;
             setAyTick(function (t) {
               return t + 1;
             });
           }
+        } else if (ev.key === 'faculty_local') {
+          loadFaculty();
         }
       } catch (_) {}
     };
@@ -39281,20 +40212,20 @@ function Reporting() {
           }).filter(Boolean);
           if (names.length) setAcademicYears(['All Academic Year'].concat(_toConsumableArray(names)));
           var map = new Map();
-          var _iterator8 = _createForOfIteratorHelper(sa),
-            _step8;
+          var _iterator9 = _createForOfIteratorHelper(sa),
+            _step9;
           try {
-            for (_iterator8.s(); !(_step8 = _iterator8.n()).done;) {
+            for (_iterator9.s(); !(_step9 = _iterator9.n()).done;) {
               var _a$id4, _a$label8;
-              var a = _step8.value;
+              var a = _step9.value;
               var id = (_a$id4 = a.id) !== null && _a$id4 !== void 0 ? _a$id4 : a.academic_year_id;
               var label = (_a$label8 = a.label) !== null && _a$label8 !== void 0 ? _a$label8 : a.name;
               if (id != null && label) map.set(String(id), label);
             }
           } catch (err) {
-            _iterator8.e(err);
+            _iterator9.e(err);
           } finally {
-            _iterator8.f();
+            _iterator9.f();
           }
           ayMapRef.current = map;
         }
@@ -39304,6 +40235,7 @@ function Reporting() {
     window.addEventListener('focus', onFocus);
     return function () {
       window.removeEventListener('settings-updated', settingsHandler);
+      window.removeEventListener('faculty-updated', onFacultyUpdated);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('focus', onFocus);
     };
@@ -39347,8 +40279,20 @@ function Reporting() {
       return s.name;
     }));
   }, [students]);
-  var StatusPill = function StatusPill(_ref31) {
-    var value = _ref31.value;
+
+  // Totals excluding archived for footer counts
+  var totalActiveStudentsAll = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
+    return (students || []).filter(function (s) {
+      return String(s.status || '').toLowerCase() === 'active';
+    }).length;
+  }, [students]);
+  var totalActiveFacultyAll = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
+    return (faculty || []).filter(function (f) {
+      return String(f.status || '').toLowerCase() !== 'archived';
+    }).length;
+  }, [faculty]);
+  var StatusPill = function StatusPill(_ref32) {
+    var value = _ref32.value;
     var isActive = String(value).toLowerCase() === 'active';
     var color = isActive ? '#22c55e' : '#f59e0b';
     return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
@@ -39712,9 +40656,7 @@ function Reporting() {
             })]
           })
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("tbody", {
-          children: filteredFaculty.filter(function (r) {
-            return !studentNameSet.has("".concat(r.first_name, " ").concat(r.middle_name || '', " ").concat(r.last_name).trim());
-          }).map(function (row) {
+          children: filteredFaculty.map(function (row) {
             return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("tr", {
               style: {
                 borderTop: '1px solid #e6e6ef'
@@ -39742,7 +40684,7 @@ function Reporting() {
                   value: row.status
                 })
               })]
-            }, row.id);
+            }, row.faculty_id);
           })
         })]
       })
@@ -39756,10 +40698,10 @@ function Reporting() {
       },
       children: activeTab === 'students' ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("span", {
         className: "muted",
-        children: ["Showing ", filteredStudents.length, " of ", students.length, " students"]
+        children: ["Showing ", filteredStudents.length, " of ", totalActiveStudentsAll, " students"]
       }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("span", {
         className: "muted",
-        children: ["Showing ", filteredFaculty.length, " of ", faculty.length, " faculty"]
+        children: ["Showing ", filteredFaculty.length, " of ", totalActiveFacultyAll, " faculty"]
       })
     })]
   });
@@ -41449,24 +42391,34 @@ function Settings(_ref3) {
                     padding: '18px 20px'
                   },
                   children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("button", {
-                    className: "logout",
-                    style: {
-                      padding: '.35rem .8rem',
-                      marginRight: 8
-                    },
+                    title: "Edit",
                     onClick: function onClick() {
                       return editCourse(row);
                     },
-                    children: "Edit"
-                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("button", {
-                    className: "logout",
                     style: {
-                      padding: '.35rem .8rem'
+                      padding: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#374151',
+                      fontSize: 16,
+                      cursor: 'pointer',
+                      marginRight: 12
                     },
+                    children: "\u270F\uFE0F"
+                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("button", {
+                    title: "Archive",
                     onClick: function onClick() {
                       return archiveItem('course', row.id);
                     },
-                    children: "Archive"
+                    style: {
+                      padding: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#6B7280',
+                      fontSize: 16,
+                      cursor: 'pointer'
+                    },
+                    children: "\uD83D\uDDC3\uFE0F"
                   })]
                 })]
               }, row.id);
@@ -41538,24 +42490,34 @@ function Settings(_ref3) {
                     padding: '18px 20px'
                   },
                   children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("button", {
-                    className: "logout",
-                    style: {
-                      padding: '.35rem .8rem',
-                      marginRight: 8
-                    },
+                    title: "Edit",
                     onClick: function onClick() {
                       return editDepartment(row);
                     },
-                    children: "Edit"
-                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("button", {
-                    className: "logout",
                     style: {
-                      padding: '.35rem .8rem'
+                      padding: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#374151',
+                      fontSize: 16,
+                      cursor: 'pointer',
+                      marginRight: 12
                     },
+                    children: "\u270F\uFE0F"
+                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("button", {
+                    title: "Archive",
                     onClick: function onClick() {
                       return archiveItem('department', row.id);
                     },
-                    children: "Archive"
+                    style: {
+                      padding: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#6B7280',
+                      fontSize: 16,
+                      cursor: 'pointer'
+                    },
+                    children: "\uD83D\uDDC3\uFE0F"
                   })]
                 })]
               }, row.id);
@@ -41638,24 +42600,34 @@ function Settings(_ref3) {
                     padding: '18px 20px'
                   },
                   children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("button", {
-                    className: "logout",
-                    style: {
-                      padding: '.35rem .8rem',
-                      marginRight: 8
-                    },
+                    title: "Edit",
                     onClick: function onClick() {
                       return editAY(row);
                     },
-                    children: "Edit"
-                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("button", {
-                    className: "logout",
                     style: {
-                      padding: '.35rem .8rem'
+                      padding: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#374151',
+                      fontSize: 16,
+                      cursor: 'pointer',
+                      marginRight: 12
                     },
+                    children: "\u270F\uFE0F"
+                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("button", {
+                    title: "Archive",
                     onClick: function onClick() {
                       return archiveItem('ay', row.id);
                     },
-                    children: "Archive"
+                    style: {
+                      padding: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#6B7280',
+                      fontSize: 16,
+                      cursor: 'pointer'
+                    },
+                    children: "\uD83D\uDDC3\uFE0F"
                   })]
                 })]
               }, row.id);
@@ -42293,6 +43265,14 @@ function Students() {
     showAddForm = _useState42[0],
     setShowAddForm = _useState42[1];
   // Removed Add Course modal state
+  var _useState43 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(new Set()),
+    _useState44 = _slicedToArray(_useState43, 2),
+    selectedActiveIds = _useState44[0],
+    setSelectedActiveIds = _useState44[1];
+  var _useState45 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(new Set()),
+    _useState46 = _slicedToArray(_useState45, 2),
+    selectedArchivedIds = _useState46[0],
+    setSelectedArchivedIds = _useState46[1];
 
   // Prevent state updates on unmounted component
   var isMounted = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(true);
@@ -42321,6 +43301,8 @@ function Students() {
     var course = coalesce(s.course_name, s.courseName, s.course, s.course && s.course.name, '');
     var status = String(coalesce(s.status, 'active')).toLowerCase();
     var year = coalesce(s.year_level, s.yearLevel, s.year, '');
+    var ay = coalesce(s.academic_year, s.school_year, s.academic_year_name, s.academicYear, '');
+    var ayid = coalesce(s.academic_year_id, s.academicYearId, null);
     return {
       student_id: id,
       first_name: first,
@@ -42335,7 +43317,9 @@ function Students() {
       department_name: dept,
       course_name: course,
       status: status,
-      year_level: year
+      year_level: year,
+      academic_year: ay,
+      academic_year_id: ayid
     };
   };
   var handleBackFromEdit = function handleBackFromEdit() {
@@ -42417,10 +43401,10 @@ function Students() {
   };
 
   // Settings-powered course mapping for dependent filtering
-  var _useState43 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
-    _useState44 = _slicedToArray(_useState43, 2),
-    settingsCourses = _useState44[0],
-    setSettingsCourses = _useState44[1]; // [{ name, department }]
+  var _useState47 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
+    _useState48 = _slicedToArray(_useState47, 2),
+    settingsCourses = _useState48[0],
+    setSettingsCourses = _useState48[1]; // [{ name, department }]
   var normalizeSettingsCourses = function normalizeSettingsCourses(list) {
     var out = [];
     var _iterator3 = _createForOfIteratorHelper(Array.isArray(list) ? list : []),
@@ -42480,18 +43464,18 @@ function Students() {
   };
 
   // ID option stores for form selects
-  var _useState45 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
-    _useState46 = _slicedToArray(_useState45, 2),
-    deptOptions = _useState46[0],
-    setDeptOptions = _useState46[1]; // [{id,name}]
-  var _useState47 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
-    _useState48 = _slicedToArray(_useState47, 2),
-    courseOptions = _useState48[0],
-    setCourseOptions = _useState48[1]; // [{id,name}]
   var _useState49 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
     _useState50 = _slicedToArray(_useState49, 2),
-    yearOptions = _useState50[0],
-    setYearOptions = _useState50[1]; // [{id,name}]
+    deptOptions = _useState50[0],
+    setDeptOptions = _useState50[1]; // [{id,name}]
+  var _useState51 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
+    _useState52 = _slicedToArray(_useState51, 2),
+    courseOptions = _useState52[0],
+    setCourseOptions = _useState52[1]; // [{id,name}]
+  var _useState53 = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]),
+    _useState54 = _slicedToArray(_useState53, 2),
+    yearOptions = _useState54[0],
+    setYearOptions = _useState54[1]; // [{id,name}]
 
   // Fetch data
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
@@ -43188,6 +44172,13 @@ function Students() {
             _t7 = _context5.v;
             console.warn('Archive API failed; kept local archived state:', _t7);
           case 14:
+            setSuccessTitle('Student Archived');
+            setSuccessMessage('The student has been moved to the Archived List.');
+            setShowSuccess(true);
+            setTimeout(function () {
+              return setShowSuccess(false);
+            }, 1400);
+          case 15:
             return _context5.a(2);
         }
       }, _callee5, null, [[10, 13], [2, 6, 7, 8], [1, 9]]);
@@ -43196,11 +44187,165 @@ function Students() {
       return _ref15.apply(this, arguments);
     };
   }();
-  var handleRestore = /*#__PURE__*/function () {
+
+  // Delete student (active or archived)
+  var handleDeleteStudent = /*#__PURE__*/function () {
     var _ref16 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6(id) {
-      var local, list, map, _iterator11, _step11, _step11$value, k, v, response, _t8, _t9, _t0;
+      var local, list, next, res, _t8;
       return _regenerator().w(function (_context6) {
         while (1) switch (_context6.p = _context6.n) {
+          case 0:
+            if (id) {
+              _context6.n = 1;
+              break;
+            }
+            return _context6.a(2);
+          case 1:
+            if (confirm('Delete this student permanently?')) {
+              _context6.n = 2;
+              break;
+            }
+            return _context6.a(2);
+          case 2:
+            // Remove optimistically from UI and local cache
+            setStudents(function (prev) {
+              return prev.filter(function (s) {
+                return s.student_id !== id;
+              });
+            });
+            try {
+              local = JSON.parse(localStorage.getItem('students_local') || '[]');
+              list = Array.isArray(local) ? local : [];
+              next = list.filter(function (s) {
+                var key = s && (s.student_id != null ? s.student_id : "".concat(s.first_name, "|").concat(s.email_address));
+                return key !== id;
+              });
+              localStorage.setItem('students_local', JSON.stringify(next));
+            } catch (_) {}
+            // Try API DELETE in background
+            _context6.p = 3;
+            _context6.n = 4;
+            return fetch("/api/students/".concat(id), {
+              method: 'DELETE',
+              headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+              },
+              credentials: 'include'
+            });
+          case 4:
+            res = _context6.v;
+            _context6.n = 6;
+            break;
+          case 5:
+            _context6.p = 5;
+            _t8 = _context6.v;
+          case 6:
+            setSuccessTitle('Student Deleted');
+            setSuccessMessage('The student was removed successfully.');
+            setShowSuccess(true);
+            setTimeout(function () {
+              return setShowSuccess(false);
+            }, 1400);
+          case 7:
+            return _context6.a(2);
+        }
+      }, _callee6, null, [[3, 5]]);
+    }));
+    return function handleDeleteStudent(_x2) {
+      return _ref16.apply(this, arguments);
+    };
+  }();
+  var bulkDeleteSelectedActive = /*#__PURE__*/function () {
+    var _ref17 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7() {
+      var ids, _i, _ids, id;
+      return _regenerator().w(function (_context7) {
+        while (1) switch (_context7.n) {
+          case 0:
+            ids = Array.from(selectedActiveIds);
+            if (ids.length) {
+              _context7.n = 1;
+              break;
+            }
+            return _context7.a(2);
+          case 1:
+            _i = 0, _ids = ids;
+          case 2:
+            if (!(_i < _ids.length)) {
+              _context7.n = 4;
+              break;
+            }
+            id = _ids[_i];
+            _context7.n = 3;
+            return handleDeleteStudent(id);
+          case 3:
+            _i++;
+            _context7.n = 2;
+            break;
+          case 4:
+            setSelectedActiveIds(new Set());
+            setSuccessTitle('Students Deleted');
+            setSuccessMessage("Deleted ".concat(ids.length, " student(s)."));
+            setShowSuccess(true);
+            setTimeout(function () {
+              return setShowSuccess(false);
+            }, 1400);
+          case 5:
+            return _context7.a(2);
+        }
+      }, _callee7);
+    }));
+    return function bulkDeleteSelectedActive() {
+      return _ref17.apply(this, arguments);
+    };
+  }();
+  var bulkDeleteSelectedArchived = /*#__PURE__*/function () {
+    var _ref18 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
+      var ids, _i2, _ids2, id;
+      return _regenerator().w(function (_context8) {
+        while (1) switch (_context8.n) {
+          case 0:
+            ids = Array.from(selectedArchivedIds);
+            if (ids.length) {
+              _context8.n = 1;
+              break;
+            }
+            return _context8.a(2);
+          case 1:
+            _i2 = 0, _ids2 = ids;
+          case 2:
+            if (!(_i2 < _ids2.length)) {
+              _context8.n = 4;
+              break;
+            }
+            id = _ids2[_i2];
+            _context8.n = 3;
+            return handleDeleteStudent(id);
+          case 3:
+            _i2++;
+            _context8.n = 2;
+            break;
+          case 4:
+            setSelectedArchivedIds(new Set());
+            setSuccessTitle('Students Deleted');
+            setSuccessMessage("Deleted ".concat(ids.length, " student(s)."));
+            setShowSuccess(true);
+            setTimeout(function () {
+              return setShowSuccess(false);
+            }, 1400);
+          case 5:
+            return _context8.a(2);
+        }
+      }, _callee8);
+    }));
+    return function bulkDeleteSelectedArchived() {
+      return _ref18.apply(this, arguments);
+    };
+  }();
+  var handleRestore = /*#__PURE__*/function () {
+    var _ref19 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9(id) {
+      var local, list, map, _iterator11, _step11, _step11$value, k, v, response, _t9, _t0, _t1;
+      return _regenerator().w(function (_context9) {
+        while (1) switch (_context9.p = _context9.n) {
           case 0:
             // Optimistic UI: restore immediately
             setStudents(function (prev) {
@@ -43210,55 +44355,55 @@ function Students() {
                 }) : s;
               });
             });
-            _context6.p = 1;
+            _context9.p = 1;
             local = JSON.parse(localStorage.getItem('students_local') || '[]');
             list = Array.isArray(local) ? local : [];
             map = new Map(list.map(function (p) {
               return [p.student_id !== null && p.student_id !== undefined ? p.student_id : "".concat(p.first_name, "|").concat(p.email_address), p];
             }));
             _iterator11 = _createForOfIteratorHelper(map);
-            _context6.p = 2;
+            _context9.p = 2;
             _iterator11.s();
           case 3:
             if ((_step11 = _iterator11.n()).done) {
-              _context6.n = 5;
+              _context9.n = 5;
               break;
             }
             _step11$value = _slicedToArray(_step11.value, 2), k = _step11$value[0], v = _step11$value[1];
             if (!(v.student_id === id)) {
-              _context6.n = 4;
+              _context9.n = 4;
               break;
             }
             map.set(k, _objectSpread(_objectSpread({}, v), {}, {
               status: 'active'
             }));
-            return _context6.a(3, 5);
+            return _context9.a(3, 5);
           case 4:
-            _context6.n = 3;
+            _context9.n = 3;
             break;
           case 5:
-            _context6.n = 7;
+            _context9.n = 7;
             break;
           case 6:
-            _context6.p = 6;
-            _t8 = _context6.v;
-            _iterator11.e(_t8);
+            _context9.p = 6;
+            _t9 = _context9.v;
+            _iterator11.e(_t9);
           case 7:
-            _context6.p = 7;
+            _context9.p = 7;
             _iterator11.f();
-            return _context6.f(7);
+            return _context9.f(7);
           case 8:
             localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
-            _context6.n = 10;
+            _context9.n = 10;
             break;
           case 9:
-            _context6.p = 9;
-            _t9 = _context6.v;
+            _context9.p = 9;
+            _t0 = _context9.v;
           case 10:
             setShowArchive(false);
             // Fire API in background
-            _context6.p = 11;
-            _context6.n = 12;
+            _context9.p = 11;
+            _context9.n = 12;
             return fetch("/api/students/".concat(id, "/restore"), {
               method: 'POST',
               headers: {
@@ -43268,26 +44413,33 @@ function Students() {
               credentials: 'include'
             });
           case 12:
-            response = _context6.v;
+            response = _context9.v;
             if (response.ok) {
-              _context6.n = 13;
+              _context9.n = 13;
               break;
             }
             throw new Error('Failed to restore');
           case 13:
-            _context6.n = 15;
+            _context9.n = 15;
             break;
           case 14:
-            _context6.p = 14;
-            _t0 = _context6.v;
-            console.warn('Restore API failed; kept local restored state:', _t0);
+            _context9.p = 14;
+            _t1 = _context9.v;
+            console.warn('Restore API failed; kept local restored state:', _t1);
           case 15:
-            return _context6.a(2);
+            setSuccessTitle('Student Restored');
+            setSuccessMessage('Successfully restored to active list.');
+            setShowSuccess(true);
+            setTimeout(function () {
+              return setShowSuccess(false);
+            }, 1400);
+          case 16:
+            return _context9.a(2);
         }
-      }, _callee6, null, [[11, 14], [2, 6, 7, 8], [1, 9]]);
+      }, _callee9, null, [[11, 14], [2, 6, 7, 8], [1, 9]]);
     }));
-    return function handleRestore(_x2) {
-      return _ref16.apply(this, arguments);
+    return function handleRestore(_x3) {
+      return _ref19.apply(this, arguments);
     };
   }();
   var filtered = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(function () {
@@ -43312,8 +44464,128 @@ function Students() {
       return (course === 'All Course' || (r.course_name || '').toLowerCase().trim() === courseKey) && (department === 'All Department' || (r.department_name || '').toLowerCase().trim() === depKey);
     });
   }, [archivedList, course, department]);
-  var StatusPill = function StatusPill(_ref17) {
-    var value = _ref17.value;
+
+  // Multi-select handlers (active list)
+  var toggleSelectActive = function toggleSelectActive(id) {
+    setSelectedActiveIds(function (prev) {
+      var next = new Set(prev);
+      if (next.has(id)) next["delete"](id);else next.add(id);
+      return next;
+    });
+  };
+  var selectAllActive = function selectAllActive() {
+    setSelectedActiveIds(new Set(filtered.map(function (r) {
+      return r.student_id;
+    })));
+  };
+  var clearActiveSelection = function clearActiveSelection() {
+    return setSelectedActiveIds(new Set());
+  };
+
+  // Multi-select handlers (archived list)
+  var toggleSelectArchived = function toggleSelectArchived(id) {
+    setSelectedArchivedIds(function (prev) {
+      var next = new Set(prev);
+      if (next.has(id)) next["delete"](id);else next.add(id);
+      return next;
+    });
+  };
+  var selectAllArchived = function selectAllArchived() {
+    setSelectedArchivedIds(new Set(archivedFiltered.map(function (r) {
+      return r.student_id;
+    })));
+  };
+  var clearArchivedSelection = function clearArchivedSelection() {
+    return setSelectedArchivedIds(new Set());
+  };
+  var bulkArchiveSelected = /*#__PURE__*/function () {
+    var _ref20 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
+      var ids, _i3, _ids3, id;
+      return _regenerator().w(function (_context0) {
+        while (1) switch (_context0.n) {
+          case 0:
+            ids = Array.from(selectedActiveIds);
+            if (ids.length) {
+              _context0.n = 1;
+              break;
+            }
+            return _context0.a(2);
+          case 1:
+            _i3 = 0, _ids3 = ids;
+          case 2:
+            if (!(_i3 < _ids3.length)) {
+              _context0.n = 4;
+              break;
+            }
+            id = _ids3[_i3];
+            _context0.n = 3;
+            return handleArchive(id);
+          case 3:
+            _i3++;
+            _context0.n = 2;
+            break;
+          case 4:
+            setSelectedActiveIds(new Set());
+            setSuccessTitle('Students Archived');
+            setSuccessMessage("Moved ".concat(ids.length, " to the Archived List."));
+            setShowSuccess(true);
+            setTimeout(function () {
+              return setShowSuccess(false);
+            }, 1600);
+          case 5:
+            return _context0.a(2);
+        }
+      }, _callee0);
+    }));
+    return function bulkArchiveSelected() {
+      return _ref20.apply(this, arguments);
+    };
+  }();
+  var bulkRestoreSelected = /*#__PURE__*/function () {
+    var _ref21 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
+      var ids, _i4, _ids4, id;
+      return _regenerator().w(function (_context1) {
+        while (1) switch (_context1.n) {
+          case 0:
+            ids = Array.from(selectedArchivedIds);
+            if (ids.length) {
+              _context1.n = 1;
+              break;
+            }
+            return _context1.a(2);
+          case 1:
+            _i4 = 0, _ids4 = ids;
+          case 2:
+            if (!(_i4 < _ids4.length)) {
+              _context1.n = 4;
+              break;
+            }
+            id = _ids4[_i4];
+            _context1.n = 3;
+            return handleRestore(id);
+          case 3:
+            _i4++;
+            _context1.n = 2;
+            break;
+          case 4:
+            setSelectedArchivedIds(new Set());
+            setSuccessTitle('Students Restored');
+            setSuccessMessage("Restored ".concat(ids.length, " to the Active List."));
+            setShowSuccess(true);
+            setTimeout(function () {
+              return setShowSuccess(false);
+            }, 1600);
+          case 5:
+            return _context1.a(2);
+        }
+      }, _callee1);
+    }));
+    return function bulkRestoreSelected() {
+      return _ref21.apply(this, arguments);
+    };
+  }();
+  var StatusPill = function StatusPill(_ref22) {
+    var value = _ref22.value;
     var v = String(value || '').toLowerCase();
     var label = 'Active';
     var color = '#10B981'; // green
@@ -43341,6 +44613,202 @@ function Students() {
       children: label
     });
   };
+
+  // Shared style tokens to match Faculty layout
+  var layout = {
+    container: {
+      maxWidth: 1200,
+      margin: '0 auto',
+      padding: '0 20px'
+    },
+    // Use transparent page background so the content sits directly on the page like Reporting
+    pagePadding: {
+      background: 'transparent',
+      padding: '24px 0'
+    },
+    card: {
+      background: 'white',
+      borderRadius: 12,
+      border: '1px solid #E6E6F2',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+      overflow: 'hidden'
+    },
+    input: {
+      height: 42,
+      padding: '10px 14px',
+      border: '1px solid #D1D5DB',
+      borderRadius: 10,
+      fontSize: 14,
+      outline: 'none',
+      boxSizing: 'border-box'
+    },
+    actionBtn: {
+      height: 42,
+      padding: '8px 14px',
+      borderRadius: 10,
+      border: '1px solid #D1D5DB',
+      background: 'white',
+      cursor: 'pointer',
+      fontSize: 14,
+      transition: 'all 0.12s ease'
+    },
+    primaryBtn: {
+      height: 42,
+      padding: '8px 14px',
+      borderRadius: 10,
+      border: 'none',
+      background: '#4C1D95',
+      color: '#fff',
+      cursor: 'pointer',
+      fontSize: 14,
+      transition: 'all 0.12s ease'
+    },
+    tableCell: {
+      padding: '18px 20px',
+      verticalAlign: 'middle'
+    }
+  };
+
+  // monochrome SVG icons
+  var IconSearch = function IconSearch(_ref23) {
+    var _ref23$size = _ref23.size,
+      size = _ref23$size === void 0 ? 16 : _ref23$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      style: {
+        display: 'block'
+      },
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M21 21l-4.35-4.35",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("circle", {
+        cx: "11",
+        cy: "11",
+        r: "6",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      })]
+    });
+  };
+  var IconPencil = function IconPencil(_ref24) {
+    var _ref24$size = _ref24.size,
+      size = _ref24$size === void 0 ? 16 : _ref24$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M3 21v-3.75L15.81 4.44a1 1 0 0 1 1.41 0l2.34 2.34a1 1 0 0 1 0 1.41L6.75 21H3z",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        fill: "none",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      })
+    });
+  };
+  var IconArchive = function IconArchive(_ref25) {
+    var _ref25$size = _ref25.size,
+      size = _ref25$size === void 0 ? 16 : _ref25$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M3 7h18",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("rect", {
+        x: "3",
+        y: "7",
+        width: "18",
+        height: "11",
+        rx: "2",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        fill: "none"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M9 11h6",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      })]
+    });
+  };
+  var IconTrash = function IconTrash(_ref26) {
+    var _ref26$size = _ref26.size,
+      size = _ref26$size === void 0 ? 16 : _ref26$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M3 6h18",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M8 6v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        fill: "none"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M10 11v6",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M14 11v6",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round"
+      })]
+    });
+  };
+  var IconRestore = function IconRestore(_ref27) {
+    var _ref27$size = _ref27.size,
+      size = _ref27$size === void 0 ? 16 : _ref27$size;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      xmlns: "http://www.w3.org/2000/svg",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M21 12a9 9 0 1 0-2.64 6.02",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        fill: "none"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+        d: "M21 7v5h-5",
+        stroke: "currentColor",
+        strokeWidth: "1.25",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        fill: "none"
+      })]
+    });
+  };
   var formatName = function formatName(student) {
     var name = "".concat(student.first_name, " ").concat(student.middle_name || '', " ").concat(student.last_name).trim();
     var suffix = student.suffix ? " ".concat(student.suffix) : '';
@@ -43356,7 +44824,7 @@ function Students() {
 
   // Dedicated Add Student page (match Faculty pattern)
   if (showAddForm) {
-    var _form$departmentId, _ref19, _form$courseId, _form$academicYearId;
+    var _form$departmentId, _ref29, _form$courseId, _form$academicYearId3;
     return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
       style: {
         padding: '40px 64px',
@@ -43395,10 +44863,10 @@ function Students() {
         },
         children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("form", {
           onSubmit: (/*#__PURE__*/function () {
-            var _ref18 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(e) {
-              var errs, _yearOptions$0$id, _yearOptions$, meta, csrf, payload, resp, updated, updatedRaw, norm, local, list, map, _resp, created, createdRaw, _norm, _deptOptions$find2, _courseOptions$find, fallback, _local, _list, key, _map, _yearOptions$0$id2, _yearOptions$2, _local2, _list2, _map2, tmp, _tmp, _t1, _t10, _t11, _t12, _t13;
-              return _regenerator().w(function (_context7) {
-                while (1) switch (_context7.p = _context7.n) {
+            var _ref28 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(e) {
+              var errs, _yearOptions$0$id, _yearOptions$, meta, csrf, payload, resp, updated, updatedRaw, norm, local, list, map, _resp, created, createdRaw, _norm, _deptOptions$find2, _courseOptions$find, _payload$academic_yea, fallback, _yearOptions$find, ayLabel, _local, _list, key, _map, _yearOptions$0$id2, _yearOptions$2, _local2, _list2, _form$academicYearId, _yearOptions$find2, _map2, tmp, _form$academicYearId2, _yearOptions$find3, _tmp, _t10, _t11, _t12, _t13, _t14;
+              return _regenerator().w(function (_context10) {
+                while (1) switch (_context10.p = _context10.n) {
                   case 0:
                     e.preventDefault();
                     errs = {};
@@ -43410,13 +44878,13 @@ function Students() {
                     if (!form.academicYearId) errs.academicYearId = 'Academic Year is required';
                     setAddErrors(errs);
                     if (!Object.keys(errs).length) {
-                      _context7.n = 1;
+                      _context10.n = 1;
                       break;
                     }
-                    return _context7.a(2);
+                    return _context10.a(2);
                   case 1:
                     setAddLoading(true);
-                    _context7.p = 2;
+                    _context10.p = 2;
                     meta = document.querySelector('meta[name="csrf-token"]');
                     csrf = meta ? meta.getAttribute('content') : undefined;
                     payload = {
@@ -43439,10 +44907,10 @@ function Students() {
                       year_level: form.yearLevel || null
                     };
                     if (!editingId) {
-                      _context7.n = 11;
+                      _context10.n = 11;
                       break;
                     }
-                    _context7.n = 3;
+                    _context10.n = 3;
                     return fetch("/api/students/".concat(editingId), {
                       method: 'PUT',
                       headers: _objectSpread({
@@ -43454,26 +44922,26 @@ function Students() {
                       body: JSON.stringify(payload)
                     });
                   case 3:
-                    resp = _context7.v;
+                    resp = _context10.v;
                     if (resp.ok) {
-                      _context7.n = 4;
+                      _context10.n = 4;
                       break;
                     }
                     throw new Error('Failed to update student');
                   case 4:
-                    _context7.p = 4;
+                    _context10.p = 4;
                     updated = null;
-                    _context7.p = 5;
-                    _context7.n = 6;
+                    _context10.p = 5;
+                    _context10.n = 6;
                     return resp.json();
                   case 6:
-                    updatedRaw = _context7.v;
+                    updatedRaw = _context10.v;
                     updated = Array.isArray(updatedRaw) ? updatedRaw[0] : updatedRaw && updatedRaw.data || updatedRaw;
-                    _context7.n = 8;
+                    _context10.n = 8;
                     break;
                   case 7:
-                    _context7.p = 7;
-                    _t1 = _context7.v;
+                    _context10.p = 7;
+                    _t10 = _context10.v;
                     updated = null;
                   case 8:
                     norm = normalizeStudent(updated) || normalizeStudent(_objectSpread(_objectSpread({}, payload), {}, {
@@ -43495,18 +44963,18 @@ function Students() {
                         localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
                       } catch (_) {}
                     }
-                    _context7.n = 10;
+                    _context10.n = 10;
                     break;
                   case 9:
-                    _context7.p = 9;
-                    _t10 = _context7.v;
-                    _context7.n = 10;
+                    _context10.p = 9;
+                    _t11 = _context10.v;
+                    _context10.n = 10;
                     return fetchStudents();
                   case 10:
-                    _context7.n = 21;
+                    _context10.n = 21;
                     break;
                   case 11:
-                    _context7.n = 12;
+                    _context10.n = 12;
                     return fetch('/api/students', {
                       method: 'POST',
                       headers: _objectSpread({
@@ -43518,26 +44986,26 @@ function Students() {
                       body: JSON.stringify(payload)
                     });
                   case 12:
-                    _resp = _context7.v;
+                    _resp = _context10.v;
                     if (_resp.ok) {
-                      _context7.n = 13;
+                      _context10.n = 13;
                       break;
                     }
                     throw new Error('Failed to add student');
                   case 13:
-                    _context7.p = 13;
+                    _context10.p = 13;
                     created = null;
-                    _context7.p = 14;
-                    _context7.n = 15;
+                    _context10.p = 14;
+                    _context10.n = 15;
                     return _resp.json();
                   case 15:
-                    createdRaw = _context7.v;
+                    createdRaw = _context10.v;
                     created = Array.isArray(createdRaw) ? createdRaw[0] : createdRaw && createdRaw.data || createdRaw;
-                    _context7.n = 17;
+                    _context10.n = 17;
                     break;
                   case 16:
-                    _context7.p = 16;
-                    _t11 = _context7.v;
+                    _context10.p = 16;
+                    _t12 = _context10.v;
                     created = null;
                   case 17:
                     _norm = normalizeStudent(created) || null;
@@ -43556,10 +45024,18 @@ function Students() {
                         return c.id === payload.course_id;
                       })) === null || _courseOptions$find === void 0 ? void 0 : _courseOptions$find.name) || '';
                       fallback.status = payload.status || 'active';
+                      // Academic year fields for reporting mapping
+                      fallback.academic_year_id = (_payload$academic_yea = payload.academic_year_id) !== null && _payload$academic_yea !== void 0 ? _payload$academic_yea : null;
+                      if (fallback.academic_year_id != null) {
+                        ayLabel = ((_yearOptions$find = yearOptions.find(function (y) {
+                          return String(y.id) === String(fallback.academic_year_id);
+                        })) === null || _yearOptions$find === void 0 ? void 0 : _yearOptions$find.name) || '';
+                        if (ayLabel) fallback.academic_year = ayLabel;
+                      }
                       _norm = normalizeStudent(fallback);
                     }
                     if (!_norm) {
-                      _context7.n = 18;
+                      _context10.n = 18;
                       break;
                     }
                     setStudents(function (prev) {
@@ -43580,18 +45056,18 @@ function Students() {
                       _map.set(key, _norm);
                       localStorage.setItem('students_local', JSON.stringify(Array.from(_map.values())));
                     } catch (_) {}
-                    _context7.n = 19;
+                    _context10.n = 19;
                     break;
                   case 18:
-                    _context7.n = 19;
+                    _context10.n = 19;
                     return fetchStudents();
                   case 19:
-                    _context7.n = 21;
+                    _context10.n = 21;
                     break;
                   case 20:
-                    _context7.p = 20;
-                    _t12 = _context7.v;
-                    _context7.n = 21;
+                    _context10.p = 20;
+                    _t13 = _context10.v;
+                    _context10.n = 21;
                     return fetchStudents();
                   case 21:
                     setShowAddForm(false);
@@ -43622,11 +45098,11 @@ function Students() {
                       status: '',
                       yearLevel: ''
                     });
-                    _context7.n = 23;
+                    _context10.n = 23;
                     break;
                   case 22:
-                    _context7.p = 22;
-                    _t13 = _context7.v;
+                    _context10.p = 22;
+                    _t14 = _context10.v;
                     try {
                       _local2 = JSON.parse(localStorage.getItem('students_local') || '[]');
                       _list2 = Array.isArray(_local2) ? _local2 : [];
@@ -43648,7 +45124,11 @@ function Students() {
                           department_name: form.departmentName || null,
                           course_name: form.courseName || null,
                           status: (form.status || 'Active').toLowerCase(),
-                          year_level: form.yearLevel || null
+                          year_level: form.yearLevel || null,
+                          academic_year_id: (_form$academicYearId = form.academicYearId) !== null && _form$academicYearId !== void 0 ? _form$academicYearId : null,
+                          academic_year: form.academicYearId != null ? ((_yearOptions$find2 = yearOptions.find(function (y) {
+                            return String(y.id) === String(form.academicYearId);
+                          })) === null || _yearOptions$find2 === void 0 ? void 0 : _yearOptions$find2.name) || '' : ''
                         };
                         _map2.set(editingId, _objectSpread(_objectSpread({}, _map2.get(editingId) || {}), tmp));
                         localStorage.setItem('students_local', JSON.stringify(Array.from(_map2.values())));
@@ -43678,7 +45158,11 @@ function Students() {
                           department_name: form.departmentName || null,
                           course_name: form.courseName || null,
                           status: (form.status || 'Active').toLowerCase(),
-                          year_level: form.yearLevel || null
+                          year_level: form.yearLevel || null,
+                          academic_year_id: (_form$academicYearId2 = form.academicYearId) !== null && _form$academicYearId2 !== void 0 ? _form$academicYearId2 : null,
+                          academic_year: form.academicYearId != null ? ((_yearOptions$find3 = yearOptions.find(function (y) {
+                            return String(y.id) === String(form.academicYearId);
+                          })) === null || _yearOptions$find3 === void 0 ? void 0 : _yearOptions$find3.name) || '' : ''
                         };
                         _list2.push(_tmp);
                         localStorage.setItem('students_local', JSON.stringify(_list2));
@@ -43711,19 +45195,19 @@ function Students() {
                         yearLevel: ''
                       });
                     } catch (_) {
-                      alert(_t13.message || (editingId ? 'Failed to update student' : 'Failed to add student'));
+                      alert(_t14.message || (editingId ? 'Failed to update student' : 'Failed to add student'));
                     }
                   case 23:
-                    _context7.p = 23;
+                    _context10.p = 23;
                     setAddLoading(false);
-                    return _context7.f(23);
+                    return _context10.f(23);
                   case 24:
-                    return _context7.a(2);
+                    return _context10.a(2);
                 }
-              }, _callee7, null, [[14, 16], [13, 20], [5, 7], [4, 9], [2, 22, 23, 24]]);
+              }, _callee10, null, [[14, 16], [13, 20], [5, 7], [4, 9], [2, 22, 23, 24]]);
             }));
-            return function (_x3) {
-              return _ref18.apply(this, arguments);
+            return function (_x4) {
+              return _ref28.apply(this, arguments);
             };
           }()),
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
@@ -43831,7 +45315,7 @@ function Students() {
                   },
                   children: "Course:"
                 }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("select", {
-                  value: String((_ref19 = (_form$courseId = form.courseId) !== null && _form$courseId !== void 0 ? _form$courseId : form.courseName) !== null && _ref19 !== void 0 ? _ref19 : ''),
+                  value: String((_ref29 = (_form$courseId = form.courseId) !== null && _form$courseId !== void 0 ? _form$courseId : form.courseName) !== null && _ref29 !== void 0 ? _ref29 : ''),
                   onChange: function onChange(e) {
                     var _found$id, _found, _found$name, _found2;
                     var raw = e.target.value;
@@ -43892,7 +45376,7 @@ function Students() {
                   },
                   children: "Academic Year:"
                 }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("select", {
-                  value: (_form$academicYearId = form.academicYearId) !== null && _form$academicYearId !== void 0 ? _form$academicYearId : '',
+                  value: (_form$academicYearId3 = form.academicYearId) !== null && _form$academicYearId3 !== void 0 ? _form$academicYearId3 : '',
                   onChange: function onChange(e) {
                     var id = e.target.value ? parseInt(e.target.value, 10) : null;
                     setForm(_objectSpread(_objectSpread({}, form), {}, {
@@ -44383,21 +45867,6 @@ function Students() {
                 children: c
               }, c);
             })
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("select", {
-            value: "Student",
-            disabled: true,
-            style: {
-              padding: '8px 16px',
-              border: '1px solid #D1D5DB',
-              borderRadius: '6px',
-              background: 'white',
-              fontSize: '14px',
-              minWidth: '120px',
-              color: '#111827'
-            },
-            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("option", {
-              children: "Student"
-            })
           })]
         }), !archivedFiltered.length ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
           style: {
@@ -44466,6 +45935,104 @@ function Students() {
                 },
                 children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
                   style: {
+                    padding: '12px 16px',
+                    textAlign: 'left',
+                    color: '#666',
+                    fontWeight: '600',
+                    width: 200
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+                    style: {
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8
+                    },
+                    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("input", {
+                      type: "checkbox",
+                      checked: archivedFiltered.length > 0 && archivedFiltered.every(function (r) {
+                        return selectedArchivedIds.has(r.student_id);
+                      }),
+                      onChange: function onChange(e) {
+                        if (e.target.checked) {
+                          setSelectedArchivedIds(function (prev) {
+                            var next = new Set(prev);
+                            archivedFiltered.forEach(function (r) {
+                              return next.add(r.student_id);
+                            });
+                            return next;
+                          });
+                        } else {
+                          setSelectedArchivedIds(function (prev) {
+                            var next = new Set(prev);
+                            archivedFiltered.forEach(function (r) {
+                              return next["delete"](r.student_id);
+                            });
+                            return next;
+                          });
+                        }
+                      },
+                      "aria-label": "Toggle select all in archive",
+                      title: "Toggle select all in archive"
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                      onClick: selectAllArchived,
+                      style: {
+                        padding: '6px 10px',
+                        border: '1px solid #D1D5DB',
+                        borderRadius: 6,
+                        background: 'white',
+                        cursor: 'pointer',
+                        fontSize: 12
+                      },
+                      children: "Select All"
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                      onClick: clearArchivedSelection,
+                      disabled: selectedArchivedIds.size === 0,
+                      style: {
+                        padding: '6px 10px',
+                        border: '1px solid #D1D5DB',
+                        borderRadius: 6,
+                        background: selectedArchivedIds.size ? 'white' : '#F3F4F6',
+                        color: selectedArchivedIds.size ? '#374151' : '#9CA3AF',
+                        cursor: selectedArchivedIds.size ? 'pointer' : 'not-allowed',
+                        fontSize: 12
+                      },
+                      children: "Clear"
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                      onClick: bulkRestoreSelected,
+                      disabled: selectedArchivedIds.size === 0,
+                      title: "Restore Selected",
+                      style: {
+                        padding: '6px 10px',
+                        border: 'none',
+                        borderRadius: 6,
+                        background: selectedArchivedIds.size ? '#22c55e' : '#9CA3AF',
+                        color: '#fff',
+                        cursor: selectedArchivedIds.size ? 'pointer' : 'not-allowed',
+                        fontSize: 12
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconRestore, {
+                        size: 14
+                      })
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                      onClick: bulkDeleteSelectedArchived,
+                      disabled: selectedArchivedIds.size === 0,
+                      title: "Delete Selected",
+                      style: {
+                        padding: '6px 10px',
+                        border: 'none',
+                        borderRadius: 6,
+                        background: selectedArchivedIds.size ? '#ef4444' : '#9CA3AF',
+                        color: '#fff',
+                        cursor: selectedArchivedIds.size ? 'pointer' : 'not-allowed',
+                        fontSize: 12
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconTrash, {
+                        size: 14
+                      })
+                    })]
+                  })
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+                  style: {
                     padding: '16px 20px',
                     textAlign: 'left',
                     color: '#666',
@@ -44508,19 +46075,24 @@ function Students() {
                     style: {
                       padding: '18px 20px'
                     },
-                    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-                      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+                    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("input", {
+                      type: "checkbox",
+                      checked: selectedArchivedIds.has(row.student_id),
+                      onChange: function onChange() {
+                        return toggleSelectArchived(row.student_id);
+                      }
+                    })
+                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                    style: {
+                      padding: '18px 20px'
+                    },
+                    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
                         style: {
                           fontWeight: 600
                         },
                         children: "".concat(row.first_name, " ").concat(row.middle_name || '', " ").concat(row.last_name).trim()
-                      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-                        style: {
-                          fontSize: '14px',
-                          color: '#666'
-                        },
-                        children: row.email_address
-                      })]
+                      })
                     })
                   }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
                     style: {
@@ -44534,26 +46106,44 @@ function Students() {
                     children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(StatusPill, {
                       value: row.status
                     })
-                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("td", {
                     style: {
                       padding: '18px 20px'
                     },
-                    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
                       onClick: function onClick() {
                         return handleRestore(row.student_id);
                       },
+                      title: "Restore",
                       style: {
-                        padding: '8px 16px',
-                        background: '#22c55e',
-                        color: 'white',
+                        padding: 0,
                         border: 'none',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        fontWeight: '500'
+                        background: 'transparent',
+                        color: '#22c55e',
+                        fontSize: 16,
+                        cursor: 'pointer'
                       },
-                      children: "Restore"
-                    })
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconRestore, {
+                        size: 14
+                      })
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                      onClick: function onClick() {
+                        return handleDeleteStudent(row.student_id);
+                      },
+                      title: "Delete",
+                      style: {
+                        padding: 0,
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#ef4444',
+                        fontSize: 16,
+                        cursor: 'pointer',
+                        marginLeft: 8
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconTrash, {
+                        size: 14
+                      })
+                    })]
                   })]
                 }, row.student_id);
               })
@@ -44563,68 +46153,138 @@ function Students() {
       })]
     });
   }
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-    style: {
-      padding: '24px'
-    },
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_SuccessNotification__WEBPACK_IMPORTED_MODULE_2__["default"], {
-      show: showSuccess,
-      onClose: function onClose() {
-        return setShowSuccess(false);
-      },
-      title: successTitle,
-      message: successMessage
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-      style: {
-        marginBottom: 16
-      },
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+    style: layout.pagePadding,
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+      style: layout.container,
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_SuccessNotification__WEBPACK_IMPORTED_MODULE_2__["default"], {
+        show: showSuccess,
+        onClose: function onClose() {
+          return setShowSuccess(false);
+        },
+        title: successTitle,
+        message: successMessage
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+        style: {
+          marginBottom: 16
+        },
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12
+          },
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+              style: {
+                fontSize: 28,
+                fontWeight: 700,
+                color: '#4C1D95',
+                lineHeight: 1
+              },
+              children: showArchive ? 'Archive' : 'Student'
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+              className: "muted",
+              style: {
+                marginTop: 4
+              },
+              children: "Father Saturnino Urios University - Student Records"
+            })]
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+            onClick: function onClick() {
+              var _yearOptions$0$id3, _yearOptions$3;
+              setEditingId(null);
+              setForm({
+                studentId: '',
+                firstName: '',
+                middleName: '',
+                lastName: '',
+                suffix: '',
+                sex: '',
+                email: '',
+                phoneNumber: '',
+                dateOfBirth: '',
+                address: '',
+                departmentName: '',
+                courseName: '',
+                departmentId: null,
+                courseId: null,
+                academicYearId: (_yearOptions$0$id3 = (_yearOptions$3 = yearOptions[0]) === null || _yearOptions$3 === void 0 ? void 0 : _yearOptions$3.id) !== null && _yearOptions$0$id3 !== void 0 ? _yearOptions$0$id3 : null,
+                status: '',
+                yearLevel: ''
+              });
+              setShowAddForm(true);
+            },
+            style: {
+              padding: '10px 16px',
+              border: '1px solid #D1D5DB',
+              borderRadius: 8,
+              fontSize: 14,
+              fontWeight: 500,
+              background: 'white',
+              color: '#374151',
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+            },
+            children: "+ Add Students"
+          })]
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
         style: {
           display: 'flex',
+          gap: 8,
+          marginBottom: 16,
           alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12
+          flexWrap: 'nowrap'
         },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+          style: {
+            flex: '1 1 0',
+            position: 'relative'
+          },
+          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
             style: {
-              fontSize: 28,
-              fontWeight: 700,
-              color: '#4C1D95',
-              lineHeight: 1
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center'
             },
-            children: showArchive ? 'Archive' : 'Student'
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-            className: "muted",
-            style: {
-              marginTop: 4
-            },
-            children: "Father Saturnino Urios University - Student Records"
-          })]
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+              style: {
+                position: 'absolute',
+                left: 12,
+                color: '#9CA3AF',
+                fontSize: 14,
+                display: 'flex',
+                alignItems: 'center'
+              },
+              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconSearch, {
+                size: 16
+              })
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("input", {
+              type: "text",
+              placeholder: "Search",
+              value: query,
+              onChange: function onChange(e) {
+                setQuery(e.target.value);
+                setCurrentPage(1);
+              },
+              style: {
+                width: '100%',
+                padding: '10px 16px 10px 40px',
+                border: '1px solid #D1D5DB',
+                borderRadius: 8,
+                fontSize: 14,
+                background: 'white',
+                outline: 'none',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+              }
+            })]
+          })
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+          disabled: showArchive,
           onClick: function onClick() {
-            var _yearOptions$0$id3, _yearOptions$3;
-            setEditingId(null);
-            setForm({
-              studentId: '',
-              firstName: '',
-              middleName: '',
-              lastName: '',
-              suffix: '',
-              sex: '',
-              email: '',
-              phoneNumber: '',
-              dateOfBirth: '',
-              address: '',
-              departmentName: '',
-              courseName: '',
-              departmentId: null,
-              courseId: null,
-              academicYearId: (_yearOptions$0$id3 = (_yearOptions$3 = yearOptions[0]) === null || _yearOptions$3 === void 0 ? void 0 : _yearOptions$3.id) !== null && _yearOptions$0$id3 !== void 0 ? _yearOptions$0$id3 : null,
-              status: '',
-              yearLevel: ''
-            });
-            setShowAddForm(true);
+            if (!showArchive) setShowArchive(true);
           },
           style: {
             padding: '10px 16px',
@@ -44632,446 +46292,536 @@ function Students() {
             borderRadius: 8,
             fontSize: 14,
             fontWeight: 500,
-            background: 'white',
-            color: '#374151',
-            cursor: 'pointer',
+            background: showArchive ? '#F3F4F6' : 'white',
+            color: showArchive ? '#9CA3AF' : '#374151',
+            cursor: showArchive ? 'not-allowed' : 'pointer',
+            whiteSpace: 'nowrap',
             boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
           },
-          children: "+ Add Students"
-        })]
-      })
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-      style: {
-        display: 'flex',
-        gap: 8,
-        marginBottom: 16,
-        alignItems: 'center',
-        flexWrap: 'nowrap'
-      },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-        style: {
-          flex: '1 1 0',
-          position: 'relative'
-        },
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+          children: "Archived List"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
           style: {
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center'
+            flex: '0 0 auto'
           },
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-            style: {
-              position: 'absolute',
-              left: 12,
-              color: '#9CA3AF',
-              fontSize: 16
-            },
-            children: "\uD83D\uDD0D"
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("input", {
-            type: "text",
-            placeholder: "Search",
-            value: query,
+          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("select", {
+            value: course,
             onChange: function onChange(e) {
-              setQuery(e.target.value);
+              setCourse(e.target.value);
               setCurrentPage(1);
             },
             style: {
-              width: '100%',
-              padding: '10px 16px 10px 40px',
+              padding: '10px 16px',
               border: '1px solid #D1D5DB',
               borderRadius: 8,
               fontSize: 14,
               background: 'white',
+              minWidth: 140,
               outline: 'none',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-            }
-          })]
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
-        disabled: showArchive,
-        onClick: function onClick() {
-          if (!showArchive) setShowArchive(true);
-        },
-        style: {
-          padding: '10px 16px',
-          border: '1px solid #D1D5DB',
-          borderRadius: 8,
-          fontSize: 14,
-          fontWeight: 500,
-          background: showArchive ? '#F3F4F6' : 'white',
-          color: showArchive ? '#9CA3AF' : '#374151',
-          cursor: showArchive ? 'not-allowed' : 'pointer',
-          whiteSpace: 'nowrap',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-        },
-        children: "Archived List"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-        style: {
-          flex: '0 0 auto'
-        },
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("select", {
-          value: course,
-          onChange: function onChange(e) {
-            setCourse(e.target.value);
-            setCurrentPage(1);
-          },
-          style: {
-            padding: '10px 16px',
-            border: '1px solid #D1D5DB',
-            borderRadius: 8,
-            fontSize: 14,
-            background: 'white',
-            minWidth: 140,
-            outline: 'none',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-            cursor: 'pointer'
-          },
-          children: courses.map(function (d) {
-            return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("option", {
-              value: d,
-              children: d
-            }, d);
-          })
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-        style: {
-          flex: '0 0 auto'
-        },
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("select", {
-          value: department,
-          onChange: function onChange(e) {
-            setDepartment(e.target.value);
-            setCurrentPage(1);
-          },
-          style: {
-            padding: '10px 16px',
-            border: '1px solid #D1D5DB',
-            borderRadius: 8,
-            fontSize: 14,
-            background: 'white',
-            minWidth: 160,
-            outline: 'none',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-            cursor: 'pointer'
-          },
-          children: departments.map(function (d) {
-            return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("option", {
-              value: d,
-              children: d
-            }, d);
-          })
-        })
-      })]
-    }), showArchive ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-      className: "card",
-      style: {
-        padding: 0,
-        border: '1px solid #E5E7EB',
-        borderRadius: '8px',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-      },
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("table", {
-        style: {
-          width: '100%',
-          borderCollapse: 'collapse'
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("thead", {
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tr", {
-            style: {
-              textAlign: 'left',
-              color: '#374151'
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+              cursor: 'pointer'
             },
-            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
-              children: "Student"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
-              children: "Department Name"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
-              children: "Status"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
-              children: "Action"
-            })]
+            children: courses.map(function (d) {
+              return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("option", {
+                value: d,
+                children: d
+              }, d);
+            })
           })
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tbody", {
-          children: [archivedList.map(function (row) {
-            return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tr", {
-              style: {
-                borderTop: '2px solid #E5E7EB'
-              },
-              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-                  children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-                    style: {
-                      fontWeight: 600
-                    },
-                    children: formatName(row)
-                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-                    style: {
-                      fontSize: '14px',
-                      color: '#666'
-                    },
-                    children: row.email_address
-                  })]
-                })
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: row.department_name
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(StatusPill, {
-                  value: row.status
-                })
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
-                  onClick: function onClick() {
-                    return handleRestore(row.student_id);
-                  },
-                  style: {
-                    padding: '6px 14px',
-                    border: '1px solid #D1D5DB',
-                    borderRadius: '9999px',
-                    background: 'white',
-                    color: '#374151',
-                    fontSize: 12,
-                    cursor: 'pointer'
-                  },
-                  children: "Restore"
-                })
-              })]
-            }, row.student_id);
-          }), archivedList.length === 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("tr", {
-            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
-              colSpan: "5",
-              style: {
-                padding: '48px 20px',
-                textAlign: 'center',
-                color: '#777'
-              },
-              children: "No archived students"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+          style: {
+            flex: '0 0 auto'
+          },
+          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("select", {
+            value: department,
+            onChange: function onChange(e) {
+              setDepartment(e.target.value);
+              setCurrentPage(1);
+            },
+            style: {
+              padding: '10px 16px',
+              border: '1px solid #D1D5DB',
+              borderRadius: 8,
+              fontSize: 14,
+              background: 'white',
+              minWidth: 160,
+              outline: 'none',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+              cursor: 'pointer'
+            },
+            children: departments.map(function (d) {
+              return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("option", {
+                value: d,
+                children: d
+              }, d);
+            })
+          })
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+          style: {
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center'
+          },
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+            onClick: selectAllActive,
+            style: {
+              padding: '6px 10px',
+              border: '1px solid #D1D5DB',
+              borderRadius: 6,
+              background: 'white',
+              cursor: 'pointer',
+              fontSize: 12
+            },
+            children: "Select All"
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+            onClick: clearActiveSelection,
+            disabled: selectedActiveIds.size === 0,
+            style: {
+              padding: '6px 10px',
+              border: '1px solid #D1D5DB',
+              borderRadius: 6,
+              background: selectedActiveIds.size ? 'white' : '#F3F4F6',
+              color: selectedActiveIds.size ? '#374151' : '#9CA3AF',
+              cursor: selectedActiveIds.size ? 'pointer' : 'not-allowed',
+              fontSize: 12
+            },
+            children: "Clear"
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+            onClick: bulkArchiveSelected,
+            disabled: selectedActiveIds.size === 0,
+            title: "Archive Selected",
+            style: {
+              padding: '6px 10px',
+              border: 'none',
+              borderRadius: 6,
+              background: selectedActiveIds.size ? '#f97316' : '#9CA3AF',
+              color: '#fff',
+              cursor: selectedActiveIds.size ? 'pointer' : 'not-allowed',
+              fontSize: 12
+            },
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconArchive, {
+              size: 14
+            })
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+            onClick: bulkDeleteSelectedActive,
+            disabled: selectedActiveIds.size === 0,
+            title: "Delete Selected",
+            style: {
+              padding: '6px 10px',
+              border: 'none',
+              borderRadius: 6,
+              background: selectedActiveIds.size ? '#ef4444' : '#9CA3AF',
+              color: '#fff',
+              cursor: selectedActiveIds.size ? 'pointer' : 'not-allowed',
+              fontSize: 12
+            },
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconTrash, {
+              size: 14
             })
           })]
         })]
-      })
-    }) :
-    /*#__PURE__*/
-    /* Table */
-    (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-      className: "card",
-      style: {
-        padding: 0,
-        border: '1px solid #E5E7EB',
-        borderRadius: '8px',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-      },
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("table", {
+      }), showArchive ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+        className: "card",
         style: {
-          width: '100%',
-          borderCollapse: 'collapse'
+          padding: 0,
+          border: '1px solid #E5E7EB',
+          borderRadius: '8px',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
         },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("thead", {
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tr", {
-            style: {
-              textAlign: 'left',
-              color: '#374151'
-            },
-            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("table", {
+          style: {
+            width: '100%',
+            borderCollapse: 'collapse'
+          },
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("thead", {
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tr", {
               style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
+                textAlign: 'left',
+                color: '#374151'
               },
-              children: "Student"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
-              children: "Department Name"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
-              children: "Status"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
-              style: {
-                padding: '16px 20px',
-                fontWeight: 600,
-                fontSize: '14px'
-              },
-              children: "Action"
-            })]
-          })
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tbody", {
-          children: [paginated.map(function (row) {
-            return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tr", {
-              style: {
-                borderTop: '2px solid #E5E7EB'
-              },
-              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
                 style: {
-                  padding: '16px 20px'
+                  padding: '16px 20px',
+                  fontWeight: 600,
+                  fontSize: '14px'
                 },
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+                children: "Student"
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+                style: {
+                  padding: '16px 20px',
+                  fontWeight: 600,
+                  fontSize: '14px'
+                },
+                children: "Department Name"
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+                style: {
+                  padding: '16px 20px',
+                  fontWeight: 600,
+                  fontSize: '14px'
+                },
+                children: "Status"
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+                style: {
+                  padding: '16px 20px',
+                  fontWeight: 600,
+                  fontSize: '14px'
+                },
+                children: "Action"
+              })]
+            })
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tbody", {
+            children: [archivedList.map(function (row) {
+              return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tr", {
+                style: {
+                  borderTop: '2px solid #E5E7EB'
+                },
+                children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
                   style: {
-                    fontWeight: '500',
-                    fontSize: '14px',
-                    color: '#111827'
+                    padding: '16px 20px'
                   },
-                  children: formatName(row)
-                })
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: row.department_name
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(StatusPill, {
-                  value: row.status
-                })
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
-                style: {
-                  padding: '16px 20px'
-                },
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+                    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+                      style: {
+                        fontWeight: 600
+                      },
+                      children: formatName(row)
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+                      style: {
+                        fontSize: '14px',
+                        color: '#666'
+                      },
+                      children: row.email_address
+                    })]
+                  })
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
                   style: {
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16
+                    padding: '16px 20px'
                   },
-                  children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                  children: row.department_name
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px'
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(StatusPill, {
+                    value: row.status
+                  })
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px'
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                    onClick: function onClick() {
+                      return handleRestore(row.student_id);
+                    },
                     style: {
                       padding: '6px 14px',
                       border: '1px solid #D1D5DB',
                       borderRadius: '9999px',
-                      fontSize: '12px',
-                      fontWeight: 500,
                       background: 'white',
                       color: '#374151',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    },
-                    onClick: function onClick() {
-                      return openEdit(row);
-                    },
-                    onMouseEnter: function onMouseEnter(e) {
-                      e.target.style.background = '#F3F4F6';
-                      e.target.style.borderColor = '#9CA3AF';
-                    },
-                    onMouseLeave: function onMouseLeave(e) {
-                      e.target.style.background = 'white';
-                      e.target.style.borderColor = '#D1D5DB';
-                    },
-                    children: "Edit"
-                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
-                    onClick: function onClick() {
-                      return handleArchive(row.student_id);
-                    },
-                    style: {
-                      padding: 0,
-                      border: 'none',
-                      background: 'transparent',
-                      color: '#6B7280',
                       fontSize: 12,
                       cursor: 'pointer'
                     },
-                    children: "Archived"
-                  })]
-                })
-              })]
-            }, row.student_id);
-          }), filtered.length === 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("tr", {
-            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
-              colSpan: "4",
-              style: {
-                padding: '48px 20px',
-                textAlign: 'center',
-                color: '#777'
-              },
-              children: "No students found"
-            })
+                    children: "Restore"
+                  })
+                })]
+              }, row.student_id);
+            }), archivedList.length === 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("tr", {
+              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                colSpan: "5",
+                style: {
+                  padding: '48px 20px',
+                  textAlign: 'center',
+                  color: '#777'
+                },
+                children: "No archived students"
+              })
+            })]
           })]
+        })
+      }) :
+      /*#__PURE__*/
+      /* Table */
+      (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+        style: {
+          background: 'white',
+          borderRadius: '12px',
+          border: '1px solid #e6e6f2',
+          overflow: 'hidden',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+          width: '100%'
+        },
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("table", {
+          style: {
+            width: '100%',
+            borderCollapse: 'separate',
+            tableLayout: 'fixed'
+          },
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("thead", {
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tr", {
+              style: {
+                textAlign: 'left',
+                color: '#374151'
+              },
+              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+                style: {
+                  padding: '12px 16px',
+                  fontWeight: 600,
+                  fontSize: '14px',
+                  width: 72
+                },
+                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("input", {
+                    type: "checkbox",
+                    checked: paginated.length > 0 && paginated.every(function (r) {
+                      return selectedActiveIds.has(r.student_id);
+                    }),
+                    onChange: function onChange(e) {
+                      if (e.target.checked) {
+                        setSelectedActiveIds(function (prev) {
+                          var next = new Set(prev);
+                          paginated.forEach(function (r) {
+                            return next.add(r.student_id);
+                          });
+                          return next;
+                        });
+                      } else {
+                        setSelectedActiveIds(function (prev) {
+                          var next = new Set(prev);
+                          paginated.forEach(function (r) {
+                            return next["delete"](r.student_id);
+                          });
+                          return next;
+                        });
+                      }
+                    },
+                    "aria-label": "Toggle select page",
+                    title: "Toggle select page"
+                  })
+                })
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+                style: {
+                  padding: '16px 20px',
+                  fontWeight: 600,
+                  fontSize: '14px',
+                  width: '38%'
+                },
+                children: "Student"
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+                style: {
+                  padding: '16px 20px',
+                  fontWeight: 600,
+                  fontSize: '14px',
+                  width: '36%'
+                },
+                children: "Department Name"
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+                style: {
+                  padding: '16px 20px',
+                  fontWeight: 600,
+                  fontSize: '14px',
+                  width: '12%'
+                },
+                children: "Status"
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("th", {
+                style: {
+                  padding: '16px 20px',
+                  fontWeight: 600,
+                  fontSize: '14px',
+                  width: '14%'
+                },
+                children: "Action"
+              })]
+            })
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tbody", {
+            children: [paginated.map(function (row) {
+              return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("tr", {
+                style: {
+                  borderTop: '1px solid #E6E6F2'
+                },
+                children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px',
+                    verticalAlign: 'middle',
+                    width: 72
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("input", {
+                    type: "checkbox",
+                    checked: selectedActiveIds.has(row.student_id),
+                    onChange: function onChange() {
+                      return toggleSelectActive(row.student_id);
+                    }
+                  })
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px',
+                    verticalAlign: 'middle',
+                    overflow: 'hidden'
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+                    style: {
+                      display: 'flex',
+                      flexDirection: 'column',
+                      minWidth: 0
+                    },
+                    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+                      style: {
+                        fontWeight: 500,
+                        fontSize: '14px',
+                        color: '#111827',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                      },
+                      children: formatName(row)
+                    }), row.email_address && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+                      style: {
+                        fontSize: 13,
+                        color: '#6B7280',
+                        marginTop: 4,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                      },
+                      children: row.email_address
+                    })]
+                  })
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px',
+                    verticalAlign: 'middle'
+                  },
+                  children: row.department_name
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px',
+                    verticalAlign: 'middle'
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(StatusPill, {
+                    value: row.status
+                  })
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                  style: {
+                    padding: '16px 20px',
+                    verticalAlign: 'middle'
+                  },
+                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+                    style: {
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12,
+                      justifyContent: 'flex-start'
+                    },
+                    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                      style: {
+                        padding: 4,
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#374151',
+                        fontSize: 14,
+                        cursor: 'pointer'
+                      },
+                      onClick: function onClick() {
+                        return openEdit(row);
+                      },
+                      title: "Edit",
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconPencil, {
+                        size: 14
+                      })
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                      onClick: function onClick() {
+                        return handleArchive(row.student_id);
+                      },
+                      title: "Archive",
+                      style: {
+                        padding: 4,
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#6B7280',
+                        fontSize: 14,
+                        cursor: 'pointer'
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconArchive, {
+                        size: 14
+                      })
+                    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+                      onClick: function onClick() {
+                        return handleDeleteStudent(row.student_id);
+                      },
+                      title: "Delete",
+                      style: {
+                        padding: 4,
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#ef4444',
+                        fontSize: 14,
+                        cursor: 'pointer'
+                      },
+                      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IconTrash, {
+                        size: 14
+                      })
+                    })]
+                  })
+                })]
+              }, row.student_id);
+            }), filtered.length === 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("tr", {
+              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("td", {
+                colSpan: "5",
+                style: {
+                  padding: '48px 20px',
+                  textAlign: 'center',
+                  color: '#777'
+                },
+                children: "No students found"
+              })
+            })]
+          })]
+        })
+      }), filtered.length > 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+        style: {
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          gap: 10,
+          marginTop: 12
+        },
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+          onClick: function onClick() {
+            return setCurrentPage(function (p) {
+              return Math.max(p - 1, 1);
+            });
+          },
+          disabled: currentPage === 1,
+          style: {
+            background: 'transparent',
+            border: 'none',
+            color: currentPage === 1 ? '#D1D5DB' : '#374151',
+            cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
+          },
+          children: "\u2039"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("span", {
+          className: "muted",
+          style: {
+            minWidth: 200,
+            textAlign: 'center'
+          },
+          children: ["Showing ", paginated.length, " of ", filtered.length, " students"]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
+          onClick: function onClick() {
+            return setCurrentPage(function (p) {
+              return Math.min(p + 1, totalPages);
+            });
+          },
+          disabled: currentPage === totalPages,
+          style: {
+            background: 'transparent',
+            border: 'none',
+            color: currentPage === totalPages ? '#D1D5DB' : '#374151',
+            cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
+          },
+          children: "\u203A"
         })]
-      })
-    }), filtered.length > 0 && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-      style: {
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: 'center',
-        gap: 10,
-        marginTop: 12
-      },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
-        onClick: function onClick() {
-          return setCurrentPage(function (p) {
-            return Math.max(p - 1, 1);
-          });
-        },
-        disabled: currentPage === 1,
-        style: {
-          background: 'transparent',
-          border: 'none',
-          color: currentPage === 1 ? '#D1D5DB' : '#374151',
-          cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
-        },
-        children: "\u2039"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("span", {
-        className: "muted",
-        style: {
-          minWidth: 200,
-          textAlign: 'center'
-        },
-        children: ["Showing ", paginated.length, " of ", filtered.length, " students"]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("button", {
-        onClick: function onClick() {
-          return setCurrentPage(function (p) {
-            return Math.min(p + 1, totalPages);
-          });
-        },
-        disabled: currentPage === totalPages,
-        style: {
-          background: 'transparent',
-          border: 'none',
-          color: currentPage === totalPages ? '#D1D5DB' : '#374151',
-          cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
-        },
-        children: "\u203A"
       })]
-    })]
+    })
   });
 }
 

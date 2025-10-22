@@ -840,8 +840,8 @@ export default function Settings({ onNavigateToArchive }) {
                                             <td style={{padding:'18px 20px'}}>{row.name}</td>
                                             <td style={{padding:'18px 20px'}}>{row.department}</td>
                                             <td style={{padding:'18px 20px'}}>
-                                                <button className="logout" style={{padding:'.35rem .8rem',marginRight:8}} onClick={()=>editCourse(row)}>Edit</button>
-                                                <button className="logout" style={{padding:'.35rem .8rem'}} onClick={()=>archiveItem('course', row.id)}>Archive</button>
+                                                <button title="Edit" onClick={()=>editCourse(row)} style={{ padding:0, border:'none', background:'transparent', color:'#374151', fontSize:16, cursor:'pointer', marginRight:12 }}>✏️</button>
+                                                <button title="Archive" onClick={()=>archiveItem('course', row.id)} style={{ padding:0, border:'none', background:'transparent', color:'#6B7280', fontSize:16, cursor:'pointer' }}>🗃️</button>
                                             </td>
                                         </tr>
                                     ))}
@@ -868,8 +868,8 @@ export default function Settings({ onNavigateToArchive }) {
                                             <td style={{padding:'18px 20px'}}>{row.name}</td>
                                             <td style={{padding:'18px 20px'}}>{row.head}</td>
                                             <td style={{padding:'18px 20px'}}>
-                                                <button className="logout" style={{padding:'.35rem .8rem',marginRight:8}} onClick={()=>editDepartment(row)}>Edit</button>
-                                                <button className="logout" style={{padding:'.35rem .8rem'}} onClick={()=>archiveItem('department', row.id)}>Archive</button>
+                                                <button title="Edit" onClick={()=>editDepartment(row)} style={{ padding:0, border:'none', background:'transparent', color:'#374151', fontSize:16, cursor:'pointer', marginRight:12 }}>✏️</button>
+                                                <button title="Archive" onClick={()=>archiveItem('department', row.id)} style={{ padding:0, border:'none', background:'transparent', color:'#6B7280', fontSize:16, cursor:'pointer' }}>🗃️</button>
                                             </td>
                                         </tr>
                                     ))}
@@ -898,8 +898,8 @@ export default function Settings({ onNavigateToArchive }) {
                                             <td style={{padding:'18px 20px'}}>{row.end}</td>
                                             <td style={{padding:'18px 20px',color:'#22c55e'}}>{row.status === 'Active' ? 'Active' : 'Activate'}</td>
                                             <td style={{padding:'18px 20px'}}>
-                                                <button className="logout" style={{padding:'.35rem .8rem',marginRight:8}} onClick={()=>editAY(row)}>Edit</button>
-                                                <button className="logout" style={{padding:'.35rem .8rem'}} onClick={()=>archiveItem('ay', row.id)}>Archive</button>
+                                                <button title="Edit" onClick={()=>editAY(row)} style={{ padding:0, border:'none', background:'transparent', color:'#374151', fontSize:16, cursor:'pointer', marginRight:12 }}>✏️</button>
+                                                <button title="Archive" onClick={()=>archiveItem('ay', row.id)} style={{ padding:0, border:'none', background:'transparent', color:'#6B7280', fontSize:16, cursor:'pointer' }}>🗃️</button>
                                             </td>
                                         </tr>
                                     ))}

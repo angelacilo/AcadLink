@@ -44,6 +44,8 @@ export default function Students() {
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [showAddForm, setShowAddForm] = useState(false);
     // Removed Add Course modal state
+    const [selectedActiveIds, setSelectedActiveIds] = useState(new Set());
+    const [selectedArchivedIds, setSelectedArchivedIds] = useState(new Set());
 
     // Prevent state updates on unmounted component
     const isMounted = useRef(true);
@@ -70,6 +72,8 @@ export default function Students() {
         const course = coalesce(s.course_name, s.courseName, s.course, (s.course && s.course.name), '');
         const status = String(coalesce(s.status, 'active')).toLowerCase();
         const year = coalesce(s.year_level, s.yearLevel, s.year, '');
+        const ay = coalesce(s.academic_year, s.school_year, s.academic_year_name, s.academicYear, '');
+        const ayid = coalesce(s.academic_year_id, s.academicYearId, null);
         return {
             student_id: id,
             first_name: first,
@@ -84,7 +88,9 @@ export default function Students() {
             department_name: dept,
             course_name: course,
             status: status,
-            year_level: year
+            year_level: year,
+            academic_year: ay,
+            academic_year_id: ayid
         };
     };
  
@@ -559,6 +565,70 @@ export default function Students() {
         } catch (err) {
             console.warn('Archive API failed; kept local archived state:', err);
         }
+        setSuccessTitle('Student Archived');
+        setSuccessMessage('The student has been moved to the Archived List.');
+        setShowSuccess(true);
+        setTimeout(()=>setShowSuccess(false), 1400);
+    };
+
+    // Delete student (active or archived)
+    const handleDeleteStudent = async (id) => {
+        if (!id) return;
+        if (!confirm('Delete this student permanently?')) return;
+        // Remove optimistically from UI and local cache
+        setStudents(prev => prev.filter(s => s.student_id !== id));
+        try {
+            const local = JSON.parse(localStorage.getItem('students_local') || '[]');
+            const list = Array.isArray(local) ? local : [];
+            const next = list.filter(s => {
+                const key = (s && (s.student_id != null ? s.student_id : `${s.first_name}|${s.email_address}`));
+                return key !== id;
+            });
+            localStorage.setItem('students_local', JSON.stringify(next));
+        } catch(_) {}
+        // Try API DELETE in background
+        try {
+            const res = await fetch(`/api/students/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                credentials: 'include'
+            });
+            // ignore non-ok to keep local deletion
+        } catch(_) {}
+        setSuccessTitle('Student Deleted');
+        setSuccessMessage('The student was removed successfully.');
+        setShowSuccess(true);
+        setTimeout(()=>setShowSuccess(false), 1400);
+    };
+
+    const bulkDeleteSelectedActive = async () => {
+        const ids = Array.from(selectedActiveIds);
+        if (!ids.length) return;
+        for (const id of ids) { // sequential to avoid overwhelming
+            // eslint-disable-next-line no-await-in-loop
+            await handleDeleteStudent(id);
+        }
+        setSelectedActiveIds(new Set());
+        setSuccessTitle('Students Deleted');
+        setSuccessMessage(`Deleted ${ids.length} student(s).`);
+        setShowSuccess(true);
+        setTimeout(()=>setShowSuccess(false), 1400);
+    };
+
+    const bulkDeleteSelectedArchived = async () => {
+        const ids = Array.from(selectedArchivedIds);
+        if (!ids.length) return;
+        for (const id of ids) {
+            // eslint-disable-next-line no-await-in-loop
+            await handleDeleteStudent(id);
+        }
+        setSelectedArchivedIds(new Set());
+        setSuccessTitle('Students Deleted');
+        setSuccessMessage(`Deleted ${ids.length} student(s).`);
+        setShowSuccess(true);
+        setTimeout(()=>setShowSuccess(false), 1400);
     };
 
     const handleRestore = async (id) => {
@@ -589,6 +659,10 @@ export default function Students() {
         } catch (err) {
             console.warn('Restore API failed; kept local restored state:', err);
         }
+        setSuccessTitle('Student Restored');
+        setSuccessMessage('Successfully restored to active list.');
+        setShowSuccess(true);
+        setTimeout(()=>setShowSuccess(false), 1400);
     };
 
     const filtered = useMemo(() => {
@@ -618,6 +692,60 @@ export default function Students() {
         );
     }, [archivedList, course, department]);
 
+    // Multi-select handlers (active list)
+    const toggleSelectActive = (id) => {
+        setSelectedActiveIds(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            return next;
+        });
+    };
+    const selectAllActive = () => {
+        setSelectedActiveIds(new Set(filtered.map(r => r.student_id)));
+    };
+    const clearActiveSelection = () => setSelectedActiveIds(new Set());
+
+    // Multi-select handlers (archived list)
+    const toggleSelectArchived = (id) => {
+        setSelectedArchivedIds(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            return next;
+        });
+    };
+    const selectAllArchived = () => {
+        setSelectedArchivedIds(new Set(archivedFiltered.map(r => r.student_id)));
+    };
+    const clearArchivedSelection = () => setSelectedArchivedIds(new Set());
+
+    const bulkArchiveSelected = async () => {
+        const ids = Array.from(selectedActiveIds);
+        if (!ids.length) return;
+        for (const id of ids) {
+            // Sequential to avoid server overload
+            // eslint-disable-next-line no-await-in-loop
+            await handleArchive(id);
+        }
+        setSelectedActiveIds(new Set());
+        setSuccessTitle('Students Archived');
+        setSuccessMessage(`Moved ${ids.length} to the Archived List.`);
+        setShowSuccess(true);
+        setTimeout(()=>setShowSuccess(false), 1600);
+    };
+    const bulkRestoreSelected = async () => {
+        const ids = Array.from(selectedArchivedIds);
+        if (!ids.length) return;
+        for (const id of ids) {
+            // eslint-disable-next-line no-await-in-loop
+            await handleRestore(id);
+        }
+        setSelectedArchivedIds(new Set());
+        setSuccessTitle('Students Restored');
+        setSuccessMessage(`Restored ${ids.length} to the Active List.`);
+        setShowSuccess(true);
+        setTimeout(()=>setShowSuccess(false), 1600);
+    };
+
     const StatusPill = ({ value }) => {
         const v = String(value || '').toLowerCase();
         let label = 'Active';
@@ -629,6 +757,52 @@ export default function Students() {
         else if (v === 'active') { label = 'Active'; color = '#10B981'; }
         return <span style={{ color, fontWeight: 600 }}>{label}</span>;
     };
+
+    // Shared style tokens to match Faculty layout
+    const layout = {
+        container: { maxWidth: 1200, margin: '0 auto', padding: '0 20px' },
+        // Use transparent page background so the content sits directly on the page like Reporting
+        pagePadding: { background: 'transparent', padding: '24px 0' },
+        card: { background: 'white', borderRadius: 12, border: '1px solid #E6E6F2', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' },
+        input: { height: 42, padding: '10px 14px', border: '1px solid #D1D5DB', borderRadius: 10, fontSize: 14, outline: 'none', boxSizing: 'border-box' },
+        actionBtn: { height: 42, padding: '8px 14px', borderRadius: 10, border: '1px solid #D1D5DB', background: 'white', cursor: 'pointer', fontSize: 14, transition: 'all 0.12s ease' },
+        primaryBtn: { height: 42, padding: '8px 14px', borderRadius: 10, border: 'none', background: '#4C1D95', color: '#fff', cursor: 'pointer', fontSize: 14, transition: 'all 0.12s ease' },
+        tableCell: { padding: '18px 20px', verticalAlign: 'middle' }
+    };
+
+    // monochrome SVG icons
+    const IconSearch = ({ size = 16 }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{display:'block'}}>
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <circle cx="11" cy="11" r="6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+    );
+    const IconPencil = ({ size = 16 }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 21v-3.75L15.81 4.44a1 1 0 0 1 1.41 0l2.34 2.34a1 1 0 0 1 0 1.41L6.75 21H3z" stroke="currentColor" strokeWidth="1.25" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+    );
+    const IconArchive = ({ size = 16 }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 7h18" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+            <rect x="3" y="7" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="1.25" fill="none"/>
+            <path d="M9 11h6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+        </svg>
+    );
+    const IconTrash = ({ size = 16 }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 6h18" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+            <path d="M8 6v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+            <path d="M10 11v6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+            <path d="M14 11v6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+        </svg>
+    );
+    const IconRestore = ({ size = 16 }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M21 12a9 9 0 1 0-2.64 6.02" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+            <path d="M21 7v5h-5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    );
 
     const formatName = (student) => {
         const name = `${student.first_name} ${student.middle_name || ''} ${student.last_name}`.trim();
@@ -752,6 +926,12 @@ export default function Students() {
                                         fallback.department_name = payload.department_name || (deptOptions.find(d=>d.id===payload.department_id)?.name) || '';
                                         fallback.course_name = payload.course_name || (courseOptions.find(c=>c.id===payload.course_id)?.name) || '';
                                         fallback.status = payload.status || 'active';
+                                        // Academic year fields for reporting mapping
+                                        fallback.academic_year_id = payload.academic_year_id ?? null;
+                                        if (fallback.academic_year_id != null) {
+                                            const ayLabel = yearOptions.find(y=>String(y.id)===String(fallback.academic_year_id))?.name || '';
+                                            if (ayLabel) fallback.academic_year = ayLabel;
+                                        }
                                         norm = normalizeStudent(fallback);
                                     }
                                     if (norm) {
@@ -816,7 +996,9 @@ export default function Students() {
                                         department_name: form.departmentName || null,
                                         course_name: form.courseName || null,
                                         status: (form.status || 'Active').toLowerCase(),
-                                        year_level: form.yearLevel || null
+                                        year_level: form.yearLevel || null,
+                                        academic_year_id: form.academicYearId ?? null,
+                                        academic_year: (form.academicYearId != null ? (yearOptions.find(y=>String(y.id)===String(form.academicYearId))?.name || '') : '')
                                     };
                                     map.set(editingId, { ...(map.get(editingId) || {}), ...tmp });
                                     localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
@@ -840,7 +1022,9 @@ export default function Students() {
                                         department_name: form.departmentName || null,
                                         course_name: form.courseName || null,
                                         status: (form.status || 'Active').toLowerCase(),
-                                        year_level: form.yearLevel || null
+                                        year_level: form.yearLevel || null,
+                                        academic_year_id: form.academicYearId ?? null,
+                                        academic_year: (form.academicYearId != null ? (yearOptions.find(y=>String(y.id)===String(form.academicYearId))?.name || '') : '')
                                     };
                                     list.push(tmp);
                                     localStorage.setItem('students_local', JSON.stringify(list));
@@ -1087,21 +1271,7 @@ export default function Students() {
                                 <option key={c} value={c}>{c}</option>
                             ))}
                         </select>
-                        <select
-                            value={"Student"}
-                            disabled
-                            style={{
-                                padding: '8px 16px',
-                                border: '1px solid #D1D5DB',
-                                borderRadius: '6px',
-                                background: 'white',
-                                fontSize: '14px',
-                                minWidth: '120px',
-                                color: '#111827'
-                            }}
-                        >
-                            <option>Student</option>
-                        </select>
+                        {/* Select-All and bulk actions are moved into the archive table header */}
                     </div>
 
                     {!archivedFiltered.length ? (
@@ -1161,6 +1331,36 @@ export default function Students() {
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                     <tr style={{ background: '#f8f9fa' }}>
+                                        <th style={{ padding: '12px 16px', textAlign: 'left', color: '#666', fontWeight: '600', width: 200 }}>
+                                            <div style={{display:'flex',alignItems:'center',gap:8}}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={archivedFiltered.length>0 && archivedFiltered.every(r=>selectedArchivedIds.has(r.student_id))}
+                                                    onChange={(e)=>{
+                                                        if (e.target.checked) {
+                                                            setSelectedArchivedIds(prev=>{ const next=new Set(prev); archivedFiltered.forEach(r=>next.add(r.student_id)); return next; });
+                                                        } else {
+                                                            setSelectedArchivedIds(prev=>{ const next=new Set(prev); archivedFiltered.forEach(r=>next.delete(r.student_id)); return next; });
+                                                        }
+                                                    }}
+                                                    aria-label="Toggle select all in archive"
+                                                    title="Toggle select all in archive"
+                                                />
+                                                <button onClick={selectAllArchived}
+                                                    style={{ padding:'6px 10px', border:'1px solid #D1D5DB', borderRadius:6, background:'white', cursor:'pointer', fontSize:12 }}>Select All</button>
+                                                <button onClick={clearArchivedSelection}
+                                                    disabled={selectedArchivedIds.size===0}
+                                                    style={{ padding:'6px 10px', border:'1px solid #D1D5DB', borderRadius:6, background: selectedArchivedIds.size? 'white':'#F3F4F6', color: selectedArchivedIds.size? '#374151':'#9CA3AF', cursor: selectedArchivedIds.size? 'pointer':'not-allowed', fontSize:12 }}>Clear</button>
+                                                <button onClick={bulkRestoreSelected}
+                                                    disabled={selectedArchivedIds.size===0}
+                                                    title="Restore Selected"
+                                                    style={{ padding:'6px 10px', border:'none', borderRadius:6, background: selectedArchivedIds.size? '#22c55e':'#9CA3AF', color:'#fff', cursor: selectedArchivedIds.size? 'pointer':'not-allowed', fontSize:12 }}><IconRestore size={14} /></button>
+                                                <button onClick={bulkDeleteSelectedArchived}
+                                                    disabled={selectedArchivedIds.size===0}
+                                                    title="Delete Selected"
+                                                    style={{ padding:'6px 10px', border:'none', borderRadius:6, background: selectedArchivedIds.size? '#ef4444':'#9CA3AF', color:'#fff', cursor: selectedArchivedIds.size? 'pointer':'not-allowed', fontSize:12 }}><IconTrash size={14} /></button>
+                                            </div>
+                                        </th>
                                         <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Student</th>
                                         <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Department Name</th>
                                         <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600' }}>Status</th>
@@ -1171,29 +1371,18 @@ export default function Students() {
                                     {archivedFiltered.map(row => (
                                         <tr key={row.student_id} style={{ borderTop: '1px solid #e6e6ef' }}>
                                             <td style={{ padding: '18px 20px' }}>
+                                                <input type="checkbox" checked={selectedArchivedIds.has(row.student_id)} onChange={()=>toggleSelectArchived(row.student_id)} />
+                                            </td>
+                                            <td style={{ padding: '18px 20px' }}>
                                                 <div>
                                                     <div style={{ fontWeight: 600 }}>{`${row.first_name} ${row.middle_name || ''} ${row.last_name}`.trim()}</div>
-                                                    <div style={{ fontSize: '14px', color: '#666' }}>{row.email_address}</div>
                                                 </div>
                                             </td>
                                             <td style={{ padding: '18px 20px' }}>{row.department_name}</td>
                                             <td style={{ padding: '18px 20px' }}><StatusPill value={row.status} /></td>
                                             <td style={{ padding: '18px 20px' }}>
-                                                <button
-                                                    onClick={() => handleRestore(row.student_id)}
-                                                    style={{
-                                                        padding: '8px 16px',
-                                                        background: '#22c55e',
-                                                        color: 'white',
-                                                        border: 'none',
-                                                        borderRadius: '6px',
-                                                        cursor: 'pointer',
-                                                        fontSize: '14px',
-                                                        fontWeight: '500'
-                                                    }}
-                                                >
-                                                    Restore
-                                                </button>
+                                                <button onClick={() => handleRestore(row.student_id)} title="Restore" style={{ padding:0, border:'none', background:'transparent', color:'#22c55e', fontSize:16, cursor:'pointer' }}><IconRestore size={14} /></button>
+                                                <button onClick={() => handleDeleteStudent(row.student_id)} title="Delete" style={{ padding:0, border:'none', background:'transparent', color:'#ef4444', fontSize:16, cursor:'pointer', marginLeft:8 }}><IconTrash size={14} /></button>
                                             </td>
                                         </tr>
                                     ))}
@@ -1206,7 +1395,8 @@ export default function Students() {
         );
     }
     return (
-        <div style={{ padding: '24px' }}>
+        <div style={layout.pagePadding}>
+            <div style={layout.container}>
             <SuccessNotification
                 show={showSuccess}
                 onClose={() => setShowSuccess(false)}
@@ -1238,11 +1428,12 @@ export default function Students() {
                 {/* Search */}
                 <div style={{ flex: '1 1 0', position: 'relative' }}>
                     <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <div style={{ position: 'absolute', left: 12, color: '#9CA3AF', fontSize: 16 }}>🔍</div>
+                        <div style={{ position: 'absolute', left: 12, color: '#9CA3AF', fontSize: 14, display:'flex', alignItems:'center' }}><IconSearch size={16} /></div>
                         <input type="text" placeholder="Search" value={query} onChange={(e)=>{ setQuery(e.target.value); setCurrentPage(1); }}
                             style={{ width: '100%', padding: '10px 16px 10px 40px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, background: 'white', outline: 'none', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }} />
                     </div>
                 </div>
+                {/* Bulk actions moved into table header; keep controls row minimal */}
                 {/* Archived List */}
                 <button disabled={showArchive} onClick={() => { if (!showArchive) setShowArchive(true); }}
                     style={{ padding: '10px 16px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, fontWeight: 500, background: showArchive ? '#F3F4F6' : 'white', color: showArchive ? '#9CA3AF' : '#374151', cursor: showArchive ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>Archived List</button>
@@ -1259,6 +1450,22 @@ export default function Students() {
                         style={{ padding: '10px 16px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, background: 'white', minWidth: 160, outline: 'none', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', cursor: 'pointer' }}>
                         {departments.map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
+                </div>
+                {/* Move select-all and bulk action controls here (outside the table) */}
+                <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                    <button onClick={selectAllActive}
+                        style={{ padding:'6px 10px', border:'1px solid #D1D5DB', borderRadius:6, background:'white', cursor:'pointer', fontSize:12 }}>Select All</button>
+                    <button onClick={clearActiveSelection}
+                        disabled={selectedActiveIds.size===0}
+                        style={{ padding:'6px 10px', border:'1px solid #D1D5DB', borderRadius:6, background: selectedActiveIds.size? 'white':'#F3F4F6', color: selectedActiveIds.size? '#374151':'#9CA3AF', cursor: selectedActiveIds.size? 'pointer':'not-allowed', fontSize:12 }}>Clear</button>
+                    <button onClick={bulkArchiveSelected}
+                        disabled={selectedActiveIds.size===0}
+                        title="Archive Selected"
+                        style={{ padding:'6px 10px', border:'none', borderRadius:6, background: selectedActiveIds.size? '#f97316':'#9CA3AF', color:'#fff', cursor: selectedActiveIds.size? 'pointer':'not-allowed', fontSize:12 }}><IconArchive size={14} /></button>
+                    <button onClick={bulkDeleteSelectedActive}
+                        disabled={selectedActiveIds.size===0}
+                        title="Delete Selected"
+                        style={{ padding:'6px 10px', border:'none', borderRadius:6, background: selectedActiveIds.size? '#ef4444':'#9CA3AF', color:'#fff', cursor: selectedActiveIds.size? 'pointer':'not-allowed', fontSize:12 }}><IconTrash size={14} /></button>
                 </div>
             </div>
 
@@ -1302,64 +1509,74 @@ export default function Students() {
                 </div>
             ) : (
             /* Table */
-            <div className="card" style={{padding:0, border:'1px solid #E5E7EB', borderRadius:'8px', boxShadow:'0 1px 3px rgba(0,0,0,0.1)'}}>
-                <table style={{width:'100%',borderCollapse:'collapse'}}>
+            <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e6e6f2', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', width: '100%' }}>
+                <table style={{width:'100%',borderCollapse:'separate', tableLayout: 'fixed'}}>
                     <thead>
                         <tr style={{textAlign:'left',color:'#374151'}}>
-                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Student</th>
-                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Department Name</th>
-                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Status</th>
-                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px'}}>Action</th>
+                            <th style={{padding:'12px 16px', fontWeight:600, fontSize:'14px', width:72}}>
+                                <div>
+                                    <input
+                                        type="checkbox"
+                                        checked={paginated.length>0 && paginated.every(r=>selectedActiveIds.has(r.student_id))}
+                                        onChange={(e)=>{
+                                            if (e.target.checked) {
+                                                setSelectedActiveIds(prev=>{ const next=new Set(prev); paginated.forEach(r=>next.add(r.student_id)); return next; });
+                                            } else {
+                                                setSelectedActiveIds(prev=>{ const next=new Set(prev); paginated.forEach(r=>next.delete(r.student_id)); return next; });
+                                            }
+                                        }}
+                                        aria-label="Toggle select page"
+                                        title="Toggle select page"
+                                    />
+                                </div>
+                            </th>
+                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px', width:'38%'}}>Student</th>
+                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px', width:'36%'}}>Department Name</th>
+                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px', width:'12%'}}>Status</th>
+                            <th style={{padding:'16px 20px', fontWeight:600, fontSize:'14px', width:'14%'}}>Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {paginated.map(row => (
-                            <tr key={row.student_id} style={{borderTop:'2px solid #E5E7EB'}}>
-                                <td style={{padding:'16px 20px'}}>
-                                    <div style={{ 
-                                        fontWeight: '500', 
-                                        fontSize: '14px',
-                                        color: '#111827'
-                                    }}>
-                                        {formatName(row)}
+                            <tr key={row.student_id} style={{borderTop:'1px solid #E6E6F2'}}>
+                                {/* Checkbox column (aligns with the header checkbox) */}
+                                <td style={{padding:'16px 20px', verticalAlign:'middle', width:72}}>
+                                    <input type="checkbox" checked={selectedActiveIds.has(row.student_id)} onChange={()=>toggleSelectActive(row.student_id)} />
+                                </td>
+
+                                {/* Student name column (single-line with ellipsis) */}
+                                <td style={{padding:'16px 20px', verticalAlign:'middle', overflow:'hidden'}}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                        <div style={{ fontWeight: 500, fontSize: '14px', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{formatName(row)}</div>
+                                        {row.email_address && <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.email_address}</div>}
                                     </div>
                                 </td>
-                                <td style={{padding:'16px 20px'}}>{row.department_name}</td>
-                                <td style={{padding:'16px 20px'}}><StatusPill value={row.status}/></td>
-                                <td style={{padding:'16px 20px'}}>
-                                    <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+
+                                <td style={{padding:'16px 20px', verticalAlign:'middle'}}>{row.department_name}</td>
+                                <td style={{padding:'16px 20px', verticalAlign:'middle'}}><StatusPill value={row.status}/></td>
+
+                                <td style={{padding:'16px 20px', verticalAlign:'middle'}}>
+                                    <div style={{ display:'flex', alignItems:'center', gap:12, justifyContent: 'flex-start' }}>
                                         <button 
-                                            style={{
-                                                padding:'6px 14px',
-                                                border:'1px solid #D1D5DB',
-                                                borderRadius:'9999px',
-                                                fontSize:'12px',
-                                                fontWeight:500,
-                                                background:'white',
-                                                color:'#374151',
-                                                cursor:'pointer',
-                                                transition:'all 0.2s'
-                                            }}
+                                            style={{ padding:4, border:'none', background:'transparent', color:'#374151', fontSize:14, cursor:'pointer' }}
                                             onClick={() => openEdit(row)}
-                                            onMouseEnter={(e) => {
-                                                e.target.style.background = '#F3F4F6';
-                                                e.target.style.borderColor = '#9CA3AF';
-                                            }}
-                                            onMouseLeave={(e) => {
-                                                e.target.style.background = 'white';
-                                                e.target.style.borderColor = '#D1D5DB';
-                                            }}
-                                        >Edit</button>
+                                            title="Edit"
+                                        ><IconPencil size={14} /></button>
                                         <button onClick={() => handleArchive(row.student_id)}
-                                            style={{ padding:0, border:'none', background:'transparent', color:'#6B7280', fontSize:12, cursor:'pointer' }}
-                                        >Archived</button>
+                                            title="Archive"
+                                            style={{ padding:4, border:'none', background:'transparent', color:'#6B7280', fontSize:14, cursor:'pointer' }}
+                                        ><IconArchive size={14} /></button>
+                                        <button onClick={() => handleDeleteStudent(row.student_id)}
+                                            title="Delete"
+                                            style={{ padding:4, border:'none', background:'transparent', color:'#ef4444', fontSize:14, cursor:'pointer' }}
+                                        ><IconTrash size={14} /></button>
                                     </div>
                                 </td>
                             </tr>
                         ))}
                         {filtered.length === 0 && (
                             <tr>
-                                <td colSpan="4" style={{padding:'48px 20px',textAlign:'center',color:'#777'}}>No students found</td>
+                                <td colSpan="5" style={{padding:'48px 20px',textAlign:'center',color:'#777'}}>No students found</td>
                             </tr>
                         )}
                     </tbody>
@@ -1378,6 +1595,7 @@ export default function Students() {
                 </div>
             )}
             {/* Success notification handled by component above */}
+            </div>
         </div>
     );
 }

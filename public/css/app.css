@@ -1,5 +1,13 @@
-@import url(https://fonts.googleapis.com/css?family=Nunito);
 @charset "UTF-8";
+/* No external Google font: using local/system fonts for privacy and consistent look */
+html, body {
+  background: #ffffff;
+}
+
+body, button, input, select, textarea {
+  font-family: "Century Gothic", "CenturyGothic", "AppleGothic", "URW Gothic L", Verdana, Tahoma, sans-serif;
+}
+
 /*!
  * Bootstrap  v5.3.8 (https://getbootstrap.com/)
  * Copyright 2011-2025 The Bootstrap Authors

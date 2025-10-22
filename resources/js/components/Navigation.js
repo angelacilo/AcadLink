@@ -123,9 +123,66 @@ export default function Navigation({ active, onChange }) {
                 ))}
             </nav>
             <div style={{ padding: '12px' }}>
-                <button onClick={handleLogout} style={{ width:'100%', background:'transparent', border:'none', color:'#1E1E1E', textAlign:'left', cursor:'pointer', padding:'10px 8px', borderRadius:8 }}>Sign out</button>
+                {/* Profile card with avatar + dropdown */}
+                <ProfileCard user={user} onNavigate={(path) => { window.history.pushState({}, '', path); onChange(path.replace('/', '') || 'home'); }} onLogout={handleLogout} />
             </div>
         </aside>
+    );
+}
+
+function ProfileCard({ user, onNavigate, onLogout }) {
+    const [open, setOpen] = React.useState(false);
+    const [avatar, setAvatar] = React.useState(null);
+    useEffect(() => {
+        try {
+            const stored = localStorage.getItem('profile_avatar');
+            if (stored) setAvatar(stored);
+        } catch(_) {}
+    }, []);
+    const handleFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try { localStorage.setItem('profile_avatar', e.target.result); } catch(_) {}
+            setAvatar(e.target.result);
+        };
+        reader.readAsDataURL(file);
+    };
+    const removeAvatar = () => {
+        try { localStorage.removeItem('profile_avatar'); } catch(_) {}
+        setAvatar(null);
+    };
+    const initials = (user && user.name) ? user.name.split(' ').slice(0,2).map(n=>n[0]?.toUpperCase()).join('') : 'AU';
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ width:48, height:48, borderRadius:999, background:'#fff', display:'flex', alignItems:'center', justifyContent:'center', overflow:'hidden', border:'1px solid #E6E6F2' }}>
+                    {avatar ? <img src={avatar} alt="avatar" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : <div style={{ fontWeight:700, color:'#4B2FAE' }}>{initials}</div>}
+                </div>
+                <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ fontSize:14, fontWeight:700, color:'#1E1E1E', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{user.name}</div>
+                    <div style={{ fontSize:12, color:'#6B7280', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{user.email}</div>
+                </div>
+                <div style={{ display:'flex', gap:8 }}>
+                    <label style={{ cursor:'pointer', padding:6, borderRadius:8, background:'white', border:'1px solid #D1D5DB' }} title="Change photo">
+                        <input type="file" accept="image/*" style={{ display:'none' }} onChange={(e)=>{ const f = e.target.files && e.target.files[0]; if (f) handleFile(f); }} />
+                        ✎
+                    </label>
+                    <button onClick={()=>setOpen(o=>!o)} style={{ padding:6, borderRadius:8, border:'1px solid #D1D5DB', background:'white', cursor:'pointer' }}>{open ? '▴' : '▾'}</button>
+                </div>
+            </div>
+            {open && (
+                <div style={{ background:'white', border:'1px solid #E6E6F2', borderRadius:8, padding:8, display:'flex', flexDirection:'column', gap:8 }}>
+                    <button onClick={() => { onNavigate('/profile'); setOpen(false); }} style={{ textAlign:'left', padding:'8px', border:'none', background:'transparent', cursor:'pointer', borderRadius:6 }}>My Profile</button>
+                    <button onClick={() => { onNavigate('/settings'); setOpen(false); }} style={{ textAlign:'left', padding:'8px', border:'none', background:'transparent', cursor:'pointer', borderRadius:6 }}>Settings</button>
+                    <div style={{ height:1, background:'#F3F4F6', margin:'4px 0' }} />
+                    <div style={{ display:'flex', gap:8 }}>
+                        <button onClick={removeAvatar} style={{ flex:1, padding:'8px', border:'1px solid #E5E7EB', borderRadius:6, background:'#fff', cursor:'pointer' }}>Remove photo</button>
+                        <button onClick={onLogout} style={{ flex:1, padding:'8px', border:'none', borderRadius:6, background:'#ef4444', color:'#fff', cursor:'pointer' }}>Sign out</button>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 }
 

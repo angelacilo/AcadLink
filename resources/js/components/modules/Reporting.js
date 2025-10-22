@@ -108,17 +108,44 @@ export default function Reporting() {
             } catch(_) {}
         })();
 
-        // Faculty
-        (async () => {
+        // Faculty: API + localStorage merge with normalization
+        const loadFaculty = async () => {
             try {
                 const res = await fetch('/api/faculty', { headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
+                let apiRows = [];
                 if (res.ok) {
-                    const list = await res.json().catch(() => []);
-                    const rows = Array.isArray(list) ? list : [];
-                    setFaculty(rows);
+                    apiRows = await res.json().catch(() => []);
+                    if (!Array.isArray(apiRows)) apiRows = [];
                 }
+                // Build department name map from Settings for missing names
+                let nameById = {};
+                try {
+                    const saved = JSON.parse(localStorage.getItem('settings_departments') || 'null');
+                    if (Array.isArray(saved)) {
+                        for (const d of saved) {
+                            if (!d) continue;
+                            const id = d.id ?? d.department_id; const nm = d.name ?? d.department_name ?? d.code;
+                            if (id != null && nm) nameById[String(id)] = String(nm);
+                        }
+                    }
+                } catch(_) {}
+                const norm = (r) => ({
+                    ...r,
+                    status: String(r?.status || 'active').toLowerCase(),
+                    department_name: r?.department_name || r?.department || r?.departmentName || (r?.department_id != null ? nameById[String(r.department_id)] : '')
+                });
+                const fromApi = (Array.isArray(apiRows) ? apiRows : []).map(norm);
+                let fromLocal = [];
+                try {
+                    const saved = JSON.parse(localStorage.getItem('faculty_local') || '[]');
+                    if (Array.isArray(saved)) fromLocal = saved.map(norm);
+                } catch(_) {}
+                const keyFn = (r) => (r && (r.faculty_id != null ? `id:${r.faculty_id}` : (r.email_address ? `email:${String(r.email_address).toLowerCase()}` : `name:${(r.first_name||'')}${(r.last_name||'')}`)));
+                const map = new Map([...fromApi, ...fromLocal].map(r => [keyFn(r), r]));
+                setFaculty(Array.from(map.values()));
             } catch(_) {}
-        })();
+        };
+        loadFaculty();
 
         // Courses from Settings
         (async () => {
@@ -175,6 +202,8 @@ export default function Reporting() {
             }
         };
         window.addEventListener('settings-updated', settingsHandler);
+        const onFacultyUpdated = () => { loadFaculty(); };
+        window.addEventListener('faculty-updated', onFacultyUpdated);
         const onStorage = (ev) => {
             if (!ev) return;
             try {
@@ -198,6 +227,8 @@ export default function Reporting() {
                         ayMapRef.current = map;
                         setAyTick(t => t + 1);
                     }
+                } else if (ev.key === 'faculty_local') {
+                    loadFaculty();
                 }
             } catch(_) {}
         };
@@ -229,6 +260,7 @@ export default function Reporting() {
         window.addEventListener('focus', onFocus);
         return () => {
             window.removeEventListener('settings-updated', settingsHandler);
+            window.removeEventListener('faculty-updated', onFacultyUpdated);
             window.removeEventListener('storage', onStorage);
             window.removeEventListener('focus', onFocus);
         };
@@ -261,6 +293,10 @@ export default function Reporting() {
 
     // Prevent any overlap: make sure faculty list never includes student names
     const studentNameSet = useMemo(() => new Set(students.map(s => s.name)), [students]);
+
+    // Totals excluding archived for footer counts
+    const totalActiveStudentsAll = useMemo(() => (students || []).filter(s => String(s.status || '').toLowerCase() === 'active').length, [students]);
+    const totalActiveFacultyAll = useMemo(() => (faculty || []).filter(f => String(f.status || '').toLowerCase() !== 'archived').length, [faculty]);
 
     const StatusPill = ({ value }) => {
         const isActive = (String(value).toLowerCase() === 'active');
@@ -437,9 +473,8 @@ export default function Reporting() {
                         </thead>
                         <tbody>
                             {filteredFaculty
-                                .filter(r => !studentNameSet.has(`${r.first_name} ${r.middle_name || ''} ${r.last_name}`.trim()))
                                 .map(row => (
-                                <tr key={row.id} style={{borderTop:'1px solid #e6e6ef'}}>
+                                <tr key={row.faculty_id} style={{borderTop:'1px solid #e6e6ef'}}>
                                     <td style={{padding:'18px 20px'}}>{row.faculty_id}</td>
                                     <td style={{padding:'18px 20px'}}>{`${row.first_name} ${row.middle_name || ''} ${row.last_name}`.trim()}</td>
                                     <td style={{padding:'18px 20px'}}>{row.department_name}</td>
@@ -454,13 +489,11 @@ export default function Reporting() {
 
             <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:16,marginTop:12}}>
                 {activeTab==='students' ? (
-                    <span className="muted">Showing {filteredStudents.length} of {students.length} students</span>
+                    <span className="muted">Showing {filteredStudents.length} of {totalActiveStudentsAll} students</span>
                 ) : (
-                    <span className="muted">Showing {filteredFaculty.length} of {faculty.length} faculty</span>
+                    <span className="muted">Showing {filteredFaculty.length} of {totalActiveFacultyAll} faculty</span>
                 )}
             </div>
         </div>
     );
 }
-
-

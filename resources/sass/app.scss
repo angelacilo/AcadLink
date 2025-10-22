@@ -1,5 +1,15 @@
 // Fonts
-@import url('https://fonts.googleapis.com/css?family=Nunito');
+// Use Century Gothic as the primary UI font with sensible fallbacks.
+// Note: Century Gothic is a system font on Windows/macOS; if unavailable the fallbacks will apply.
+/* No external Google font: using local/system fonts for privacy and consistent look */
+
+html, body {
+	background: #ffffff;
+}
+
+body, button, input, select, textarea {
+	font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', 'URW Gothic L', Verdana, Tahoma, sans-serif;
+}
 
 // Variables
 @import 'variables';
