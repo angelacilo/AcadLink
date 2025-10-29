@@ -78,15 +78,34 @@ export default function Settings({ onNavigateToArchive }) {
     const refreshFromStorage = () => {
         try {
             const sc = JSON.parse(localStorage.getItem('settings_courses') || 'null');
-            if (Array.isArray(sc)) setCourses(sc);
+            if (Array.isArray(sc)) {
+                setCourses(sc);
+                // build courseOptions for forms
+                try {
+                    const opts = sc.filter(Boolean).map((c, idx) => ({ id: c.id ?? c.course_id ?? null, name: (c.name || c.course_name || c.code || '').toString(), departmentName: (c.department || c.department_name || '').toString(), __key: `sc::${idx}` })).filter(o => o.name);
+                    if (opts.length) setCourseOptions(opts);
+                } catch(_) {}
+            }
         } catch(_) {}
         try {
             const sd = JSON.parse(localStorage.getItem('settings_departments') || 'null');
-            if (Array.isArray(sd)) setDepartments(sd);
+            if (Array.isArray(sd)) {
+                setDepartments(sd);
+                try {
+                    const opts = sd.filter(Boolean).map((d, idx) => ({ id: d.id ?? d.department_id ?? (idx + 1), name: (d.name || d.department_name || d.code || '').toString() })).filter(o => o.name);
+                    if (opts.length) setDeptOptions(opts);
+                } catch(_) {}
+            }
         } catch(_) {}
         try {
             const sa = JSON.parse(localStorage.getItem('settings_academicYears') || 'null');
-            if (Array.isArray(sa)) setAcademicYears(sa);
+            if (Array.isArray(sa)) {
+                setAcademicYears(sa);
+                try {
+                    const opts = sa.filter(Boolean).map((a, idx) => ({ id: a.id ?? a.academic_year_id ?? (idx + 1), name: (a.label || a.name || '').toString() })).filter(o => o.name);
+                    if (opts.length) setYearOptions(opts);
+                } catch(_) {}
+            }
         } catch(_) {}
     };
 
@@ -142,30 +161,65 @@ export default function Settings({ onNavigateToArchive }) {
                     credits: c.credits ?? c.units ?? 3,
                     archived: !!c.archived_at
                 })).filter(x => x.name);
-                setCourses(prev => {
-                    const byName = new Map((prev||[]).map(x => [x.name, x]));
-                    for (const c of api) {
-                        if (byName.has(c.name)) {
-                            const exist = byName.get(c.name);
-                            byName.set(c.name, {
-                                ...exist,
-                                id: exist.id ?? c.id,
-                                code: exist.code || c.code,
-                                department: exist.department || c.department,
-                                credits: exist.credits || c.credits,
-                                archived: exist.archived || c.archived
-                            });
+                // Merge API results with persisted/local courses so local edits (including user edits) persist
+                try {
+                    let persisted = [];
+                    try { persisted = JSON.parse(localStorage.getItem('settings_courses') || 'null') || []; } catch(_) { persisted = []; }
+
+                    const merged = api.map(a => {
+                        const aName = (a.name || '').toString().trim().toLowerCase();
+                        const match = (Array.isArray(persisted) ? persisted : []).find(p => {
+                            const pId = p.id ?? p.course_id ?? null;
+                            if (pId && a.id && String(pId) === String(a.id)) return true;
+                            const pName = (p.name || p.course_name || '').toString().trim().toLowerCase();
+                            return pName && aName && pName === aName;
+                        });
+                        if (match) {
+                            return {
+                                id: match.id ?? a.id,
+                                code: match.code ?? a.code,
+                                name: match.name ?? a.name,
+                                department: match.department ?? a.department,
+                                credits: match.credits ?? a.credits,
+                                archived: !!(match.archived || a.archived)
+                            };
                         }
-                    }
-                    const merged = Array.from(byName.values());
+                        return {
+                            id: a.id,
+                            code: a.code,
+                            name: a.name,
+                            department: a.department,
+                            credits: a.credits,
+                            archived: !!a.archived
+                        };
+                    });
+
+                    // Include any persisted-only courses that the API doesn't return
+                    const mergedNames = new Set(merged.map(m => (m.name || '').toString().trim().toLowerCase()));
+                    const extras = (Array.isArray(persisted) ? persisted : []).filter(p => {
+                        const n = (p.name || p.course_name || '').toString().trim().toLowerCase();
+                        return n && !mergedNames.has(n);
+                    }).map(p => ({
+                        id: p.id ?? p.course_id ?? Date.now(),
+                        code: p.code || p.course_code || '',
+                        name: p.name || p.course_name || '',
+                        department: p.department || p.department_name || '',
+                        credits: p.credits ?? p.units ?? 3,
+                        archived: !!p.archived
+                    }));
+
+                    const final = [...merged, ...extras];
                     if (hydrated) {
-                        try { localStorage.setItem('settings_courses', JSON.stringify(merged)); } catch(_) {}
+                        try { localStorage.setItem('settings_courses', JSON.stringify(final)); } catch(_) {}
                     }
-                    return merged;
-                });
+                    setCourses(final);
+                } catch(_) {
+                    // fallback: keep previous state
+                }
             }
 
-            // Academic Years (update by label, do not add remote-only extras)
+            // Academic Years: merge API results with persisted/local so we preserve
+            // optimistic or locally-edited entries. Match by id or normalized label.
             if (ayRes.status === 'fulfilled' && ayRes.value.ok) {
                 const list = await ayRes.value.json().catch(() => []);
                 const api = (Array.isArray(list) ? list : []).map(a => ({
@@ -176,27 +230,58 @@ export default function Settings({ onNavigateToArchive }) {
                     status: a.status ?? 'Inactive',
                     archived: !!a.archived_at
                 })).filter(x => x.label);
-                setAcademicYears(prev => {
-                    const byLabel = new Map((prev||[]).map(x => [x.label, x]));
-                    for (const a of api) {
-                        if (byLabel.has(a.label)) {
-                            const exist = byLabel.get(a.label);
-                            byLabel.set(a.label, {
-                                ...exist,
-                                id: exist.id ?? a.id,
-                                start: exist.start || a.start,
-                                end: exist.end || a.end,
-                                status: exist.status || a.status,
-                                archived: exist.archived || a.archived
-                            });
+                try {
+                    let persisted = [];
+                    try { persisted = JSON.parse(localStorage.getItem('settings_academicYears') || 'null') || []; } catch(_) { persisted = []; }
+
+                    const merged = api.map(a => {
+                        const aLabel = (a.label || '').toString().trim().toLowerCase();
+                        const match = (Array.isArray(persisted) ? persisted : []).find(p => {
+                            const pId = p.id ?? p.academic_year_id ?? null;
+                            if (pId && a.id && String(pId) === String(a.id)) return true;
+                            const pLabel = (p.label || p.name || '').toString().trim().toLowerCase();
+                            return pLabel && aLabel && pLabel === aLabel;
+                        });
+                        if (match) {
+                            return {
+                                id: match.id ?? a.id,
+                                label: match.label ?? a.label,
+                                start: match.start ?? a.start,
+                                end: match.end ?? a.end,
+                                status: match.status ?? a.status,
+                                archived: !!(match.archived || a.archived)
+                            };
                         }
-                    }
-                    const merged = Array.from(byLabel.values());
-                    if (hydrated) {
-                        try { localStorage.setItem('settings_academicYears', JSON.stringify(merged)); } catch(_) {}
-                    }
-                    return merged;
-                });
+                        return {
+                            id: a.id,
+                            label: a.label,
+                            start: a.start,
+                            end: a.end,
+                            status: a.status,
+                            archived: !!a.archived
+                        };
+                    });
+
+                    // Include persisted-only academic years that API didn't return
+                    const mergedLabels = new Set(merged.map(m => (m.label || '').toString().trim().toLowerCase()));
+                    const extras = (Array.isArray(persisted) ? persisted : []).filter(p => {
+                        const n = (p.label || p.name || '').toString().trim().toLowerCase();
+                        return n && !mergedLabels.has(n);
+                    }).map(p => ({
+                        id: p.id ?? p.academic_year_id ?? Date.now(),
+                        label: p.label || p.name || '',
+                        start: p.start || '',
+                        end: p.end || '',
+                        status: p.status || 'Inactive',
+                        archived: !!p.archived
+                    }));
+
+                    const final = [...merged, ...extras];
+                    try { localStorage.setItem('settings_academicYears', JSON.stringify(final)); } catch(_) {}
+                    setAcademicYears(final);
+                } catch (_) {
+                    // fallback: do nothing
+                }
             }
 
             // Do not dispatch here with potentially stale closures; state/localStorage already updated above.
@@ -213,6 +298,18 @@ export default function Settings({ onNavigateToArchive }) {
     // Added states for showing the Archive view
     const [showArchive, setShowArchive] = useState(false);
     const [currentArchiveType, setCurrentArchiveType] = useState('department');
+
+    // Helper to safely render values that might be objects returned from APIs
+    const safeText = (v) => {
+        if (v === null || v === undefined) return '';
+        if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return String(v);
+        // v is an object — try common properties, fallback to JSON
+        try {
+            return v.department_name || v.name || v.label || v.course_name || v.code || JSON.stringify(v);
+        } catch (_) {
+            return '';
+        }
+    };
 
     const filteredCourses = useMemo(() => (
         courses.filter(c => !c.archived && (
@@ -238,15 +335,44 @@ export default function Settings({ onNavigateToArchive }) {
     // Sync helpers: persist to localStorage and notify other modules (added academicYears)
     function syncAndNotify(nextCourses, nextDepartments, nextAcademicYears) {
         try {
-            // New keys
-            localStorage.setItem('settings_courses', JSON.stringify(nextCourses));
-            localStorage.setItem('settings_departments', JSON.stringify(nextDepartments));
-            localStorage.setItem('settings_academicYears', JSON.stringify(nextAcademicYears));
-            // Legacy keys for compatibility with older modules/builds
-            localStorage.setItem('courses', JSON.stringify(nextCourses));
-            localStorage.setItem('departments', JSON.stringify(nextDepartments));
-            localStorage.setItem('academicYears', JSON.stringify(nextAcademicYears));
-            window.dispatchEvent(new CustomEvent('settings-updated', { detail: { courses: nextCourses, departments: nextDepartments, academicYears: nextAcademicYears } }));
+            // Persist canonical lists to localStorage
+            if (Array.isArray(nextCourses)) localStorage.setItem('settings_courses', JSON.stringify(nextCourses));
+            if (Array.isArray(nextDepartments)) localStorage.setItem('settings_departments', JSON.stringify(nextDepartments));
+            if (Array.isArray(nextAcademicYears)) localStorage.setItem('settings_academicYears', JSON.stringify(nextAcademicYears));
+            // Keep legacy keys for backward compatibility
+            try { localStorage.setItem('courses', JSON.stringify(nextCourses)); } catch(_) {}
+            try { localStorage.setItem('departments', JSON.stringify(nextDepartments)); } catch(_) {}
+            try { localStorage.setItem('academicYears', JSON.stringify(nextAcademicYears)); } catch(_) {}
+
+            // Update derived option lists used by forms and selects
+            try {
+                if (Array.isArray(nextDepartments)) {
+                    const opts = nextDepartments.filter(Boolean).map((d, idx) => ({ id: d.id ?? d.department_id ?? (idx + 1), name: (d.name || d.department_name || d.code || '').toString() })).filter(o => o.name);
+                    if (opts.length) setDeptOptions(opts);
+                }
+            } catch(_) {}
+            try {
+                if (Array.isArray(nextCourses)) {
+                    const opts = nextCourses.filter(Boolean).map((c, idx) => ({ id: c.id ?? c.course_id ?? null, name: (c.name || c.course_name || c.code || '').toString(), departmentName: (c.department || c.department_name || '').toString(), __key: `sc::${idx}` })).filter(o => o.name);
+                    if (opts.length) setCourseOptions(opts);
+                }
+            } catch(_) {}
+            try {
+                if (Array.isArray(nextAcademicYears)) {
+                    const opts = nextAcademicYears.filter(Boolean).map((a, idx) => ({ id: a.id ?? a.academic_year_id ?? (idx + 1), name: (a.label || a.name || '').toString() })).filter(o => o.name);
+                    if (opts.length) setYearOptions(opts);
+                }
+            } catch(_) {}
+
+            // Broadcast an in-page event for immediate realtime updates
+            try {
+                const detail = {
+                    courses: Array.isArray(nextCourses) ? nextCourses : (Array.isArray(courses) ? courses : []),
+                    departments: Array.isArray(nextDepartments) ? nextDepartments : (Array.isArray(departments) ? departments : []),
+                    academicYears: Array.isArray(nextAcademicYears) ? nextAcademicYears : (Array.isArray(academicYears) ? academicYears : [])
+                };
+                window.dispatchEvent(new CustomEvent('settings-updated', { detail }));
+            } catch(_) {}
         } catch (_) {}
     }
 
@@ -288,7 +414,25 @@ export default function Settings({ onNavigateToArchive }) {
 
             // Departments: prefer settings_departments, else migrate from legacy 'departments'
             if (Array.isArray(savedDepartments)) {
-                setDepartments(savedDepartments);
+                // Deduplicate persisted departments by id or normalized name and persist cleaned list.
+                try {
+                    const dedup = [];
+                    const seen = new Set();
+                    for (const d of savedDepartments) {
+                        if (!d) continue;
+                        const idKey = d.id != null ? `id:${String(d.id)}` : null;
+                        const nameKey = String(d.name || d.department_name || '').trim().toLowerCase();
+                        const key = idKey || (nameKey ? `name:${nameKey}` : null);
+                        if (!key) continue;
+                        if (seen.has(key)) continue;
+                        seen.add(key);
+                        dedup.push(d);
+                    }
+                    setDepartments(dedup);
+                    try { localStorage.setItem('settings_departments', JSON.stringify(dedup)); } catch(_) {}
+                } catch (_) {
+                    setDepartments(savedDepartments);
+                }
             } else {
                 // If no saved departments, attempt legacy migration first; if still none, seed defaults
                 let seeded = false;
@@ -355,30 +499,40 @@ export default function Settings({ onNavigateToArchive }) {
                     head: d.department_head || '',
                     archived: !!d.archived_at,
                 }));
-                // Update existing by name; DO NOT add remote-only extras
-                setDepartments(prev => {
-                    const byName = new Map(prev.map(x => [x.name, x]));
-                    for (const d of apiDepartments) {
-                        if (byName.has(d.name)) {
-                            const exist = byName.get(d.name);
-                            byName.set(d.name, {
-                                ...exist,
-                                id: exist.id ?? d.id,
-                                code: exist.code || d.code,
-                                head: exist.head || d.head,
-                                archived: exist.archived || d.archived
-                            });
-                        }
-                    }
-                    const merged = Array.from(byName.values());
-                    // Persist ONLY departments to avoid clobbering courses loaded from localStorage
-                    try {
-                        localStorage.setItem('settings_departments', JSON.stringify(merged));
-                        const detail = { departments: merged };
-                        window.dispatchEvent(new CustomEvent('settings-updated', { detail }));
-                    } catch (_) {}
-                    return merged;
-                });
+                // Merge API results with persisted/local departments so we preserve local flags (archived, edits)
+                try {
+                    let persisted = [];
+                    try { persisted = JSON.parse(localStorage.getItem('settings_departments') || 'null') || []; } catch(_) { persisted = []; }
+
+                    const merged = apiDepartments.map(api => {
+                        const apiName = (api.name || api.department_name || '').toString().trim().toLowerCase();
+                        const match = (Array.isArray(persisted) ? persisted : []).find(p => {
+                            const pName = (p.name || p.department_name || '').toString().trim().toLowerCase();
+                            return pName && apiName && pName === apiName;
+                        });
+                        return {
+                            id: api.id ?? api.department_id ?? (match && match.id) ?? Date.now(),
+                            code: api.code || (match && match.code) || '',
+                            name: api.name || api.department_name || (match && match.name) || '',
+                            head: api.head || api.department_head || (match && match.head) || '',
+                            archived: !!(match?.archived || api.archived)
+                        };
+                    });
+
+                    // Preserve any persisted departments that do not exist in API (local-only entries)
+                    const apiNames = new Set(merged.map(m => (m.name || '').toString().trim().toLowerCase()));
+                    const extras = (Array.isArray(persisted) ? persisted : []).filter(p => {
+                        const n = (p.name || p.department_name || '').toString().trim().toLowerCase();
+                        return n && !apiNames.has(n);
+                    });
+
+                    const final = [...merged, ...extras];
+                    localStorage.setItem('settings_departments', JSON.stringify(final));
+                    window.dispatchEvent(new CustomEvent('settings-updated', { detail: { departments: final } }));
+                    setDepartments(final);
+                } catch (_) {
+                    // keep previous state if persistence fails
+                }
             } catch (_) {}
         })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -625,8 +779,11 @@ export default function Settings({ onNavigateToArchive }) {
         })();
         setAcademicYears(nextAcademicYears);
         syncAndNotify(courses, departments, nextAcademicYears);
-        refreshFromStorage();
-        refetchFromServer();
+    // Wait for server refetch to complete, then rehydrate from storage so
+    // optimistic local additions are not lost if the API does not yet
+    // include the new academic year.
+    await refetchFromServer();
+    refreshFromStorage();
         setSearch('');
         setShowAYModal(false);
         setToastMsg('New academic year is added.');
@@ -749,8 +906,10 @@ export default function Settings({ onNavigateToArchive }) {
         })();
         setAcademicYears(nextAcademicYears);
         syncAndNotify(courses, departments, nextAcademicYears);
-        refreshFromStorage();
-        refetchFromServer();
+    // Ensure server refetch completes before rehydrating to preserve
+    // any optimistic local edits/additions.
+    await refetchFromServer();
+    refreshFromStorage();
         setEditingAY(null);
         setShowAYModal(false);
         setIsLoading(false);
@@ -836,9 +995,9 @@ export default function Settings({ onNavigateToArchive }) {
                                 <tbody>
                                     {filteredCourses.map(row => (
                                         <tr key={row.id} style={{borderTop:'1px solid #e6e6ef'}}>
-                                            <td style={{padding:'18px 20px'}}>{row.code}</td>
-                                            <td style={{padding:'18px 20px'}}>{row.name}</td>
-                                            <td style={{padding:'18px 20px'}}>{row.department}</td>
+                                            <td style={{padding:'18px 20px'}}>{safeText(row.code)}</td>
+                                            <td style={{padding:'18px 20px'}}>{safeText(row.name)}</td>
+                                            <td style={{padding:'18px 20px'}}>{safeText(row.department)}</td>
                                             <td style={{padding:'18px 20px'}}>
                                                 <button title="Edit" onClick={()=>editCourse(row)} style={{ padding:0, border:'none', background:'transparent', color:'#374151', fontSize:16, cursor:'pointer', marginRight:12 }}>✏️</button>
                                                 <button title="Archive" onClick={()=>archiveItem('course', row.id)} style={{ padding:0, border:'none', background:'transparent', color:'#6B7280', fontSize:16, cursor:'pointer' }}>🗃️</button>
@@ -864,9 +1023,9 @@ export default function Settings({ onNavigateToArchive }) {
                                 <tbody>
                                     {filteredDepartments.map(row => (
                                         <tr key={row.id} style={{borderTop:'1px solid #e6e6ef'}}>
-                                            <td style={{padding:'18px 20px'}}>{row.code}</td>
-                                            <td style={{padding:'18px 20px'}}>{row.name}</td>
-                                            <td style={{padding:'18px 20px'}}>{row.head}</td>
+                                            <td style={{padding:'18px 20px'}}>{safeText(row.code)}</td>
+                                            <td style={{padding:'18px 20px'}}>{safeText(row.name)}</td>
+                                            <td style={{padding:'18px 20px'}}>{safeText(row.head)}</td>
                                             <td style={{padding:'18px 20px'}}>
                                                 <button title="Edit" onClick={()=>editDepartment(row)} style={{ padding:0, border:'none', background:'transparent', color:'#374151', fontSize:16, cursor:'pointer', marginRight:12 }}>✏️</button>
                                                 <button title="Archive" onClick={()=>archiveItem('department', row.id)} style={{ padding:0, border:'none', background:'transparent', color:'#6B7280', fontSize:16, cursor:'pointer' }}>🗃️</button>
@@ -893,9 +1052,9 @@ export default function Settings({ onNavigateToArchive }) {
                                 <tbody>
                                     {filteredAY.map(row => (
                                         <tr key={row.id} style={{borderTop:'1px solid #e6e6ef'}}>
-                                            <td style={{padding:'18px 20px'}}>{row.label}</td>
-                                            <td style={{padding:'18px 20px'}}>{row.start}</td>
-                                            <td style={{padding:'18px 20px'}}>{row.end}</td>
+                                            <td style={{padding:'18px 20px'}}>{safeText(row.label)}</td>
+                                            <td style={{padding:'18px 20px'}}>{safeText(row.start)}</td>
+                                            <td style={{padding:'18px 20px'}}>{safeText(row.end)}</td>
                                             <td style={{padding:'18px 20px',color:'#22c55e'}}>{row.status === 'Active' ? 'Active' : 'Activate'}</td>
                                             <td style={{padding:'18px 20px'}}>
                                                 <button title="Edit" onClick={()=>editAY(row)} style={{ padding:0, border:'none', background:'transparent', color:'#374151', fontSize:16, cursor:'pointer', marginRight:12 }}>✏️</button>
@@ -992,6 +1151,38 @@ function CourseForm({ onSubmit, departments, editingCourse, isLoading }) {
         }
     }, [editingCourse]);
 
+    // Build the canonical department list for the dropdown.
+    // Prefer `settings_departments` from localStorage (the Settings canonical list).
+    // Fallback to the `departments` prop. Deduplicate and exclude archived entries.
+    const sourceDepartments = (() => {
+        try {
+            const rawStored = localStorage.getItem('settings_departments');
+            const raw = rawStored ? JSON.parse(rawStored) : departments;
+            if (!Array.isArray(raw)) return [];
+
+            const deduped = [];
+            const seenById = new Set();
+            const seenByName = new Set();
+            for (const d of raw) {
+                if (!d) continue;
+                if (d.id != null) {
+                    if (seenById.has(String(d.id))) continue;
+                    seenById.add(String(d.id));
+                    deduped.push(d);
+                    continue;
+                }
+                const nameKey = String(d.name || d.department_name || '').trim().toLowerCase();
+                if (!nameKey) continue;
+                if (seenByName.has(nameKey)) continue;
+                seenByName.add(nameKey);
+                deduped.push(d);
+            }
+            return deduped.filter(x => !x.archived);
+        } catch (_) {
+            try { return (Array.isArray(departments) ? departments.filter(d => !d.archived) : []); } catch(_) { return []; }
+        }
+    })();
+
     return (
         <form onSubmit={e=>{e.preventDefault(); onSubmit({ code, name, department: dept, credits });}} style={{width:'100%'}}>
             <Field label="Course Code:">
@@ -1020,7 +1211,8 @@ function CourseForm({ onSubmit, departments, editingCourse, isLoading }) {
                     style={{width:'100%',padding:12,border:'1px solid #e6e6f2',borderRadius:8,boxSizing:'border-box'}}
                 >
                     <option value="">-- select department --</option>
-                    {departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+                    {Array.isArray(sourceDepartments) && sourceDepartments
+                        .map(d => <option key={d.id ?? d.name} value={d.name}>{d.name}</option>)}
                 </select>
             </Field>
             <Field label="Credits:">
@@ -1139,13 +1331,16 @@ function AcademicYearForm({ onSubmit, editingAY, isLoading }) {
                 />
             </Field>
             <Field label="Semester:">
-                <input 
-                    value={semester} 
-                    onChange={e=>setSemester(e.target.value)} 
-                    placeholder="e.g., First Semester" 
+                <select
+                    value={semester}
+                    onChange={e=>setSemester(e.target.value)}
                     required
-                    style={{width:'100%',padding:12,border:'1px solid #e6e6f2',borderRadius:8,boxSizing:'border-box'}} 
-                />
+                    style={{width:'100%',padding:12,border:'1px solid #e6e6f2',borderRadius:8,boxSizing:'border-box'}}
+                >
+                    <option value="">-- select semester --</option>
+                    <option value="First Semester">First Semester</option>
+                    <option value="Second Semester">Second Semester</option>
+                </select>
             </Field>
             <Field label="Start Date:">
                 <input 

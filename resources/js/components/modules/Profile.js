@@ -25,21 +25,27 @@ export default function Profile() {
       return null;
     };
     const data = await tryEndpoints(['/api/user', '/api/me', '/user/me']);
-    const name = data?.name || data?.user?.name || 'Admin User';
-    const email = data?.email || data?.user?.email || '';
-    const photo = data?.photo_url || data?.avatar || '';
-    const first_name = data?.first_name || data?.user?.first_name || (name ? String(name).split(' ')[0] : '');
-    const last_name = data?.last_name || data?.user?.last_name || (name ? String(name).split(' ').slice(1).join(' ') : '');
+  // prefer any locally-saved profile fields so edits survive even when backend isn't available
+  let name = data?.name || data?.user?.name || 'Admin User';
+  let email = data?.email || data?.user?.email || '';
+  let photo = data?.photo_url || data?.avatar || '';
+  let first_name = data?.first_name || data?.user?.first_name || (name ? String(name).split(' ')[0] : '');
+  let last_name = data?.last_name || data?.user?.last_name || (name ? String(name).split(' ').slice(1).join(' ') : '');
     const baseAddress = data?.address || data?.user?.address || data?.profile?.address || '';
     const joined_at = data?.created_at || data?.user?.created_at || data?.joined_at || data?.user?.joined_at || '';
     const basePosition = data?.position || data?.user?.position || '';
     const baseDepartment = data?.department?.name || data?.department_name || data?.user?.department_name || '';
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('profile_local') || 'null'); } catch(_) {}
+    // allow saved local first/last/name/email to override fetched values so UI reflects local edits
     const address = saved?.address ?? baseAddress;
     const position = saved?.position ?? basePosition;
     const department = saved?.department ?? baseDepartment;
     const photo_url = saved?.photo_url ?? photo;
+    first_name = saved?.first_name ?? saved?.firstName ?? first_name;
+    last_name = saved?.last_name ?? saved?.lastName ?? last_name;
+    name = saved?.name ?? saved?.full_name ?? name;
+    email = saved?.email ?? email;
     setUser({ name, first_name, last_name, email, address, photo_url, joined_at, position, department });
     setLoading(false);
   };
@@ -85,6 +91,13 @@ export default function Profile() {
       setIsEditing(false);
       fetchUser();
     }
+
+    // Always persist local first/last/email so UI reflects the user's edit immediately even if API failed
+    try {
+      const prev = JSON.parse(localStorage.getItem('profile_local') || '{}');
+      const merged = { ...prev, first_name: user.first_name || '', last_name: user.last_name || '', email: user.email || '', address: user.address || prev.address || '', position: user.position || prev.position || '', department: user.department || prev.department || '', photo_url: user.photo_url || prev.photo_url || '' };
+      localStorage.setItem('profile_local', JSON.stringify(merged));
+    } catch(_) {}
   };
 
   const changePassword = async (e) => {
@@ -153,11 +166,36 @@ export default function Profile() {
     }
     if (updatedUrl) {
       setUser(u => ({ ...u, photo_url: updatedUrl }));
-      try { localStorage.setItem('profile_local', JSON.stringify({ ...(JSON.parse(localStorage.getItem('profile_local')||'{}')), photo_url: updatedUrl, address: user.address || '', position: user.position || '', department: user.department || '' })); } catch(_) {}
+      try {
+        // Persist photo to localStorage so sidebar/profile cards can use same avatar
+        localStorage.setItem('profile_local', JSON.stringify({ ...(JSON.parse(localStorage.getItem('profile_local')||'{}')), photo_url: updatedUrl, address: user.address || '', position: user.position || '', department: user.department || '' }));
+        try { localStorage.setItem('profile_avatar', updatedUrl); } catch(_) {}
+      } catch(_) {}
     }
     setToast(updatedUrl ? 'Photo updated' : 'Failed to update photo');
     setTimeout(()=>setToast(''), 1500);
   };
+
+  const removeAvatar = () => {
+    try {
+      // remove persisted avatar from localStorage and reset in-state
+      const prev = JSON.parse(localStorage.getItem('profile_local') || '{}');
+      const next = { ...prev, photo_url: '' };
+      localStorage.setItem('profile_local', JSON.stringify(next));
+    } catch(_) {}
+    try { localStorage.removeItem('profile_avatar'); } catch(_) {}
+    setUser(u => ({ ...u, photo_url: '' }));
+    setToast('Photo removed');
+    setTimeout(()=>setToast(''), 1200);
+  };
+
+  // Prefer sidebar/local avatar if present
+  useEffect(() => {
+    try {
+      const localAvatar = localStorage.getItem('profile_avatar');
+      if (localAvatar) setUser(u => ({ ...u, photo_url: localAvatar }));
+    } catch(_) {}
+  }, []);
 
   if (loading) return <div style={{ padding: 24 }}>Loading profile...</div>;
 
@@ -172,7 +210,7 @@ export default function Profile() {
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: 16 }}>
         <div>
-          <div style={{ color: purple, fontSize: 22, fontWeight: 700, marginBottom: 4 }}>My Profile</div>
+          <div style={{ color: purple, fontSize: 28, fontWeight: 700, marginBottom: 4 }}>My Profile</div>
           <div style={{ color: muted, fontSize: 13 }}>Manage your profile information and system settings</div>
         </div>
         <button onClick={doLogout} style={{ background: pill, color:'#fff', border:'none', padding:'10px 18px', borderRadius: 999, cursor:'pointer', fontWeight:600 }}>Log Out</button>
@@ -194,7 +232,7 @@ export default function Profile() {
               )}
             </div>
           </div>
-          <div style={{ textAlign:'center', fontWeight:700, marginBottom:8 }}>{(user.first_name || user.last_name) ? `${user.first_name} ${user.last_name}` : (user.name || 'Admin User')}</div>
+          <div style={{ textAlign:'center', fontWeight:700, marginBottom:8, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{(user.first_name || user.last_name) ? `${user.first_name} ${user.last_name}` : (user.name || 'Admin User')}</div>
           {user.position ? (
             <div style={{ display:'flex', justifyContent:'center', marginBottom:12 }}>
               <span style={{ background:'#EFEAFD', color: purple, border:`1px solid ${border}`, borderRadius:999, padding:'4px 10px', fontSize:12, fontWeight:600 }}>{user.position}</span>
@@ -212,7 +250,10 @@ export default function Profile() {
           </div>
           <div style={{ marginTop:16 }}>
             <div className="muted" style={{ marginBottom: 6, color: muted }}>Profile Photo</div>
-            <input type="file" accept="image/*" onChange={uploadPhoto} />
+            <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+              <input type="file" accept="image/*" onChange={uploadPhoto} />
+              <button onClick={removeAvatar} style={{ padding:'8px 10px', borderRadius:6, border:'1px solid #E5E7EB', background:'#fff', cursor:'pointer' }}>Remove photo</button>
+            </div>
           </div>
         </div>
 

@@ -31,14 +31,14 @@ export default function EditStudent({ record, onBack, onSuccess }) {
     const depId = formData.departmentId;
     const depName = (formData.departmentName || '').trim().toLowerCase();
     if (!depId && !depName) return courseOptions;
-    const depNameById = (depOptions.find(d => d.id === depId)?.name || '').trim().toLowerCase();
+  const depNameById = (deptOptions.find(d => d.id === depId)?.name || '').trim().toLowerCase();
     const targetName = (depId ? depNameById : depName);
     return courseOptions.filter(o => {
       const byId = (o.departmentId != null && depId != null && o.departmentId === depId);
       const byName = ((o.departmentName || '').trim().toLowerCase() === targetName);
       return byId || byName;
     });
-  }, [formData.departmentId, formData.departmentName, courseOptions, depOptions]);
+  }, [formData.departmentId, formData.departmentName, courseOptions, deptOptions]);
 
   const pickDepartmentNames = (list) => {
     const norm = (s) => String(s||'')
@@ -83,24 +83,24 @@ export default function EditStudent({ record, onBack, onSuccess }) {
   useEffect(() => {
     try {
       // Departments
-      const savedD = JSON.parse(localStorage.getItem('settings_departments') || '[]');
-      const dOptsRaw = (Array.isArray(savedD) ? savedD : []).map((d, idx) => ({ id: d.id ?? d.department_id ?? (idx+1), name: d.name ?? d.department_name ?? d.code ?? '' })).filter(o => o.name);
+  const savedD = JSON.parse(localStorage.getItem('settings_departments') || '[]');
+  const dOptsRaw = (Array.isArray(savedD) ? savedD : []).filter(d => d && !(d.archived || d.archived_at)).map((d, idx) => ({ id: d.id ?? d.department_id ?? (idx+1), name: d.name ?? d.department_name ?? d.code ?? '' })).filter(o => o.name);
       const dMap = new Map();
       for (const o of dOptsRaw) { const k = o.name.trim().toLowerCase().replace(/\s+/g,' '); if (!dMap.has(k)) dMap.set(k, o); }
       const dOpts = Array.from(dMap.values());
       setDeptOptions(dOpts.length ? dOpts : [{ id: 1, name: 'Computer Studies Program' }]);
 
       // Courses
-      const savedC = JSON.parse(localStorage.getItem('settings_courses') || '[]');
-      const cOptsRaw = (Array.isArray(savedC) ? savedC : []).map((c, idx) => ({ id: c.id ?? c.course_id ?? (idx+1), name: c.name ?? c.course_name ?? c.code ?? '', departmentId: c.department_id ?? null, departmentName: c.department ?? c.department_name ?? ''})).filter(o => o.name);
+  const savedC = JSON.parse(localStorage.getItem('settings_courses') || '[]');
+  const cOptsRaw = (Array.isArray(savedC) ? savedC : []).filter(c => c && !(c.archived || c.archived_at)).map((c, idx) => ({ id: c.id ?? c.course_id ?? (idx+1), name: c.name ?? c.course_name ?? c.code ?? '', departmentId: c.department_id ?? null, departmentName: c.department ?? c.department_name ?? ''})).filter(o => o.name);
       const cMap = new Map();
       for (const o of cOptsRaw) { const k = o.name.trim().toLowerCase().replace(/\s+/g,' '); if (!cMap.has(k)) cMap.set(k, o); }
       const cOpts = Array.from(cMap.values());
       setCourseOptions(cOpts.length ? cOpts : [{ id: null, name: 'Bachelor Of Science In Information Technology', departmentName: 'Computer Studies Program' }]);
 
       // Academic Years
-      const savedA = JSON.parse(localStorage.getItem('settings_academicYears') || '[]');
-      const aOptsRaw = (Array.isArray(savedA) ? savedA : []).map((a, idx) => ({ id: a.id ?? (idx+1), name: a.label ?? a.name ?? '' })).filter(o => o.name);
+  const savedA = JSON.parse(localStorage.getItem('settings_academicYears') || '[]');
+  const aOptsRaw = (Array.isArray(savedA) ? savedA : []).filter(a => a && !(a.archived || a.archived_at)).map((a, idx) => ({ id: a.id ?? (idx+1), name: a.label ?? a.name ?? '' })).filter(o => o.name);
       const aMap = new Map();
       for (const o of aOptsRaw) { const k = o.name.trim().toLowerCase(); if (!aMap.has(k)) aMap.set(k, o); }
       const aOpts = Array.from(aMap.values());
@@ -114,9 +114,9 @@ export default function EditStudent({ record, onBack, onSuccess }) {
 
   // Keep options in sync with Settings updates and storage changes
   useEffect(() => {
-    const buildDeptOpts = (list) => (Array.isArray(list) ? list : []).map((d, idx) => ({ id: d.id ?? d.department_id ?? (idx+1), name: d.name ?? d.department_name ?? d.code ?? '' })).filter(o => o.name);
-    const buildCourseOpts = (list) => (Array.isArray(list) ? list : []).map((c, idx) => ({ id: c.id ?? c.course_id ?? (idx+1), name: c.name ?? c.course_name ?? c.code ?? '', departmentId: c.department_id ?? null, departmentName: c.department ?? c.department_name ?? ''})).filter(o => o.name);
-    const buildYearOpts = (list) => (Array.isArray(list) ? list : []).map((a, idx) => ({ id: a.id ?? a.academic_year_id ?? (idx+1), name: a.label ?? a.name ?? a.school_year ?? a.academic_year ?? ''})).filter(o => o.name);
+  const buildDeptOpts = (list) => (Array.isArray(list) ? list : []).filter(d => d && !(d.archived || d.archived_at)).map((d, idx) => ({ id: d.id ?? d.department_id ?? (idx+1), name: d.name ?? d.department_name ?? d.code ?? '' })).filter(o => o.name);
+  const buildCourseOpts = (list) => (Array.isArray(list) ? list : []).filter(c => c && !(c.archived || c.archived_at)).map((c, idx) => ({ id: c.id ?? c.course_id ?? (idx+1), name: c.name ?? c.course_name ?? c.code ?? '', departmentId: c.department_id ?? null, departmentName: c.department ?? c.department_name ?? ''})).filter(o => o.name);
+  const buildYearOpts = (list) => (Array.isArray(list) ? list : []).filter(a => a && !(a.archived || a.archived_at)).map((a, idx) => ({ id: a.id ?? a.academic_year_id ?? (idx+1), name: a.label ?? a.name ?? a.school_year ?? a.academic_year ?? ''})).filter(o => o.name);
     const handler = (e) => {
       const detail = e?.detail || {};
       if (Array.isArray(detail.departments)) setDeptOptions(buildDeptOpts(detail.departments));

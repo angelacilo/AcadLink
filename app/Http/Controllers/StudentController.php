@@ -74,8 +74,39 @@ class StudentController extends Controller
             'year_level' => 'nullable|integer|min:1|max:10', 
         ]);
 
+        // Set default status if not provided
+        if (!isset($data['status'])) {
+            $data['status'] = 'active';
+        }
+
         $student = Student::create($data);
-        return response()->json($student, 201);
+        
+        // Load relationships and return complete data
+        $student->load(['department', 'course', 'academicYear']);
+        
+        return response()->json([
+            'student_id' => $student->student_id,
+            'first_name' => $student->first_name,
+            'middle_name' => $student->middle_name,
+            'last_name' => $student->last_name,
+            'suffix' => $student->suffix,
+            'date_of_birth' => $student->date_of_birth,
+            'sex' => $student->sex,
+            'email_address' => $student->email_address,
+            'phone_number' => $student->phone_number,
+            'address' => $student->address,
+            'status' => $student->status,
+            'department_id' => $student->department_id,
+            'department_name' => $student->department->department_name ?? 'N/A',
+            'course_id' => $student->course_id,
+            'course_name' => $student->course->course_name ?? 'N/A',
+            'academic_year_id' => $student->academic_year_id,
+            'academic_year_name' => $student->academicYear->school_year ?? 'N/A',
+            'year_level' => $student->year_level,
+            'created_at' => $student->created_at,
+            'updated_at' => $student->updated_at,
+            'archived_at' => $student->archived_at,
+        ], 201);
     }
 
     public function show(Student $student)
@@ -103,7 +134,33 @@ class StudentController extends Controller
         ]);
 
         $student->update($data);
-        return response()->json($student);
+        
+        // Load relationships and return complete data
+        $student->load(['department', 'course', 'academicYear']);
+        
+        return response()->json([
+            'student_id' => $student->student_id,
+            'first_name' => $student->first_name,
+            'middle_name' => $student->middle_name,
+            'last_name' => $student->last_name,
+            'suffix' => $student->suffix,
+            'date_of_birth' => $student->date_of_birth,
+            'sex' => $student->sex,
+            'email_address' => $student->email_address,
+            'phone_number' => $student->phone_number,
+            'address' => $student->address,
+            'status' => $student->status,
+            'department_id' => $student->department_id,
+            'department_name' => $student->department->department_name ?? 'N/A',
+            'course_id' => $student->course_id,
+            'course_name' => $student->course->course_name ?? 'N/A',
+            'academic_year_id' => $student->academic_year_id,
+            'academic_year_name' => $student->academicYear->school_year ?? 'N/A',
+            'year_level' => $student->year_level,
+            'created_at' => $student->created_at,
+            'updated_at' => $student->updated_at,
+            'archived_at' => $student->archived_at,
+        ]);
     }
 
     public function destroy(Student $student)

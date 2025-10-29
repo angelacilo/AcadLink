@@ -8,12 +8,20 @@ class Student extends Model
 {
     protected $table = 'student';
     protected $primaryKey = 'student_id';
-    public $timestamps = false;
+    public $timestamps = true;
+    
+    const CREATED_AT = 'created_at';
+    const UPDATED_AT = 'updated_at';
 
     protected $fillable = [
         'first_name','middle_name','last_name','suffix','date_of_birth','sex',
         'email_address','phone_number','address','status','department_id',
         'course_id','academic_year_id','year_level','archived_at',
+    ];
+    
+    protected $casts = [
+        'date_of_birth' => 'date',
+        'archived_at' => 'datetime',
     ];
 
     public function department()

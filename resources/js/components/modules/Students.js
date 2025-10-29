@@ -36,6 +36,10 @@ export default function Students() {
     const [showSuccess, setShowSuccess] = useState(false);
     const [successTitle, setSuccessTitle] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
+    const [successAutoClose, setSuccessAutoClose] = useState(true);
+    const [localSaveMessage, setLocalSaveMessage] = useState('');
+    const [localSaveCount, setLocalSaveCount] = useState(0);
+    // Use the large modal success notification (keep parity with Settings)
     const [showArchive, setShowArchive] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
@@ -102,10 +106,11 @@ export default function Students() {
     const handleEditSuccess = () => {
         setShowEditForm(false);
         setSelectedStudent(null);
-        setSuccessTitle('Student Updated');
-        setSuccessMessage('Changes have been saved successfully.');
+        setSuccessTitle('Successfully Updated');
+        setSuccessMessage('Your information has been updated!');
+        setSuccessAutoClose(true);
+        // Use the same large success modal as in Settings (non-compact)
         setShowSuccess(true);
-        setTimeout(() => setShowSuccess(false), 1600);
         fetchStudents();
     };
     const coerceArray = (raw) => {
@@ -121,8 +126,45 @@ export default function Students() {
 
     const openEdit = (row) => {
         if (!row) return;
-        setSelectedStudent(row);
-        setShowEditForm(true);
+        try {
+            // Normalize the incoming row and populate the Add/Edit form so
+            // the Edit UI uses the same one-page design as Add Student.
+            const normalized = normalizeStudent(row) || row;
+            const deptName = (normalized.department_name || '').toString();
+            const courseName = (normalized.course_name || '').toString();
+            const ayName = (normalized.academic_year || '').toString();
+
+            const depId = (deptOptions.find(d => (d.name || '').trim() === deptName.trim()) || {}).id ?? null;
+            const crsId = (courseOptions.find(c => (c.name || '').trim() === courseName.trim()) || {}).id ?? null;
+            const ayId = (yearOptions.find(y => (y.name || '').trim() === ayName.trim()) || {}).id ?? null;
+
+            setEditingId(normalized.student_id ?? null);
+            setForm({
+                studentId: normalized.student_id != null ? String(normalized.student_id) : (normalized.studentId || ''),
+                firstName: normalized.first_name || '',
+                middleName: normalized.middle_name || '',
+                lastName: normalized.last_name || '',
+                suffix: normalized.suffix || '',
+                sex: normalized.sex || '',
+                email: normalized.email_address || '',
+                phoneNumber: normalized.phone_number || '',
+                dateOfBirth: normalized.date_of_birth || '',
+                address: normalized.address || '',
+                departmentName: deptName || '',
+                courseName: courseName || '',
+                departmentId: depId,
+                courseId: crsId,
+                academicYearId: ayId,
+                status: normalized.status ? (String(normalized.status).charAt(0).toUpperCase() + String(normalized.status).slice(1)) : '',
+                yearLevel: normalized.year_level || ''
+            });
+            // Show the full-page Add/Edit form (reuses the Add Student UI)
+            setShowAddForm(true);
+            if (typeof console !== 'undefined' && console.debug) console.debug('[Students] openEdit -> showAddForm', { id: normalized.student_id, depId, crsId, ayId });
+        } catch (err) {
+            console.error('Failed to open Edit view for row', err, row);
+            alert('Unable to open Edit form. See console for details.');
+        }
     };
 
     // Normalizers for filters from Settings
@@ -139,7 +181,7 @@ export default function Students() {
     const pickCourseNames = (list) => {
         const map = new Map();
         for (const c of (Array.isArray(list) ? list : [])) {
-            if (!c || c.archived) continue;
+            if (!c || c.archived || c.archived_at) continue;
             const raw = (c.name || c.course_name || c.code || '').toString();
             const label = raw.trim().replace(/\s+/g, ' ');
             if (!label) continue;
@@ -151,7 +193,7 @@ export default function Students() {
     const pickDepartmentNames = (list) => {
         const map = new Map();
         for (const d of (Array.isArray(list) ? list : [])) {
-            if (!d || d.archived) continue;
+            if (!d || d.archived || d.archived_at) continue;
             const raw = (d.name || d.department_name || d.code || '').toString();
             const label = raw.trim().replace(/\s+/g, ' ');
             if (!label) continue;
@@ -166,7 +208,7 @@ export default function Students() {
     const normalizeSettingsCourses = (list) => {
         const out = [];
         for (const c of (Array.isArray(list) ? list : [])) {
-            if (!c || c.archived) continue;
+            if (!c || c.archived || c.archived_at) continue;
             const name = (c.name || c.course_name || c.code || '').toString().trim();
             const dept = (c.department || c.department_name || '').toString().trim();
             if (!name) continue;
@@ -184,7 +226,13 @@ export default function Students() {
                 if (wantAll || cDept === target) items.add(c.name);
             }
         } else if (Array.isArray(apiOpts) && apiOpts.length) {
-            for (const o of apiOpts) items.add(o.name);
+            for (const o of apiOpts) {
+                if (!o) continue;
+                if (o.archived || o.archived_at) continue;
+                const oDept = ((o.departmentName || o.department || '') || '').toString().toLowerCase().trim();
+                const target = (deptName || '').toLowerCase().trim();
+                if (wantAll || (!target) || oDept === target) items.add(o.name);
+            }
         }
         return ['All Course', ...Array.from(items.values())];
     };
@@ -204,13 +252,15 @@ export default function Students() {
         const handler = (e) => {
             const detail = e.detail || {};
             if (Array.isArray(detail.courses)) {
-                const normalized = normalizeSettingsCourses(detail.courses);
+                // Exclude archived courses coming from Settings
+                const filteredCourses = (detail.courses || []).filter(c => c && !(c.archived || c.archived_at));
+                const normalized = normalizeSettingsCourses(filteredCourses);
                 setSettingsCourses(normalized);
                 // Update top filter
                 setCourses(buildCourseFilterOptions(department, normalized, courseOptions));
                 if (!buildCourseFilterOptions(department, normalized, courseOptions).includes(course)) setCourse('All Course');
                 // Update Add form course options directly from settings (id intentionally null to avoid sending fake IDs)
-                const opts = detail.courses.filter(Boolean).map((c, idx) => ({
+                const opts = filteredCourses.map((c, idx) => ({
                     id: null,
                     name: (c.name || c.course_name || c.code || '').toString(),
                     departmentId: null,
@@ -220,8 +270,10 @@ export default function Students() {
                 if (opts.length) setCourseOptions(prev => (prev && prev.length ? prev : opts));
             }
             if (Array.isArray(detail.departments)) {
-                setDepartments(pickDepartmentNames(detail.departments));
-                const opts = detail.departments.filter(Boolean).map((d, idx) => ({
+                // Exclude archived departments
+                const filteredDeps = (detail.departments || []).filter(d => d && !(d.archived || d.archived_at));
+                setDepartments(pickDepartmentNames(filteredDeps));
+                const opts = filteredDeps.map((d, idx) => ({
                     id: d.id ?? d.department_id ?? (idx + 1),
                     name: (d.name || d.department_name || d.code || '').toString()
                 })).filter(o => o.name);
@@ -261,7 +313,8 @@ export default function Students() {
                 if (ev.key === 'settings_courses') {
                     const val = JSON.parse(ev.newValue || 'null');
                     if (Array.isArray(val)) {
-                        const normalized = normalizeSettingsCourses(val);
+                        const filtered = val.filter(c => c && !(c.archived || c.archived_at));
+                        const normalized = normalizeSettingsCourses(filtered);
                         setSettingsCourses(normalized);
                         setCourses(buildCourseFilterOptions(department, normalized, courseOptions));
                         if (!buildCourseFilterOptions(department, normalized, courseOptions).includes(course)) setCourse('All Course');
@@ -269,8 +322,9 @@ export default function Students() {
                 } else if (ev.key === 'settings_departments') {
                     const val = JSON.parse(ev.newValue || 'null');
                     if (Array.isArray(val)) {
-                        setDepartments(pickDepartmentNames(val));
-                        const opts = val.filter(Boolean).map((d, idx) => ({
+                        const filtered = val.filter(d => d && !(d.archived || d.archived_at));
+                        setDepartments(pickDepartmentNames(filtered));
+                        const opts = filtered.map((d, idx) => ({
                             id: d.id ?? d.department_id ?? (idx + 1),
                             name: (d.name || d.department_name || d.code || '').toString()
                         })).filter(o => o.name);
@@ -292,7 +346,8 @@ export default function Students() {
             try {
                 const savedCourses = JSON.parse(localStorage.getItem('settings_courses') || 'null');
                 if (Array.isArray(savedCourses)) {
-                    const normalized = normalizeSettingsCourses(savedCourses);
+                    const filtered = savedCourses.filter(c => c && !(c.archived || c.archived_at));
+                    const normalized = normalizeSettingsCourses(filtered);
                     setSettingsCourses(normalized);
                     setCourses(buildCourseFilterOptions(department, normalized, courseOptions));
                     if (!buildCourseFilterOptions(department, normalized, courseOptions).includes(course)) setCourse('All Course');
@@ -301,8 +356,9 @@ export default function Students() {
             try {
                 const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
                 if (Array.isArray(savedDepartments)) {
-                    setDepartments(pickDepartmentNames(savedDepartments));
-                    const opts = savedDepartments.filter(Boolean).map((d, idx) => ({
+                    const filtered = savedDepartments.filter(d => d && !(d.archived || d.archived_at));
+                    setDepartments(pickDepartmentNames(filtered));
+                    const opts = filtered.map((d, idx) => ({
                         id: d.id ?? d.department_id ?? (idx + 1),
                         name: (d.name || d.department_name || d.code || '').toString()
                     })).filter(o => o.name);
@@ -425,6 +481,14 @@ export default function Students() {
         }
     };
 
+    // Broadcast students changes so other modules (Dashboard) can react in real time
+    useEffect(() => {
+        try {
+            const count = Array.isArray(students) ? students.length : 0;
+            window.dispatchEvent(new CustomEvent('students-updated', { detail: { count } }));
+        } catch (_) {}
+    }, [students]);
+
     const fetchCourses = async () => {
         // Settings-only source for filters and form options
         try {
@@ -434,7 +498,8 @@ export default function Students() {
             if (isMounted.current) setSettingsCourses(normalized);
             if (isMounted.current) setCourses(buildCourseFilterOptions(department, normalized, []));
             // Build form options from Settings as well (IDs if present in Settings)
-            const options = arr.filter(Boolean).map((c, idx) => ({
+            // Exclude archived courses when building form options
+            const options = (arr || []).filter(Boolean).filter(c => !(c.archived || c.archived_at)).map((c, idx) => ({
                 id: c.id ?? c.course_id ?? null,
                 name: (c.name || c.course_name || c.code || '').toString(),
                 departmentId: c.department_id ?? null,
@@ -462,8 +527,10 @@ export default function Students() {
     const formCourseOptions = useMemo(() => {
         const deptId = form.departmentId;
         const deptName = (deptOptions.find(o => o.id === deptId)?.name || '').trim().toLowerCase();
-        if (!deptId) return courseOptions;
+        if (!deptId) return courseOptions.filter(o => !(o.archived || o.archived_at));
         return courseOptions.filter(o => {
+            if (!o) return false;
+            if (o.archived || o.archived_at) return false;
             const byId = (o.departmentId != null && o.departmentId === deptId);
             const byName = ((o.departmentName || '').trim().toLowerCase() === deptName);
             return byId || byName;
@@ -475,7 +542,8 @@ export default function Students() {
         try {
             const saved = JSON.parse(localStorage.getItem('settings_departments') || '[]');
             const arr = Array.isArray(saved) ? saved : [];
-            const options = arr.map((d, idx) => ({
+            // Exclude archived departments for filter/options
+            const options = (arr || []).filter(d => d && !(d.archived || d.archived_at)).map((d, idx) => ({
                 id: d.id ?? d.department_id ?? (idx + 1),
                 name: (d.name ?? d.department_name ?? d.code ?? '').toString()
             })).filter(o => o.name);
@@ -536,6 +604,75 @@ export default function Students() {
                 if (isMounted.current) setForm(prev => prev.academicYearId ? prev : { ...prev, academicYearId: 1 });
             }
         }
+    };
+
+    // Attempt to sync locally saved students to server
+    const syncLocalStudents = async () => {
+        try {
+            const local = JSON.parse(localStorage.getItem('students_local') || '[]');
+            const list = Array.isArray(local) ? local : [];
+            if (!list.length) {
+                setLocalSaveMessage('');
+                setLocalSaveCount(0);
+                return;
+            }
+            for (const s of list.slice()) {
+                try {
+                    // Build payload similar to Add flow
+                    const payload = {
+                        student_id: s.student_id || undefined,
+                        first_name: s.first_name,
+                        middle_name: s.middle_name,
+                        last_name: s.last_name,
+                        suffix: s.suffix || null,
+                        sex: s.sex || null,
+                        email_address: s.email_address,
+                        phone_number: s.phone_number || null,
+                        date_of_birth: s.date_of_birth || null,
+                        address: s.address || null,
+                        department_name: s.department_name || undefined,
+                        course_name: s.course_name || undefined,
+                        academic_year_id: s.academic_year_id ?? null,
+                        status: s.status || 'active',
+                        year_level: s.year_level || null
+                    };
+                    const meta = document.querySelector('meta[name="csrf-token"]');
+                    const csrf = meta ? meta.getAttribute('content') : undefined;
+                    const resp = await fetch('/api/students', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) },
+                        credentials: 'include',
+                        body: JSON.stringify(payload)
+                    });
+                    if (resp.ok) {
+                        // remove from local list
+                        const remaining = JSON.parse(localStorage.getItem('students_local') || '[]').filter(x => (x.student_id || x.email_address) !== (s.student_id || s.email_address));
+                        localStorage.setItem('students_local', JSON.stringify(remaining));
+                        setLocalSaveCount((n) => Math.max(0, n - 1));
+                    } else {
+                        // if validation error, surface and stop
+                        if (resp.status === 422) {
+                            try {
+                                const err = await resp.json();
+                                setLocalSaveMessage('Server validation error while syncing: ' + JSON.stringify(err.errors || err));
+                            } catch(_) {
+                                setLocalSaveMessage('Server rejected the saved item during sync.');
+                            }
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    // network error - keep trying later
+                    setLocalSaveMessage('Network error while syncing. Check your connection and click Retry sync.');
+                    return;
+                }
+            }
+            // All synced
+            setLocalSaveMessage('');
+            setLocalSaveCount(0);
+            // refresh from server
+            await fetchStudents();
+        } catch(_) {}
     };
 
     const handleArchive = async (id) => {
@@ -773,34 +910,35 @@ export default function Students() {
     // monochrome SVG icons
     const IconSearch = ({ size = 16 }) => (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{display:'block'}}>
-            <path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <circle cx="11" cy="11" r="6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+            <circle cx="11" cy="11" r="6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
     );
     const IconPencil = ({ size = 16 }) => (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M3 21v-3.75L15.81 4.44a1 1 0 0 1 1.41 0l2.34 2.34a1 1 0 0 1 0 1.41L6.75 21H3z" stroke="currentColor" strokeWidth="1.25" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor">
+            <path d="M3 21l3-1 11-11 1-3-3 1L4 20z" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M14 7l3 3" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </svg>
     );
     const IconArchive = ({ size = 16 }) => (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M3 7h18" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
-            <rect x="3" y="7" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="1.25" fill="none"/>
-            <path d="M9 11h6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor">
+            <rect x="3" y="3" width="18" height="5" rx="1" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <polyline points="21 8 21 21 3 21 3 8" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <line x1="9" y1="12" x2="15" y2="12" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     );
     const IconTrash = ({ size = 16 }) => (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M3 6h18" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
-            <path d="M8 6v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-            <path d="M10 11v6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
-            <path d="M14 11v6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor">
+            <polyline points="3 6 5 6 21 6" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <line x1="10" y1="11" x2="10" y2="17" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+            <line x1="14" y1="11" x2="14" y2="17" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     );
     const IconRestore = ({ size = 16 }) => (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M21 12a9 9 0 1 0-2.64 6.02" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-            <path d="M21 7v5h-5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor">
+            <path d="M21 7v6h-6" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M3.51 15a9 9 0 1 0 .13-6.71L21 7" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </svg>
     );
 
@@ -810,15 +948,11 @@ export default function Students() {
         return name + suffix;
     };
 
-    if (showEditForm && selectedStudent) {
-        return (
-            <EditStudent
-                record={selectedStudent}
-                onBack={handleBackFromEdit}
-                onSuccess={handleEditSuccess}
-            />
-        );
-    }
+    // NOTE: Instead of returning EditStudent (which would replace this
+    // entire component tree and can trigger React host-node removal races),
+    // we render the edit UI as a fixed overlay/modal inside this component.
+    // This keeps the Students DOM mounted and avoids removeChild/unmount timing
+    // issues observed in the wild.
 
     // Dedicated Add Student page (match Faculty pattern)
     if (showAddForm) {
@@ -844,6 +978,60 @@ export default function Students() {
                         try {
                             const meta = document.querySelector('meta[name="csrf-token"]');
                             const csrf = meta ? meta.getAttribute('content') : undefined;
+                            // Resolve department/course IDs from options if user selected by name
+                            const resolvedDeptId = (form.departmentId != null && form.departmentId !== '') ? form.departmentId : (deptOptions.find(d => (d.name || '').trim().toLowerCase() === (form.departmentName || '').trim().toLowerCase()) || {}).id ?? null;
+                            const resolvedCourseEntry = (() => {
+                                // if courseId truthy, use it
+                                if (form.courseId != null && String(form.courseId) !== '') return { id: form.courseId, name: form.courseName };
+                                // match by id in courseOptions
+                                const byId = courseOptions.find(c => c && c.id != null && String(c.id) === String(form.courseId));
+                                if (byId) return { id: byId.id, name: byId.name };
+                                // match by name (case-insensitive)
+                                const byName = courseOptions.find(c => c && (c.name || '').trim().toLowerCase() === (form.courseName || '').trim().toLowerCase());
+                                if (byName) return { id: byName.id ?? null, name: byName.name };
+                                return { id: null, name: form.courseName || '' };
+                            })();
+
+                            // If IDs are missing, try to resolve them from the API as a fallback
+                            // Resolve department/course IDs using API responses more robustly.
+                            const ensureIdsFromApi = async () => {
+                                try {
+                                    if (!resolvedDeptId) {
+                                        const r = await fetch('/api/departments', { credentials: 'include' });
+                                        if (r.ok) {
+                                            let raw = null;
+                                            try { raw = await r.json(); } catch(_) { raw = []; }
+                                            const list = coerceArray(raw);
+                                            const want = normalizeKey((form.departmentName || '').toString());
+                                            const found = list.find(d => normalizeKey((d.department_name || d.name || '') || '') === want);
+                                            if (found) return { deptId: found.department_id ?? found.id ?? null };
+                                        }
+                                    }
+                                } catch(_) {}
+                                return { deptId: resolvedDeptId };
+                            };
+                            const apiResolved = await ensureIdsFromApi();
+                            const finalDeptId = apiResolved?.deptId ?? resolvedDeptId;
+
+                            // Try to resolve course id similarly if missing
+                            const ensureCourseIdFromApi = async () => {
+                                try {
+                                    if (!resolvedCourseEntry?.id) {
+                                        const r = await fetch('/api/courses', { credentials: 'include' });
+                                        if (r.ok) {
+                                            let raw = null;
+                                            try { raw = await r.json(); } catch(_) { raw = []; }
+                                            const list = coerceArray(raw);
+                                            const want = normalizeKey((form.courseName || '').toString());
+                                            const found = list.find(c => normalizeKey((c.course_name || c.name || '') || '') === want);
+                                            if (found) return { id: found.course_id ?? found.id ?? null, name: found.course_name ?? found.name ?? form.courseName };
+                                        }
+                                    }
+                                } catch(_) {}
+                                return { id: resolvedCourseEntry?.id ?? null, name: resolvedCourseEntry?.name ?? form.courseName };
+                            };
+                            const apiCourse = await ensureCourseIdFromApi();
+
                             const payload = {
                                 student_id: form.studentId || undefined,
                                 first_name: form.firstName,
@@ -855,14 +1043,16 @@ export default function Students() {
                                 phone_number: form.phoneNumber || null,
                                 date_of_birth: form.dateOfBirth || null,
                                 address: form.address || null,
-                                department_id: form.departmentId,
-                                department_name: form.departmentName || undefined,
-                                course_id: form.courseId || undefined,
-                                course_name: form.courseName || undefined,
+                                department_id: finalDeptId ?? undefined,
+                                department_name: finalDeptId ? undefined : form.departmentName || undefined,
+                                course_id: (apiCourse && apiCourse.id != null) ? apiCourse.id : undefined,
+                                course_name: (apiCourse && apiCourse.name) ? apiCourse.name : undefined,
                                 academic_year_id: form.academicYearId,
                                 status: (form.status || 'Active').toLowerCase(),
                                 year_level: form.yearLevel || null
                             };
+                            // Debug: log final payload before POST
+                            if (typeof console !== 'undefined' && console.debug) console.debug('[Students] final payload before POST', payload);
                             if (editingId) {
                                 const resp = await fetch(`/api/students/${editingId}`, {
                                     method: 'PUT',
@@ -907,7 +1097,25 @@ export default function Students() {
                                     credentials: 'include',
                                     body: JSON.stringify(payload)
                                 });
-                                if (!resp.ok) throw new Error('Failed to add student');
+                                // Log response for debugging
+                                if (typeof console !== 'undefined' && console.debug) {
+                                    try {
+                                        const clone = await resp.clone().text();
+                                        console.debug('[Students] POST /api/students response', resp.status, clone);
+                                    } catch(_){}
+                                }
+                                if (!resp.ok) {
+                                    if (resp.status === 422) {
+                                        // validation errors
+                                        try {
+                                            const err = await resp.json();
+                                            if (err && err.errors) {
+                                                setAddErrors(prev => ({ ...prev, ...(err.errors || {}) }));
+                                            }
+                                        } catch(_) {}
+                                    }
+                                    throw new Error('Failed to add student');
+                                }
                                 try {
                                     let created = null;
                                     try {
@@ -935,26 +1143,8 @@ export default function Students() {
                                         norm = normalizeStudent(fallback);
                                     }
                                     if (norm) {
-                                        setStudents(prev => {
-                                            const byId = new Map(prev.map(p => [
-                                                (p.student_id !== null && p.student_id !== undefined) ? p.student_id : `${p.first_name}|${p.email_address}`,
-                                                p
-                                            ]));
-                                            const key = coalesce(norm.student_id, `${norm.first_name}|${norm.email_address}`);
-                                            byId.set(key, norm);
-                                            return Array.from(byId.values());
-                                        });
-                                        try {
-                                            const local = JSON.parse(localStorage.getItem('students_local') || '[]');
-                                            const list = Array.isArray(local) ? local : [];
-                                            const key = coalesce(norm.student_id, `${norm.first_name}|${norm.email_address}`);
-                                            const map = new Map(list.map(p => [
-                                                (p.student_id !== null && p.student_id !== undefined) ? p.student_id : `${p.first_name}|${p.email_address}`,
-                                                p
-                                            ]));
-                                            map.set(key, norm);
-                                            localStorage.setItem('students_local', JSON.stringify(Array.from(map.values())));
-                                        } catch(_) {}
+                                        // Prefer to refresh the list from the server to ensure DB state
+                                        await fetchStudents();
                                     } else {
                                         // As a last resort, refresh from server
                                         await fetchStudents();
@@ -964,11 +1154,22 @@ export default function Students() {
                                 }
                             }
                             setShowAddForm(false);
+                            // Keep editingId available in closure - decide compact vs large notification
+                            const wasEditing = Boolean(editingId);
                             setEditingId(null);
-                            setSuccessTitle(editingId ? 'Student Updated' : 'New Student Added');
-                            setSuccessMessage(editingId ? 'Changes have been saved successfully.' : 'You will be directed to the list of students.');
-                            setShowSuccess(true);
-                            setTimeout(()=>setShowSuccess(false), 1400);
+                            if (wasEditing) {
+                                setSuccessTitle('Successfully Updated');
+                                setSuccessMessage('Your information has been updated!');
+                                setSuccessAutoClose(true);
+                                // Show large modal (same as Settings)
+                                setShowSuccess(true);
+                            } else {
+                                setSuccessTitle('New Student Added');
+                                setSuccessMessage('You will be directed to the list of students.');
+                                setSuccessAutoClose(true);
+                                // Show large modal for added students as well
+                                setShowSuccess(true);
+                            }
                             // reset
                             setForm({
                                 studentId: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', departmentId: null, courseId: null, academicYearId: (yearOptions[0]?.id ?? null), status: '', yearLevel: ''
@@ -1006,7 +1207,6 @@ export default function Students() {
                                     setShowAddForm(false);
                                     setEditingId(null);
                                     setShowSuccess(true);
-                                    setTimeout(()=>setShowSuccess(false), 1400);
                                 } else {
                                     const tmp = {
                                         student_id: form.studentId || Date.now(),
@@ -1030,8 +1230,10 @@ export default function Students() {
                                     localStorage.setItem('students_local', JSON.stringify(list));
                                     setStudents(prev => [...prev, tmp]);
                                     setShowAddForm(false);
-                                    setShowSuccess(true);
-                                    setTimeout(()=>setShowSuccess(false), 1400);
+                                    // Inform the user we saved locally because the API failed
+                                    setLocalSaveMessage('Could not reach the server — the student was saved locally and will be retried. Click "Retry sync" to attempt to persist to the database.');
+                                    setLocalSaveCount((n) => n + 1);
+                                    setShowSuccess(false);
                                 }
                                 setForm({ studentId: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', email: '', phoneNumber: '', dateOfBirth: '', address: '', departmentName: '', courseName: '', departmentId: null, courseId: null, academicYearId: (yearOptions[0]?.id ?? null), status: '', yearLevel: '' });
                             } catch(_) {
@@ -1161,9 +1363,19 @@ export default function Students() {
                         </div>
                         {/* Row 4 */}
                         <div>
-                            <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Address:</label>
-                            <input value={form.address} onChange={(e)=>setForm({ ...form, address:e.target.value })}
-                                style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, marginBottom:'20px' }} />
+                                        <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Status:</label>
+                                        <select value={form.status} onChange={(e)=>setForm({ ...form, status:e.target.value })}
+                                            style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, marginBottom:'20px' }}>
+                                            <option value="">Select status</option>
+                                            <option value="Active">Active</option>
+                                            <option value="Dropped">Dropped</option>
+                                            <option value="Returnee">Returnee</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style={{ display:'block', marginBottom:6, color:'#3b3561', fontWeight:500, fontSize:13 }}>Address:</label>
+                                        <input value={form.address} onChange={(e)=>setForm({ ...form, address:e.target.value })}
+                                            style={{ width:'100%', padding:'10px', border:'1px solid #ccc', background:'#FFFFFF', borderRadius:6, fontSize:14, marginBottom:'20px' }} />
                         </div>
                         </div>
                         <div style={{ display:'flex', justifyContent:'flex-end', gap:12, marginTop:32 }}>
@@ -1251,9 +1463,10 @@ export default function Students() {
                                 minWidth: '150px'
                             }}
                         >
-                            {departments.map(d => (
-                                <option key={d} value={d}>{d}</option>
-                            ))}
+                            {(() => {
+                                if (Array.isArray(deptOptions) && deptOptions.length) return deptOptions.map(d => <option key={d.id} value={d.name}>{d.name}</option>);
+                                return (Array.isArray(departments) ? departments : []).map(d => <option key={d} value={d}>{d}</option>);
+                            })()}
                         </select>
                         <select
                             value={course}
@@ -1399,9 +1612,12 @@ export default function Students() {
             <div style={layout.container}>
             <SuccessNotification
                 show={showSuccess}
-                onClose={() => setShowSuccess(false)}
+                onClose={() => { setShowSuccess(false); setSuccessAutoClose(true); }}
                 title={successTitle}
                 message={successMessage}
+                autoClose={successAutoClose}
+                compact={false}
+                smallCentered={true}
             />
             {/* Header */}
             <div style={{ marginBottom: 16 }}>
@@ -1422,6 +1638,17 @@ export default function Students() {
                     </button>
                 </div>
             </div>
+
+            {/* Local-save warning + retry */}
+            {localSaveMessage ? (
+                <div style={{ marginBottom: 12, padding: '12px 16px', borderRadius: 8, background: '#FFF4F4', color: '#7F1D1D', border: '1px solid #FECACA', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ maxWidth: 900 }}>{localSaveMessage} {localSaveCount ? `(Saved locally: ${localSaveCount})` : ''}</div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <button onClick={syncLocalStudents} style={{ padding: '8px 12px', background: '#4C1D95', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer' }}>Retry sync</button>
+                        <button onClick={() => { setLocalSaveMessage(''); }} style={{ padding: '8px 12px', background: 'transparent', color: '#7F1D1D', border: '1px solid #FECACA', borderRadius: 6, cursor: 'pointer' }}>Dismiss</button>
+                    </div>
+                </div>
+            ) : null}
 
             {/* Controls Row */}
             <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center', flexWrap: 'nowrap' }}>
@@ -1447,9 +1674,13 @@ export default function Students() {
                 {/* All Department */}
                 <div style={{ flex: '0 0 auto' }}>
                     <select value={department} onChange={(e)=>{ setDepartment(e.target.value); setCurrentPage(1); }}
-                        style={{ padding: '10px 16px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, background: 'white', minWidth: 160, outline: 'none', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', cursor: 'pointer' }}>
-                        {departments.map(d => <option key={d} value={d}>{d}</option>)}
-                    </select>
+                                style={{ padding: '10px 16px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, background: 'white', minWidth: 160, outline: 'none', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', cursor: 'pointer' }}>
+                                {(() => {
+                                    if (Array.isArray(deptOptions) && deptOptions.length) return deptOptions.map(d => <option key={d.id} value={d.name}>{d.name}</option>);
+                                    // fallback to departments strings
+                                    return (Array.isArray(departments) ? departments : []).map(d => <option key={d} value={d}>{d}</option>);
+                                })()}
+                            </select>
                 </div>
                 {/* Move select-all and bulk action controls here (outside the table) */}
                 <div style={{ display:'flex', gap:8, alignItems:'center' }}>
@@ -1595,6 +1826,19 @@ export default function Students() {
                 </div>
             )}
             {/* Success notification handled by component above */}
+            {/* Edit overlay: keep Students DOM mounted and render EditStudent as an overlay */}
+            {showEditForm && selectedStudent ? (
+                <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.45)', zIndex: 2000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 40 }}>
+                    <div style={{ width: 'min(1100px, 96%)', maxHeight: 'calc(100vh - 80px)', overflow: 'auto', outline: 'none' }}>
+                        <EditStudent
+                            key={selectedStudent.student_id ?? String(selectedStudent.student_id ?? Date.now())}
+                            record={selectedStudent}
+                            onBack={handleBackFromEdit}
+                            onSuccess={handleEditSuccess}
+                        />
+                    </div>
+                </div>
+            ) : null}
             </div>
         </div>
     );

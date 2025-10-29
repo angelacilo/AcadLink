@@ -47,7 +47,13 @@
     if(!username || !password){ setError('Please enter username and password'); return; }
 
     const body = new URLSearchParams();
-    body.append('username', username);
+    // If the user typed an email address, send it as `email` so the server will
+    // validate and attempt login by email. Otherwise send as `username`.
+    if (username.indexOf('@') !== -1) {
+      body.append('email', username);
+    } else {
+      body.append('username', username);
+    }
     body.append('password', password);
 
     fetch(action, {

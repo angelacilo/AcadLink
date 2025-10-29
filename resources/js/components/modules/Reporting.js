@@ -424,7 +424,9 @@ export default function Reporting() {
                             onChange={(e)=>setDepartment(e.target.value)}
                             style={{border:0,outline:0,background:'transparent',padding:'.7rem 1rem'}}
                         >
-                            {departments.map(d => <option key={d} value={d}>{d}</option>)}
+                            {(Array.isArray(departments) ? departments : ['All Departments']).map(d => (
+                                <option key={d} value={d}>{d}</option>
+                            ))}
                         </select>
                     </div>
                 )}

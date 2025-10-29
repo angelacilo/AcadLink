@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('course', function (Blueprint $table) {
             $table->id('course_id');
             $table->string('course_name', 150)->unique();
+            $table->string('code', 20)->nullable();
             $table->unsignedBigInteger('department_id');
             $table->timestamp('created_at')->useCurrent();
             $table->timestamp('updated_at')->nullable()->useCurrentOnUpdate();

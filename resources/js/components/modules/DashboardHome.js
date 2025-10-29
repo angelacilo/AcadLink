@@ -256,9 +256,57 @@ export default function DashboardHome({ totals }) {
         };
     }, []);
 
-    const barMax = useMemo(() => studentsByCourse.reduce((m, r) => Math.max(m, r.count||0), 0) || 1, [studentsByCourse]);
-    const donutTotal = useMemo(() => facultyByDept.reduce((s, r) => s + (r.count||0), 0) || 1, [facultyByDept]);
+    // use authoritative totals (from totalsLocal) as denominators so percentages represent share of all data
+    const totalStudents = Math.max(1, Number(totalsLocal?.students ?? totals?.students ?? 0));
+    const donutTotal = Math.max(1, Number(totalsLocal?.faculty ?? totals?.faculty ?? 0));
     const donutColors = ['#6f3ef4','#8a5cf7','#a77cf9','#c49cfb','#e2bcfd','#4b2dbd'];
+
+    // Helper: compute integer percentages that sum to exactly 100 by distributing remainder
+    const computeIntegerPercentages = (items, total) => {
+        try {
+            if (!Array.isArray(items) || items.length === 0) return [];
+            const tot = Math.max(1, Number(total) || 0);
+            const exact = items.map(it => ((it?.count || 0) / tot) * 100);
+            const floored = exact.map(v => Math.floor(v));
+            let sum = floored.reduce((s, n) => s + n, 0);
+            let remainder = 100 - sum;
+            if (remainder > 0) {
+                // sort by largest fractional part
+                const fracs = exact.map((v, i) => ({ frac: v - Math.floor(v), i }));
+                fracs.sort((a, b) => b.frac - a.frac);
+                for (let k = 0; k < remainder && k < fracs.length; k++) {
+                    floored[fracs[k].i] += 1;
+                }
+            } else if (remainder < 0) {
+                // unlikely, but if sum exceeds 100, remove from smallest fractional parts
+                const fracs = exact.map((v, i) => ({ frac: v - Math.floor(v), i }));
+                fracs.sort((a, b) => a.frac - b.frac);
+                let over = -remainder;
+                for (let k = 0; k < over && k < fracs.length; k++) {
+                    floored[fracs[k].i] = Math.max(0, floored[fracs[k].i] - 1);
+                }
+            }
+            return floored;
+        } catch (_) { return items.map(() => 0); }
+    };
+
+    // include an explicit "Other" bucket so displayed slices/bars + Other sum to 100
+    const augmentedStudents = React.useMemo(() => {
+        const sum = (studentsByCourse || []).reduce((s, x) => s + (x.count || 0), 0);
+        const other = Math.max(0, totalStudents - sum);
+        if (other > 0) return [...studentsByCourse, { name: 'Other', count: other }];
+        return studentsByCourse;
+    }, [studentsByCourse, totalStudents]);
+
+    const augmentedFaculty = React.useMemo(() => {
+        const sum = (facultyByDept || []).reduce((s, x) => s + (x.count || 0), 0);
+        const other = Math.max(0, donutTotal - sum);
+        if (other > 0) return [...facultyByDept, { name: 'Other', count: other }];
+        return facultyByDept;
+    }, [facultyByDept, donutTotal]);
+
+    const studentsPercents = React.useMemo(() => computeIntegerPercentages(augmentedStudents, totalStudents), [augmentedStudents, totalStudents]);
+    const facultyPercents = React.useMemo(() => computeIntegerPercentages(augmentedFaculty, donutTotal), [augmentedFaculty, donutTotal]);
 
     return (
         <div style={{ background:'#fff' }}>
@@ -280,14 +328,16 @@ export default function DashboardHome({ totals }) {
                 <div className="card" style={{padding:16, border:'1px solid #d5d0ea', borderRadius:12, background:'#fff'}}>
                     <div style={{color:'#6b5ca5', fontWeight:700, marginBottom:12}}>NUMBER OF STUDENTS PER COURSE</div>
                     <div style={{display:'grid', gap:10}}>
-                        {studentsByCourse.map((r, i) => (
+                        {augmentedStudents.map((r, i) => (
                             <div key={r.name+i}>
                                 <div style={{display:'flex', justifyContent:'space-between', fontSize:12, color:'#555', marginBottom:4}}>
                                     <span>{r.name}</span>
-                                    <span>{r.count}</span>
+                                    {/* show percentage only (adjusted integers that sum to 100) */}
+                                    <span>{(studentsPercents[i] ?? 0)}%</span>
                                 </div>
-                                <div style={{height:16, background:'#eee7ff', borderRadius:8, overflow:'hidden'}}>
-                                    <div style={{width: `${Math.max(6, (r.count/barMax)*100)}%`, height:'100%', background: '#4b2dbd'}} />
+                                    <div style={{height:16, background:'#eee7ff', borderRadius:8, overflow:'hidden'}}>
+                                    {/* width is percentage of total students */}
+                                    <div style={{width: `${Math.max(6, (r.count/totalStudents)*100)}%`, height:'100%', background: '#4b2dbd'}} />
                                 </div>
                             </div>
                         ))}
@@ -306,8 +356,21 @@ export default function DashboardHome({ totals }) {
                                 {(() => {
                                     let acc = 0;
                                     const rOuter = 90; const rInner = 55;
-                                    return facultyByDept.map((r, idx) => {
+                                    const rLabel = (rOuter + rInner) / 2;
+                                    const pickTextColor = (hex) => {
+                                        try {
+                                            const c = hex.replace('#','');
+                                            const r = parseInt(c.substring(0,2),16);
+                                            const g = parseInt(c.substring(2,4),16);
+                                            const b = parseInt(c.substring(4,6),16);
+                                            // perceptive luminance
+                                            const lum = 0.299*r + 0.587*g + 0.114*b;
+                                            return lum > 160 ? '#111' : '#fff';
+                                        } catch(_) { return '#fff'; }
+                                    };
+                            return augmentedFaculty.map((r, idx) => {
                                         const frac = (r.count||0) / donutTotal;
+                                        if (!frac || frac <= 0) return null;
                                         const from = acc;
                                         const to = acc + frac * Math.PI * 2;
                                         acc = to;
@@ -315,7 +378,18 @@ export default function DashboardHome({ totals }) {
                                         const x1 = Math.cos(from) * rOuter, y1 = Math.sin(from) * rOuter;
                                         const x2 = Math.cos(to) * rOuter, y2 = Math.sin(to) * rOuter;
                                         const path = `M ${x1} ${y1} A ${rOuter} ${rOuter} 0 ${large} 1 ${x2} ${y2} L ${Math.cos(to)*rInner} ${Math.sin(to)*rInner} A ${rInner} ${rInner} 0 ${large} 0 ${Math.cos(from)*rInner} ${Math.sin(from)*rInner} Z`;
-                                        return <path key={`s${idx}`} d={path} fill={donutColors[idx%donutColors.length]} />;
+                                        const mid = (from + to) / 2;
+                                        const tx = Math.cos(mid) * rLabel;
+                                        const ty = Math.sin(mid) * rLabel;
+                                        const pctRounded = (facultyPercents[idx] ?? 0);
+                                        const color = (r.name === 'Other') ? '#e6e6e6' : donutColors[idx%donutColors.length];
+                                        const textColor = pickTextColor(color);
+                                        return (
+                                            <g key={`s${idx}`}>
+                                                <path d={path} fill={color} />
+                                                <text x={tx} y={ty} textAnchor="middle" dominantBaseline="central" style={{fontSize:9, fontWeight:700, fill: textColor}}>{pctRounded}%</text>
+                                            </g>
+                                        );
                                     });
                                 })()}
                                 {/* When no data, show ring */}
@@ -323,13 +397,14 @@ export default function DashboardHome({ totals }) {
                             </g>
                         </svg>
                         <div>
-                            {facultyByDept.map((r, idx) => (
-                                <div key={r.name+idx} style={{display:'flex', alignItems:'center', gap:8, marginBottom:8}}>
-                                    <span style={{width:12, height:12, background:donutColors[idx%donutColors.length], borderRadius:2, display:'inline-block'}} />
-                                    <span style={{fontSize:13}}>{r.name}</span>
-                                    <span style={{marginLeft:'auto', fontWeight:600}}>{r.count}</span>
-                                </div>
-                            ))}
+                            {augmentedFaculty.map((r, idx) => {
+                                return (
+                                    <div key={r.name+idx} style={{display:'flex', alignItems:'center', gap:8, marginBottom:8}}>
+                                        <span style={{width:12, height:12, background:(r.name === 'Other' ? '#e6e6e6' : donutColors[idx%donutColors.length]), borderRadius:2, display:'inline-block'}} />
+                                        <span style={{fontSize:13}}>{r.name}</span>
+                                    </div>
+                                );
+                            })}
                             {!facultyByDept.length && <div style={{color:'#999'}}>No data</div>}
                         </div>
                     </div>

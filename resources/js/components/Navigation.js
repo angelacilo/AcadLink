@@ -18,40 +18,47 @@ export default function Navigation({ active, onChange }) {
     }, []);
     const Icon = {
         Brand: (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/>
-                <path d="M2.5 6.5h11"/>
+            // graduation cap (solid-ish)
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L2 7l10 5 10-5-10-5z" fill="currentColor" />
+                <path d="M2 17v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2" stroke="currentColor" strokeWidth="1" fill="none" />
             </svg>
         ),
         Dashboard: (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <rect x="2.5" y="9.5" width="2.5" height="4"/>
-                <rect x="6.25" y="7.5" width="2.5" height="6"/>
-                <rect x="10" y="5.5" width="2.5" height="8"/>
+            // simple bar-chart / dashboard icon (filled bars)
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="10" width="3" height="8" rx="1" fill="currentColor" />
+                <rect x="10.5" y="6" width="3" height="12" rx="1" fill="currentColor" />
+                <rect x="17" y="3" width="3" height="15" rx="1" fill="currentColor" />
             </svg>
         ),
         People: (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <circle cx="5" cy="6" r="2.25"/>
-                <circle cx="11" cy="7.25" r="1.75"/>
-                <path d="M2.5 12.5c.6-2 2.2-3 4.5-3s3.9 1 4.5 3"/>
-            </svg>
-        ),
-        Report: (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path d="M2.5 11.5l3-3 2 2 4-5"/>
-            </svg>
-        ),
-        Settings: (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <circle cx="8" cy="8" r="2.25"/>
-                <path d="M3 8h-1M14 8h-1M8 3v-1M8 14v-1M4.6 4.6l-.7-.7M12.1 12.1l-.7-.7M11.4 4.6l.7-.7M3.9 12.1l.7-.7"/>
+            // faculty / group icon
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16 11a3 3 0 1 0-6 0 3 3 0 0 0 6 0z" fill="currentColor" />
+                <path d="M2 20c0-2.8 2.2-5 5-5h5c2.8 0 5 2.2 5 5v1H2v-1z" fill="currentColor" />
+                <path d="M19 8c.6 0 1-.4 1-1s-.4-1-1-1-1 .4-1 1 .4 1 1 1z" fill="currentColor" opacity="0.0" />
             </svg>
         ),
         User: (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <circle cx="8" cy="6" r="2.25"/>
-                <path d="M3 13c.9-2 2.5-3 5-3s4.1 1 5 3"/>
+            // single user icon
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="8" r="3" fill="currentColor" />
+                <path d="M4 20c0-2.7 3.6-4.5 8-4.5s8 1.8 8 4.5v1H4v-1z" fill="currentColor" />
+            </svg>
+        ),
+        Report: (
+            // pie / reporting icon
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M21 12A9 9 0 1 1 3 12h9V3a9 9 0 0 1 9 9z" fill="currentColor" />
+                <path d="M12 12V4" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        ),
+        Settings: (
+            // gear - simpler filled gear silhouette
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7z" fill="currentColor" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.01a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06c.5.5 1.17.78 1.82.78h.02c.65 0 1.32-.28 1.82-.78l.06-.06A2 2 0 0 1 11 4.6l.01.02c.36.2.77.32 1.21.32s.85-.12 1.21-.32L13.99 4.6a2 2 0 0 1 1.41-.59h.01c.65 0 1.32.28 1.82.78l.06.06c.5.5.78 1.17.78 1.82v.01c0 .44.12.85.32 1.21l.02.01c.2.36.31.77.31 1.21s-.11.85-.31 1.21L19.4 15z" fill="currentColor" opacity="0.95" />
             </svg>
         )
     };
@@ -59,9 +66,9 @@ export default function Navigation({ active, onChange }) {
         { key: 'home', label: 'Dashboard', icon: Icon.Dashboard, path: '/dashboard' },
         { key: 'faculty', label: 'Faculty', icon: Icon.People, path: '/faculty' },
         { key: 'students', label: 'Student', icon: Icon.User, path: '/students' },
+        // Profile is available via the profile card dropdown; avoid duplicate nav entry
         { key: 'reporting', label: 'Reporting', icon: Icon.Report, path: '/reporting' },
-        { key: 'settings', label: 'Settings', icon: Icon.Settings, path: '/settings' },
-        { key: 'profile', label: 'My Profile', icon: Icon.User, path: '/profile' },
+        { key: 'settings', label: 'Settings', icon: Icon.Settings, path: '/settings' }
     ];
 
     const handleNavigation = (item) => {
@@ -163,17 +170,42 @@ function ProfileCard({ user, onNavigate, onLogout }) {
                     <div style={{ fontSize:14, fontWeight:700, color:'#1E1E1E', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{user.name}</div>
                     <div style={{ fontSize:12, color:'#6B7280', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{user.email}</div>
                 </div>
-                <div style={{ display:'flex', gap:8 }}>
-                    <label style={{ cursor:'pointer', padding:6, borderRadius:8, background:'white', border:'1px solid #D1D5DB' }} title="Change photo">
-                        <input type="file" accept="image/*" style={{ display:'none' }} onChange={(e)=>{ const f = e.target.files && e.target.files[0]; if (f) handleFile(f); }} />
-                        ✎
-                    </label>
+                <div style={{ display: 'flex', gap:8, alignItems:'center' }}>
+                    <button onClick={onLogout} title="Sign out" style={{ padding:'8px 12px', borderRadius:8, border:'none', background:'#fff', boxShadow:'0 1px 2px rgba(0,0,0,0.04)', cursor:'pointer' }}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/><path d="M9 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg>
+                    </button>
                     <button onClick={()=>setOpen(o=>!o)} style={{ padding:6, borderRadius:8, border:'1px solid #D1D5DB', background:'white', cursor:'pointer' }}>{open ? '▴' : '▾'}</button>
                 </div>
             </div>
             {open && (
                 <div style={{ background:'white', border:'1px solid #E6E6F2', borderRadius:8, padding:8, display:'flex', flexDirection:'column', gap:8 }}>
-                    <button onClick={() => { onNavigate('/profile'); setOpen(false); }} style={{ textAlign:'left', padding:'8px', border:'none', background:'transparent', cursor:'pointer', borderRadius:6 }}>My Profile</button>
+                    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                        <button onClick={() => {
+                            // Prefer the provided navigation callback; fall back to history navigation if missing
+                            try {
+                                if (typeof onNavigate === 'function') {
+                                    onNavigate('/profile');
+                                } else {
+                                    window.history.pushState({}, '', '/profile');
+                                    // trigger popstate so the Dashboard can pick up the URL change
+                                    try { window.dispatchEvent(new PopStateEvent('popstate')); } catch (_) { window.dispatchEvent(new Event('popstate')); }
+                                }
+                            } catch(_) {
+                                // last resort: full reload
+                                window.location.href = '/profile';
+                            }
+                            setOpen(false);
+                        }} style={{ textAlign:'left', padding:'8px', border:'none', background:'transparent', cursor:'pointer', borderRadius:6, display:'flex', alignItems:'center', gap:8 }}>
+                            <span style={{ display:'inline-flex', width:20, height:20, alignItems:'center', justifyContent:'center' }}>
+                                {/** user icon */}
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3"/><path d="M4 20v-1a7 7 0 0 1 14 0v1"/></svg>
+                            </span>
+                            <span>My Profile</span>
+                        </button>
+                        <button onClick={onLogout} title="Logout" style={{ padding:6, border:'none', background:'transparent', cursor:'pointer' }}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/><path d="M9 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg>
+                        </button>
+                    </div>
                     <button onClick={() => { onNavigate('/settings'); setOpen(false); }} style={{ textAlign:'left', padding:'8px', border:'none', background:'transparent', cursor:'pointer', borderRadius:6 }}>Settings</button>
                     <div style={{ height:1, background:'#F3F4F6', margin:'4px 0' }} />
                     <div style={{ display:'flex', gap:8 }}>

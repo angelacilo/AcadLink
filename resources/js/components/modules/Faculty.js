@@ -8,6 +8,7 @@ export default function Faculty() {
     const [department, setDepartment] = useState('All Department');
     const [faculty, setFaculty] = useState([]);
     const [departments, setDepartments] = useState([]);
+    const [deptOptions, setDeptOptions] = useState([]); // [{id,name}]
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [showAddForm, setShowAddForm] = useState(false);
@@ -74,6 +75,11 @@ export default function Faculty() {
         try {
             const savedDepartments = JSON.parse(localStorage.getItem('settings_departments') || 'null');
             if (Array.isArray(savedDepartments)) setDepartments(pickDepartmentNames(savedDepartments));
+            // Build id/name options for selects
+            if (Array.isArray(savedDepartments)) {
+                const opts = savedDepartments.filter(Boolean).map((d, idx) => ({ id: d.id ?? d.department_id ?? idx+1, name: (d.name || d.department_name || d.code || '').toString() })).filter(o => o.name);
+                setDeptOptions(opts);
+            }
         } catch(_) {}
         return () => {
             window.removeEventListener('settings-updated', handler);
@@ -330,6 +336,8 @@ export default function Faculty() {
             // Only refresh if we don't have a created record to show now
             fetchFaculty();
         }
+        // notify other modules (dashboard) that faculty changed
+        try { window.dispatchEvent(new CustomEvent('faculty-updated', { detail: { action: 'add' } })); } catch(_) {}
     };
 
     const handleBackFromAdd = () => {
@@ -344,11 +352,13 @@ export default function Faculty() {
     const handleEditSuccess = () => {
         setShowEditForm(false);
         setSelectedFaculty(null);
-        setSuccessTitle('Faculty Updated');
-        setSuccessMessage('Changes have been saved successfully.');
+        setSuccessTitle('Successfully Updated');
+        setSuccessMessage('Your information has been updated!');
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 1600);
         fetchFaculty();
+        // notify other modules (dashboard) that faculty changed
+        try { window.dispatchEvent(new CustomEvent('faculty-updated', { detail: { action: 'edit' } })); } catch(_) {}
     };
 
     const filtered = useMemo(() => {
@@ -405,42 +415,68 @@ export default function Faculty() {
     // monochrome SVG icons (simple design)
     const IconSearch = ({ size = 16 }) => (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{display:'block'}}>
-            <path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <circle cx="11" cy="11" r="6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+            <circle cx="11" cy="11" r="6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
     );
     const IconPencil = ({ size = 16 }) => (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M3 21v-3.75L15.81 4.44a1 1 0 0 1 1.41 0l2.34 2.34a1 1 0 0 1 0 1.41L6.75 21H3z" stroke="currentColor" strokeWidth="1.25" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M3 21v-3.75L15.81 4.44a1 1 0 0 1 1.41 0l2.34 2.34a1 1 0 0 1 0 1.41L6.75 21H3z" stroke="currentColor" strokeWidth="1" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M16 5l3 3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
         </svg>
     );
     const IconArchive = ({ size = 16 }) => (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M3 7h18" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
-            <rect x="3" y="7" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="1.25" fill="none"/>
-            <path d="M9 11h6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+            <path d="M3 7h18" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+            <rect x="3" y="7" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="1" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M9 11h6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
     );
     const IconTrash = ({ size = 16 }) => (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M3 6h18" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
-            <path d="M8 6v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-            <path d="M10 11v6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
-            <path d="M14 11v6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/>
+            <path d="M3 6h18" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8 6v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+            <path d="M10 11v6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M14 11v6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
     );
     const IconRestore = ({ size = 16 }) => (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M21 12a9 9 0 1 0-2.64 6.02" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-            <path d="M21 7v5h-5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+            <path d="M21 12a9 9 0 1 0-2.64 6.02" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+            <path d="M21 7v5h-5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
         </svg>
     );
 
+    const IconChevronLeft = ({ size = 16 }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    );
+
+    const IconChevronDown = ({ size = 16 }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    );
+
+    const IconDownload = ({ size = 48 }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="3" y="3" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1" fill="none"/>
+            <path d="M12 17V8" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M9 14l3 3 3-3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+            <path d="M3 20h18" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    );
+
+
     const formatName = (faculty) => {
-        const title = faculty.sex === 'Male' ? 'Mr.' : 'Ms.';
-        const name = `${faculty.first_name} ${faculty.middle_name || ''} ${faculty.last_name}`.trim();
-        const suffix = faculty.suffix ? ` ${faculty.suffix}` : '';
-        return `${title} ${name}${suffix}`;
+        if (!faculty || typeof faculty !== 'object') return '';
+        const first = faculty.first_name || faculty.firstName || faculty.firstname || '';
+        const middle = faculty.middle_name || faculty.middleName || faculty.middlename || '';
+        const last = faculty.last_name || faculty.lastName || faculty.lastname || '';
+        const parts = [first, middle, last].filter(p => (p || '').toString().trim() !== '').map(p => p.toString().trim());
+        const suffix = faculty.suffix || '';
+        return (parts.join(' ') + (suffix ? ` ${suffix}` : '')).trim();
     };
 
     if (showAddForm) {
@@ -548,9 +584,9 @@ export default function Faculty() {
                                 minWidth: '180px'
                             }}
                         >
-                            {departments.map(d => (
-                                <option key={d} value={d}>{d}</option>
-                            ))}
+                            { (deptOptions.length ? deptOptions : departments.map(d => ({ id: d, name: d }))).map(d => (
+                                    <option key={d.id} value={d.name}>{d.name}</option>
+                                ))}
                         </select>
                     </div>
 
@@ -620,7 +656,8 @@ export default function Faculty() {
                                                 <button onClick={bulkDeleteSelectedArchived} disabled={selectedArchivedIds.size===0} title="Delete Selected" style={{ padding:'6px 10px', border:'none', borderRadius:6, background: selectedArchivedIds.size? '#ef4444':'#9CA3AF', color:'#fff', cursor: selectedArchivedIds.size? 'pointer':'not-allowed', fontSize:12 }}><IconTrash size={14} /></button>
                                             </div>
                                         </th>
-                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600', width:'48%' }}>Department Name</th>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600', width:'38%' }}>Faculty</th>
+                                        <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600', width:'36%' }}>Department Name</th>
                                         <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600', width:'16%' }}>Status</th>
                                         <th style={{ padding: '16px 20px', textAlign: 'left', color: '#666', fontWeight: '600', width:'16%' }}>Action</th>
                                     </tr>
@@ -628,11 +665,14 @@ export default function Faculty() {
                                 <tbody>
                                     {archivedFiltered.map(row => (
                                         <tr key={row.faculty_id} style={{ borderTop: '1px solid #e6e6ef' }}>
+                                            <td style={{ padding: '18px 20px', verticalAlign:'middle', width:72 }}>
+                                                <input type="checkbox" checked={selectedArchivedIds.has(row.faculty_id)} onChange={()=>toggleSelectArchived(row.faculty_id)} />
+                                            </td>
                                             <td style={{ padding: '18px 20px', verticalAlign:'middle' }}>
-                                                        <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-                                                            <input type="checkbox" checked={selectedArchivedIds.has(row.faculty_id)} onChange={()=>toggleSelectArchived(row.faculty_id)} />
-                                                            <div style={{ fontWeight: 600, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis', maxWidth: '100%', textTransform: 'uppercase' }}>{`${row.sex === 'Male' ? 'Mr.' : 'Ms.'} ${row.first_name} ${row.middle_name || ''} ${row.last_name}`.trim()}</div>
-                                                        </div>
+                                                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                                    <div style={{ fontWeight: 600, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis', fontSize: '14px', color: '#111827' }}>{formatName(row)}</div>
+                                                    {row.email_address && <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.email_address}</div>}
+                                                </div>
                                             </td>
                                             <td style={{ padding: '18px 20px' }}>{row.department_name}</td>
                                             <td style={{ padding: '18px 20px' }}><StatusPill value={row.status} /></td>
@@ -660,6 +700,7 @@ export default function Faculty() {
                     onClose={() => setShowSuccess(false)}
                     title={successTitle}
                     message={successMessage}
+                    smallCentered={true}
                 />
 
                 {/* Page Header (adjusted spacing and sizes to match Student page) */}
@@ -778,7 +819,10 @@ export default function Faculty() {
                             cursor: 'pointer'
                         }}
                     >
-                        {departments.map(d => <option key={d} value={d}>{d}</option>)}
+                        {(() => {
+                            if (Array.isArray(deptOptions) && deptOptions.length) return deptOptions.map(d => <option key={d.id} value={d.name}>{d.name}</option>);
+                            return (Array.isArray(departments) ? departments : []).map(d => <option key={d} value={d}>{d}</option>);
+                        })()}
                     </select>
                     {showArchived && (
                         <select disabled style={{
@@ -822,7 +866,7 @@ export default function Faculty() {
                     <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }}>
                         <thead>
                             <tr>
-                                <th style={{ padding: '12px 16px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14, width: 220 }}>
+                                <th style={{ padding: '12px 16px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14, width: 72 }}>
                                     <div>
                                         <input type="checkbox"
                                             checked={paginatedFaculty.length>0 && paginatedFaculty.every(r=>selectedActiveIds.has(r.faculty_id))}
@@ -831,9 +875,10 @@ export default function Faculty() {
                                         />
                                     </div>
                                 </th>
-                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Department Name</th>
-                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Status</th>
-                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14 }}>Action</th>
+                                <th style={{ padding: '16px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14, width: '38%' }}>Faculty</th>
+                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14, width: '36%' }}>Department Name</th>
+                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14, width: '12%' }}>Status</th>
+                                <th style={{ padding: '14px 20px', textAlign: 'left', color: '#374151', fontWeight: 600, fontSize: 14, width: '14%' }}>Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -842,10 +887,13 @@ export default function Faculty() {
                                     key={row.faculty_id} 
                                     style={{ borderTop: '2px solid #E5E7EB' }}
                                 >
-                                    <td style={{ padding: '16px 20px' }}>
-                                        <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-                                            <input type="checkbox" checked={selectedActiveIds.has(row.faculty_id)} onChange={()=>toggleSelectActive(row.faculty_id)} />
-                                            <div style={{ fontWeight: '500', fontSize: '14px', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%', textTransform: 'uppercase' }}>{formatName(row)}</div>
+                                    <td style={{ padding: '16px 20px', verticalAlign: 'middle', width:72 }}>
+                                        <input type="checkbox" checked={selectedActiveIds.has(row.faculty_id)} onChange={()=>toggleSelectActive(row.faculty_id)} />
+                                    </td>
+                                    <td style={{ padding: '16px 20px', verticalAlign: 'middle' }}>
+                                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                            <div style={{ fontWeight: '500', fontSize: '14px', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{formatName(row)}</div>
+                                            {row.email_address && <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.email_address}</div>}
                                         </div>
                                     </td>
                                     <td style={{ 
@@ -863,16 +911,17 @@ export default function Faculty() {
                                             {!showArchived && (
                                                 <button 
                                                     title="Edit"
+                                                    aria-label="Edit"
                                                     style={{ padding:4, border:'none', background:'transparent', color:'#374151', fontSize:14, cursor:'pointer' }}
                                                     onClick={() => { setSelectedFaculty(row); setShowEditForm(true); }}
                                                 ><IconPencil size={14} /></button>
                                             )}
                                             {showArchived ? (
-                                                <button onClick={() => handleRestore(row.faculty_id)} title="Restore" style={{ padding:4, border:'none', background:'transparent', color:'#22c55e', fontSize:14, cursor:'pointer' }}><IconRestore size={14} /></button>
+                                                <button onClick={() => handleRestore(row.faculty_id)} title="Restore" aria-label="Restore" style={{ padding:4, border:'none', background:'transparent', color:'#22c55e', fontSize:14, cursor:'pointer' }}><IconRestore size={14} /></button>
                                             ) : (
-                                                <button onClick={() => handleArchive(row.faculty_id)} title="Archive" style={{ padding:4, border:'none', background:'transparent', color:'#6B7280', fontSize:14, cursor:'pointer' }}><IconArchive size={14} /></button>
+                                                <button onClick={() => handleArchive(row.faculty_id)} title="Archive" aria-label="Archive" style={{ padding:4, border:'none', background:'transparent', color:'#6B7280', fontSize:14, cursor:'pointer' }}><IconArchive size={14} /></button>
                                             )}
-                                            <button onClick={() => handleDelete(row.faculty_id)} title="Delete" style={{ padding:4, border:'none', background:'transparent', color:'#ef4444', fontSize:14, cursor:'pointer' }}><IconTrash size={14} /></button>
+                                            <button onClick={() => handleDelete(row.faculty_id)} title="Delete" aria-label="Delete" style={{ padding:4, border:'none', background:'transparent', color:'#ef4444', fontSize:14, cursor:'pointer' }}><IconTrash size={14} /></button>
                                         </div>
                                     </td>
                                 </tr>

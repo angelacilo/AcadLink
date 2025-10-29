@@ -131,21 +131,35 @@ export default function Dashboard() {
     // Totals
     const [totals, setTotals] = useState({ students: '—', faculty: '—', courses: '—', departments: '—' });
     useEffect(() => {
-        (async () => {
+        // move the totals refresh logic to a named function so we can call it from events
+        const refreshTotals = async () => {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
             const safeFetch = async (url) => {
                 try {
                     const res = await fetch(url, { credentials: 'include', headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
                     if (!res.ok) throw new Error('bad');
                     const data = await res.json().catch(() => []);
-                    if (Array.isArray(data)) return data.length;
-                    if (Array.isArray(data?.data)) return data.data.length;
-                    if (Array.isArray(data?.items)) return data.items.length;
-                    if (Array.isArray(data?.records)) return data.records.length;
-                    if (Array.isArray(data?.students)) return data.students.length;
-                    if (Array.isArray(data?.faculty)) return data.faculty.length;
-                    if (Array.isArray(data?.courses)) return data.courses.length;
-                    if (Array.isArray(data?.departments)) return data.departments.length;
+
+                    // helper: count array entries; filter out archived items when possible
+                    const countArray = (arr) => {
+                        if (!Array.isArray(arr)) return 0;
+                        return arr.filter(it => {
+                            if (it && typeof it === 'object') {
+                                if ('archived' in it) return !it.archived;
+                                if ('status' in it) return String(it.status).toLowerCase() !== 'archived';
+                            }
+                            return true;
+                        }).length;
+                    };
+
+                    if (Array.isArray(data)) return countArray(data);
+                    if (Array.isArray(data?.data)) return countArray(data.data);
+                    if (Array.isArray(data?.items)) return countArray(data.items);
+                    if (Array.isArray(data?.records)) return countArray(data.records);
+                    if (Array.isArray(data?.students)) return countArray(data.students);
+                    if (Array.isArray(data?.faculty)) return countArray(data.faculty);
+                    if (Array.isArray(data?.courses)) return countArray(data.courses);
+                    if (Array.isArray(data?.departments)) return countArray(data.departments);
                     if (typeof data?.meta?.total === 'number') return data.meta.total;
                     if (typeof data?.total === 'number') return data.total;
                     if (typeof data?.count === 'number') return data.count;
@@ -159,23 +173,129 @@ export default function Dashboard() {
                 }
                 return null;
             };
-            const [sN, fN, cN, dN] = await Promise.all([
+            // fetch students/courses/departments counts normally, but compute faculty by merging API + local
+            const facultyCountPromise = (async () => {
+                try {
+                    // try to fetch array of faculty from API
+                    const tryFetchArray = async (urls) => {
+                        for (const u of urls) {
+                            try {
+                                const res = await fetch(u, { credentials: 'include', headers: { ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) } });
+                                if (!res.ok) continue;
+                                const data = await res.json().catch(() => null);
+                                if (!data) continue;
+                                if (Array.isArray(data)) return data;
+                                if (Array.isArray(data?.data)) return data.data;
+                                if (Array.isArray(data?.records)) return data.records;
+                                if (Array.isArray(data?.faculty)) return data.faculty;
+                            } catch(_) { /* try next */ }
+                        }
+                        return null;
+                    };
+
+                    const apiRows = await tryFetchArray(['/api/faculty','/faculty','/api/teachers','/api/instructors']) || [];
+                    // load local cache
+                    let localRows = [];
+                    try { const saved = JSON.parse(localStorage.getItem('faculty_local')||'[]'); if (Array.isArray(saved)) localRows = saved; } catch(_) { localRows = []; }
+
+                    const keyFn = (r) => (r && (r.faculty_id != null ? `id:${r.faculty_id}` : (r.email_address ? `email:${String(r.email_address).toLowerCase()}` : `name:${(r.first_name||'')}${(r.last_name||'')}`)));
+                    const nameById = {}; // not used here but kept for compatibility if needed
+                    const map = new Map([...apiRows, ...localRows].map(r => [keyFn(r), r]));
+                    const combined = Array.from(map.values());
+                    // count non-archived
+                    const activeCount = combined.filter(it => {
+                        if (it && typeof it === 'object') {
+                            if ('archived' in it) return !it.archived;
+                            if ('status' in it) return String(it.status).toLowerCase() !== 'archived';
+                            // tolerate archived_at
+                            if ('archived_at' in it && it.archived_at) return false;
+                        }
+                        return true;
+                    }).length;
+                    return activeCount;
+                } catch(_) { return null; }
+            })();
+
+            // Read local faculty cache first so UI can reflect local changes instantly
+            let localFacultyCount = null;
+            try {
+                const saved = JSON.parse(localStorage.getItem('faculty_local') || '[]');
+                if (Array.isArray(saved) && saved.length) {
+                    localFacultyCount = saved.filter(it => {
+                        if (it && typeof it === 'object') {
+                            if ('archived' in it) return !it.archived;
+                            if ('status' in it) return String(it.status).toLowerCase() !== 'archived';
+                            if ('archived_at' in it && it.archived_at) return false;
+                        }
+                        return true;
+                    }).length;
+                }
+            } catch(_) { localFacultyCount = null; }
+
+            const [sN, fN_from_other, cN, dN] = await Promise.all([
                 tryMany(['/api/students','/students','/api/student']),
-                tryMany(['/api/faculty','/faculty','/api/teachers','/api/instructors']),
+                facultyCountPromise,
                 tryMany(['/api/courses','/courses','/api/course']),
                 tryMany(['/api/departments','/departments','/api/department'])
             ]);
+            // prefer merged API result when available; otherwise fall back to local cache
+            const fN = (fN_from_other != null ? fN_from_other : localFacultyCount);
+
+            // debug: show why totals might differ (API merged vs local cache)
+            try { console.debug('[Dashboard] faculty counts — apiMerged:', fN_from_other, 'localCache:', localFacultyCount); } catch(_) {}
             // Fallbacks from localStorage if API not available
             const fromLS = (key) => {
-                try { const raw = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(raw) ? raw.length : 0; } catch { return 0; }
+                try {
+                    const raw = JSON.parse(localStorage.getItem(key) || '[]');
+                    if (!Array.isArray(raw)) return 0;
+                    if (key === 'faculty_local' || key === 'students_local' || key === 'settings_courses' || key === 'settings_departments') {
+                        return raw.filter(it => {
+                            if (it && typeof it === 'object') {
+                                if ('archived' in it) return !it.archived;
+                                if ('archived_at' in it && it.archived_at) return false;
+                                if ('status' in it) return String(it.status).toLowerCase() !== 'archived';
+                            }
+                            return true;
+                        }).length;
+                    }
+                    return raw.length;
+                } catch { return 0; }
             };
             setTotals({
                 students: (sN ?? fromLS('students_local')),
-                faculty: (fN ?? 0),
+                // prefer server count; if unavailable fall back to faculty_local stored copy
+                faculty: (fN ?? fromLS('faculty_local')),
                 courses: (cN ?? fromLS('settings_courses')),
                 departments: (dN ?? fromLS('settings_departments'))
             });
-        })();
+        };
+
+        // initial load
+        refreshTotals();
+
+        // refresh when settings, students, or faculty change in other modules
+        const onSettings = () => refreshTotals();
+        const onStudents = (e) => {
+            // allow event to carry count, but refresh from server for authoritative totals
+            refreshTotals();
+        };
+        const onFaculty = () => refreshTotals();
+        window.addEventListener('settings-updated', onSettings);
+        window.addEventListener('students-updated', onStudents);
+        window.addEventListener('faculty-updated', onFaculty);
+        const onStorageTotals = (ev) => { try { if (ev && (ev.key === 'faculty_local' || ev.key === 'students_local')) refreshTotals(); } catch(_) {} };
+        window.addEventListener('storage', onStorageTotals);
+
+        // polling fallback: update every 30s
+        const tid = setInterval(refreshTotals, 30000);
+
+        return () => {
+            clearInterval(tid);
+            window.removeEventListener('settings-updated', onSettings);
+            window.removeEventListener('students-updated', onStudents);
+            window.removeEventListener('faculty-updated', onFaculty);
+            window.removeEventListener('storage', onStorageTotals);
+        };
     }, []);
 
     const renderModule = () => {
